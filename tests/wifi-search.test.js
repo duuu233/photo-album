@@ -503,7 +503,13 @@ async function main() {
     // （连同 .wifi-tip 样式），标题回到「设备附近的WiFi」；原「有 2.4G 提示条」两条断言随之改写为「不再出现」
     const listCss = fs.readFileSync(path.join(root, 'subpackages/device/wifi-list/wifi-list.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.ok(/设备附近的WiFi/.test(tpl), '列表标题为「设备附近的WiFi」')
-    assert.ok(!/2\.4G/.test(tpl) && !/wifi-tip/.test(tpl) && !/\.wifi-tip/.test(listCss), '选择WiFi页不再出现 2.4G 提示')
+    // 2026-11-30 产品在手动输入入口下加了一行灰字建议「建议优先连接 2.4GHz Wi-Fi」：原「模板里不出现 2.4G」改为
+    // 「提示条不回来、2.4G 只出现在这一行建议里」，守的仍是 11-05 去掉的「设备仅支持 2.4G WiFi 配网」提示条
+    assert.ok(!/设备仅支持/.test(tpl) && !/wifi-tip/.test(tpl) && !/\.wifi-tip/.test(listCss), '选择WiFi页不再出现「设备仅支持 2.4G」提示条')
+    assert.equal((tpl.match(/2\.4G/g) || []).length, 1, '2.4G 只出现在频段建议这一行')
+    assert.ok(/class="wifi-band-hint">建议优先连接 2\.4GHz Wi-Fi</.test(tpl), '手动输入入口下有频段建议灰字')
+    assert.ok(tpl.indexOf('class="wifi-band-hint"') > tpl.indexOf('class="wifi-manual-hint"') && tpl.indexOf('class="wifi-band-hint"') < tpl.indexOf('wifi-list-panel'), '频段建议紧跟手动输入入口、在列表卡片之上')
+    assert.ok(!/class="wifi-band-hint"[^>]*bindtap/.test(tpl), '频段建议不可点')
     const configTpl = fs.readFileSync(path.join(root, 'subpackages/device/wifi-config/wifi-config.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
     const configCss = fs.readFileSync(path.join(root, 'subpackages/device/wifi-config/wifi-config.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.ok(!/2\.4G/.test(configTpl) && !/wifi-tip/.test(configTpl) && !/\.wifi-tip/.test(configCss), '账号密码页不再出现 2.4G 提示')

@@ -9,6 +9,8 @@
   <view class="mock-content wifi-list-content">
     <!-- 搜不到时的手动入口：灰字，点击进账号密码页手动填名称 -->
     <view class="wifi-manual-hint" hover-class="none" aria-role="button" bindtap="manualInput">若搜索不到您的wifi，请手动输入</view>
+    <!-- 频段建议（2026-11-30 产品要求）：紧跟手动输入入口下方，同样灰字，不可点 -->
+    <view class="wifi-band-hint">建议优先连接 2.4GHz Wi-Fi</view>
 
     <view class="wifi-list-panel glass-panel">
       <view class="wifi-list-head">
@@ -25,14 +27,13 @@
         <text>{{phase === 'connecting' ? '正在连接设备...' : '正在搜索网络...'}}</text>
       </view>
       <view wx:elif="{{!scanning && tip}}" class="wifi-list-sub">{{tip}}</view>
-      <!-- 点一行即选中该网络，直接进账号密码页。默认只列 2.4G 与分不出频段的，5G 点「查看更多」才接在后面（2026-11-30） -->
+      <!-- 点一行即选中该网络，直接进账号密码页。默认只列 2.4G 与分不出频段的，5G 点「查看更多」才接在后面（2026-11-30），不另加标识 -->
       <view wx:for="{{wifiList}}" wx:key="ssid" class="wifi-item" hover-class="wifi-item--pressed" data-ssid="{{item.ssid}}" bindtap="pickWifi">
         <image class="wifi-item__icon" src="/assets/images/badge-wifi.svg" mode="aspectFit"></image>
         <view class="wifi-item__main">
           <text class="wifi-item__name">{{item.ssid}}</text>
-          <!-- 双频合一：同名在 2.4G、5G 两段都扫到；5G：展开后的 5G 网络；当前连接：手机正连着的 WiFi（置顶） -->
+          <!-- 双频合一：同名在 2.4G、5G 两段都扫到；当前连接：手机正连着的 WiFi（置顶）。展开的 5G 不加标识（2026-11-30 产品要求去掉「5G」） -->
           <text wx:if="{{item.band === 'dual'}}" class="wifi-item__tag wifi-item__tag--dual">双频</text>
-          <text wx:elif="{{item.band === '5'}}" class="wifi-item__tag">5G</text>
           <text wx:if="{{item.current}}" class="wifi-item__tag wifi-item__tag--current">当前连接</text>
         </view>
         <!-- 信号强度：信号格（与搜索设备列表同一组件，仿 iPhone 满格 4 格、最弱 1 格） -->

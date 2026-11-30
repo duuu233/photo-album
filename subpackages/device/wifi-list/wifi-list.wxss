@@ -6,8 +6,17 @@
 
 /* 顶部的手动输入入口：灰色小字，居中 */
 .wifi-manual-hint {
-  margin: 10rpx 0 32rpx;
+  margin-top: 10rpx;
   padding: 6rpx 0;
+  color: #8b9098;
+  font-size: 24rpx;
+  text-align: center;
+}
+
+/* 频段建议（2026-11-30）：紧跟手动输入入口下方，同样灰色小字、居中，与列表卡片留原来的间距 */
+.wifi-band-hint {
+  margin-bottom: 32rpx;
+  padding: 0 0 6rpx;
   color: #8b9098;
   font-size: 24rpx;
   text-align: center;
@@ -141,7 +150,7 @@
   white-space: nowrap;
 }
 
-/* 名称后的小标签（2026-11-30）：默认灰色描边（5G），双频合一橙色、当前连接绿色 */
+/* 名称后的小标签（2026-11-30）：双频合一橙色、当前连接绿色（展开的 5G 不加标签） */
 .wifi-item__tag {
   flex-shrink: 0;
   margin-left: 12rpx;

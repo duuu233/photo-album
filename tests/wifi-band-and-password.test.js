@@ -1,5 +1,5 @@
 // 选择 WiFi 页频段与记住密码（2026-11-30）：
-//   ① 默认只列 2.4G（和没带信道、分不出频段的），5G 收起，列表末尾「查看更多」点开后接在后面、标「5G」；
+//   ① 默认只列 2.4G（和没带信道、分不出频段的），5G 收起，列表末尾「查看更多」点开后接在后面（同日去掉「5G」标签，不加标识）；
 //      扫描中点开：已收到的 5G 一次亮出，之后来的照常逐条亮出；重新搜索时收起；
 //   ② 双频合一：同名设备既在 2.4G 信道又在 5G 信道扫到 → band 'dual'（标「双频」），算 2.4G、信号取 2.4G 那路；
 //   ③ 手机当前连接的 WiFi（utils/phone-wifi）：在列表里就置顶并标「当前连接」（5G 的在 5G 部分置顶），晚到也会重排；
@@ -192,14 +192,15 @@ async function main() {
     const tpl = read('subpackages/device/wifi-list/wifi-list.wxml').replace(/<!--[\s\S]*?-->/g, '')
     const css = read('subpackages/device/wifi-list/wifi-list.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.ok(/wx:if="\{\{item\.band === 'dual'\}\}" class="wifi-item__tag wifi-item__tag--dual">双频</.test(tpl), '双频合一标「双频」')
-    assert.ok(/wx:elif="\{\{item\.band === '5'\}\}" class="wifi-item__tag">5G</.test(tpl), '展开的 5G 标「5G」')
+    // 2026-11-30 同日产品要求去掉 5G 标识（原断言「展开的 5G 标「5G」」改为不出现）
+    assert.ok(!/item\.band === '5'/.test(tpl) && !/>5G</.test(tpl), '展开的 5G 不加标识')
     assert.ok(/wx:if="\{\{item\.current\}\}" class="wifi-item__tag wifi-item__tag--current">当前连接</.test(tpl), '手机当前连接标「当前连接」')
     assert.ok(/wx:if="\{\{moreCount && !showMore\}\}" class="wifi-more"[^>]*bindtap="showMoreWifi"[\s\S]*?查看更多/.test(tpl), '有收起的 5G 且未展开时显示「查看更多」')
     assert.ok(tpl.indexOf('class="wifi-more"') > tpl.indexOf('class="wifi-item"') && tpl.indexOf('class="wifi-more"') < tpl.indexOf('class="wifi-manual-text"'), '「查看更多」在列表末尾、手动输入之上')
     assert.ok(/\.wifi-item__main\s*\{[^}]*flex:\s*1[^}]*min-width:\s*0/.test(css), '名称 + 标签占满中间，可收缩')
     assert.ok(/\.wifi-item__name\s*\{[^}]*text-overflow:\s*ellipsis/.test(css), '名称过长省略号')
     assert.ok(/\.wifi-item__tag\s*\{[^}]*flex-shrink:\s*0/.test(css), '标签不被挤掉')
-    checked('模板：双频 / 5G / 当前连接标签，列表末尾「查看更多」')
+    checked('模板：双频 / 当前连接标签（5G 不加标识），列表末尾「查看更多」')
   }
 
   // ── ③ utils/phone-wifi ──
