@@ -25,13 +25,24 @@
         <text>{{phase === 'connecting' ? '正在连接设备...' : '正在搜索网络...'}}</text>
       </view>
       <view wx:elif="{{!scanning && tip}}" class="wifi-list-sub">{{tip}}</view>
-      <!-- 点一行即选中该网络，直接进账号密码页 -->
+      <!-- 点一行即选中该网络，直接进账号密码页。默认只列 2.4G 与分不出频段的，5G 点「查看更多」才接在后面（2026-11-30） -->
       <view wx:for="{{wifiList}}" wx:key="ssid" class="wifi-item" hover-class="wifi-item--pressed" data-ssid="{{item.ssid}}" bindtap="pickWifi">
         <image class="wifi-item__icon" src="/assets/images/badge-wifi.svg" mode="aspectFit"></image>
-        <text class="wifi-item__name">{{item.ssid}}</text>
+        <view class="wifi-item__main">
+          <text class="wifi-item__name">{{item.ssid}}</text>
+          <!-- 双频合一：同名在 2.4G、5G 两段都扫到；5G：展开后的 5G 网络；当前连接：手机正连着的 WiFi（置顶） -->
+          <text wx:if="{{item.band === 'dual'}}" class="wifi-item__tag wifi-item__tag--dual">双频</text>
+          <text wx:elif="{{item.band === '5'}}" class="wifi-item__tag">5G</text>
+          <text wx:if="{{item.current}}" class="wifi-item__tag wifi-item__tag--current">当前连接</text>
+        </view>
         <!-- 信号强度：信号格（与搜索设备列表同一组件，仿 iPhone 满格 4 格、最弱 1 格） -->
         <signal-bars class="wifi-item__signal" level="{{item.level}}"></signal-bars>
         <text class="wifi-item__arrow">›</text>
+      </view>
+      <!-- 查看更多：有收起的 5G 时显示在列表末尾，点开后 5G 接在后面，本轮不再收起 -->
+      <view wx:if="{{moreCount && !showMore}}" class="wifi-more" hover-class="none" aria-role="button" bindtap="showMoreWifi">
+        <text>查看更多</text>
+        <view class="wifi-more__arrow"></view>
       </view>
       <!-- 手动输入：文字样式（橙字）居中，列表下方 -->
       <view wx:if="{{!scanning || wifiList.length}}" class="wifi-manual-text" hover-class="none" bindtap="manualInput">手动输入WiFi名称</view>

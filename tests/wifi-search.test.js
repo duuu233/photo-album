@@ -128,7 +128,7 @@ async function main() {
     assert.equal(withWifi[0].commType, 'WIFI')
     assert.equal(withWifi[0].wifiDeviceId, 'E348C21ED428')
     assert.equal(withWifi[1].commType, 'BLE')
-    assert.deepEqual(withWifi.map(item => item.signalLevel), [4, 3], '扫描记录带信号格数（-50 满格、-60 三格）')
+    assert.deepEqual(Array.from(withWifi, item => item.signalLevel), [4, 3], '扫描记录带信号格数（-50 满格、-60 三格）')
     const bleOnly = await bleScan
     assert.deepEqual(Array.from(bleOnly, item => item.deviceId), ['h-ble'], '其它扫描入口（连接前扫描/自动重连）不收 WiFi 设备')
     assert.equal(bleOnly[0].commType, undefined, '不传 includeWifi 时返回的记录与接入前一致')
@@ -180,6 +180,8 @@ async function main() {
     'device-ble': { readDeviceInfo: async () => { throw new Error('蓝牙流程桩：到此为止') }, disconnect() {} },
     'active-device': { friendlyConnectMessage: text => text },
     'device-id': deviceIdUtil,
+    // bind.js 进配网前取完整广播名作默认昵称（broadcastMatch.fullBroadcastName），桩里补上真模块
+    'broadcast-match': match,
     'device-name': {}, system: {}, 'fold-adapt': { adapt: value => value },
     'device-thumb': require('../utils/device-thumb'),
     'wifi-provision': { setTarget: value => { pageState.target = value } },
@@ -324,7 +326,7 @@ async function main() {
             batch.forEach(item => all.push(item))
             onBatch(all, batch)
             if (options.afterBatch) options.afterBatch()
-            world.seen.push(world.page.data.wifiList.map(item => item.ssid))
+            world.seen.push(Array.from(world.page.data.wifiList, item => item.ssid))
           }
           return all
         }
@@ -343,13 +345,16 @@ async function main() {
         is24GChannel: require('../utils/blufi').is24GChannel
       },
       signal: require('../utils/signal'),
+      // 2026-11-30 起列表页同时取手机当前连接的 WiFi；这里的用例不关心，桩成取不到（置顶 / 标注见 wifi-band-and-password.test.js）
+      'phone-wifi': { getConnectedSsid: async () => '' },
       'wifi-provision': { getTarget: () => (options.noTarget ? null : { bleDeviceId: 'ble-w1', deviceNo: 'E348C21ED428' }) }
     }), options.envVersion ? { getAccountInfoSync: () => ({ miniProgram: { envVersion: options.envVersion } }) } : {}, options.timers)
     world.page = loaded.page
     return Object.assign(loaded, { world })
   }
   {
-    // 分批回时边收边显示；2026-11-05 再次取消按信道只留 2.4G（10-28 取消、10-29 恢复），5G、2.4G 都列出（原「5G 被过滤」断言随之改写）
+    // 分批回时边收边显示。频段：10-28 取消只留 2.4G、10-29 恢复、11-05 再次取消；2026-11-30 改为默认只显示 2.4G、
+    // 5G 收在「查看更多」后面（原「5G、2.4G 都列出」断言改写为：默认不含 5G、展开后 5G 接在 2.4G 后面，仍各自按信号排序）。
     // 2026-11-11 起每批逐条亮出（搜一个显示一个，逐条节奏见下一个用例）：这里每批之后把亮出定时器走完再记录，
     // 守的仍是「每收到一批就刷新列表、不等扫描结束」
     const revealTimers = manualTimers()
@@ -360,10 +365,14 @@ async function main() {
     batched.page.onLoad({})
     await flush()
     await flush()
-    assert.deepEqual(batched.world.seen, [['starhc520', 'starhc520_5G'], ['starhc520', 'starhc520_5G', 'tyw-1308', '1308_5G', 'EricRachel']], '每收到一批就刷新列表（边扫边显示）')
-    assert.deepEqual(batched.page.data.wifiList.map(item => item.ssid), ['starhc520', 'starhc520_5G', 'tyw-1308', '1308_5G', 'EricRachel'], '5G（ch 48 / 157）与 2.4G 都列出，按信号排序')
+    assert.deepEqual(batched.world.seen, [['starhc520'], ['starhc520', 'tyw-1308', 'EricRachel']], '每收到一批就刷新列表（边扫边显示），默认不含 5G')
+    const ssids = () => Array.from(batched.page.data.wifiList, item => item.ssid)
+    assert.deepEqual(ssids(), ['starhc520', 'tyw-1308', 'EricRachel'], '默认只列 2.4G（ch 1 / 6 / 13），按信号排序')
+    assert.equal(batched.page.data.moreCount, 2, '收起 2 个 5G（ch 48 / 157），列表末尾出「查看更多」')
     assert.equal(batched.page.data.scanning, false)
-    checked('5G、2.4G 都列出，分批回时边收边显示')
+    batched.page.showMoreWifi()
+    assert.deepEqual(ssids(), ['starhc520', 'tyw-1308', 'EricRachel', 'starhc520_5G', '1308_5G'], '查看更多：5G 接在 2.4G 后面，按信号排序')
+    checked('默认只列 2.4G、5G 点查看更多再显示，分批回时边收边显示')
   }
   {
     // 2026-11-11 搜一个显示一个（仿搜索设备页）：每批里没显示过的按信号从强到弱逐条亮出；
@@ -371,7 +380,7 @@ async function main() {
     const timers = manualTimers()
     const rounds = []
     const one = loadList({ timers, manual: rounds })
-    const ssids = () => one.page.data.wifiList.map(item => item.ssid)
+    const ssids = () => Array.from(one.page.data.wifiList, item => item.ssid)
     one.page.onLoad({})
     assert.equal(one.page.data.scanning, true)
     await flush()
@@ -392,12 +401,12 @@ async function main() {
     assert.deepEqual(ssids(), ['A', 'C', 'B', 'D'])
     one.page.rescan()
     assert.equal(one.page.data.phase, 'connecting', '列表出来后不等收尾即可重新搜索')
-    assert.deepEqual(one.page.data.wifiList, [], '重新搜索先清空列表')
+    assert.deepEqual(Array.from(one.page.data.wifiList), [], '重新搜索先清空列表')
     await flush()
     await flush()
     assert.equal(rounds.length, 2, '重新让设备扫描')
     rounds[0].onBatch(all, all)
-    assert.deepEqual(one.page.data.wifiList, [], '旧一轮之后回来的批次作废')
+    assert.deepEqual(Array.from(one.page.data.wifiList), [], '旧一轮之后回来的批次作废')
     rounds[0].resolve(all)
     await flush()
     assert.equal(one.page.data.scanning, true, '旧一轮结束不影响新一轮')
@@ -417,7 +426,7 @@ async function main() {
     empty.page.onLoad({})
     await flush()
     await flush()
-    assert.deepEqual(empty.page.data.wifiList, [])
+    assert.deepEqual(Array.from(empty.page.data.wifiList), [])
     assert.equal(empty.page.data.tip, '设备附近没有搜到WiFi，请重新搜索或手动输入WiFi名称')
     checked('设备附近没搜到 WiFi 时给提示，提示里不写 2.4G')
   }
@@ -436,8 +445,8 @@ async function main() {
     assert.deepEqual(world.connects, ['ble-w1'], '用搜索时拿到的蓝牙句柄连设备')
     assert.equal(world.scans, 1, '让设备扫描附近 WiFi，不用手机扫')
     assert.equal(list.data.scanning, false)
-    assert.deepEqual(list.data.wifiList.map(item => item.ssid), ['Cafe', 'Home', 'Far'], '同名取信号强的、隐藏网络不列、信号强在前')
-    assert.deepEqual(list.data.wifiList.map(item => item.level), [4, 3, 1], '信号强度分 4 格')
+    assert.deepEqual(Array.from(list.data.wifiList, item => item.ssid), ['Cafe', 'Home', 'Far'], '同名取信号强的、隐藏网络不列、信号强在前')
+    assert.deepEqual(Array.from(list.data.wifiList, item => item.level), [4, 3, 1], '信号强度分 4 格')
     // 点一行即选中该网络，直接进账号密码页（2026-10-26 一度改为「选中 + 连接」两步，按产品要求改回）
     const navsBefore = listState.navs.length
     list.pickWifi({ currentTarget: { dataset: { ssid: 'Home' } } })
@@ -487,7 +496,7 @@ async function main() {
     dev.page.onLoad({})
     await flush()
     await flush()
-    assert.deepEqual(dev.page.data.wifiList.map(item => item.ssid), ['Home'], '开发版也不列隐藏网络、不出调试字段')
+    assert.deepEqual(Array.from(dev.page.data.wifiList, item => item.ssid), ['Home'], '开发版也不列隐藏网络、不出调试字段')
     assert.equal(dev.page.data.showRaw, undefined, '页面不再有调试开关')
     const tpl = fs.readFileSync(path.join(root, 'subpackages/device/wifi-list/wifi-list.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
     // 2026-11-05 再次去掉页面上的 2.4G 限制（10-27 / 10-28 去掉、10-29 恢复）：两页都不再有「设备仅支持 2.4G WiFi 配网」提示条
@@ -521,7 +530,10 @@ async function main() {
       toast: { warn: options => pageState.toasts.push(options) },
       system: { getLayoutMetrics: () => ({ statusBarHeight: 20, safeBottom: 0 }) },
       'fold-adapt': { adapt: value => value },
-      'wifi-provision': { getTarget: () => ({ deviceNo: 'E348C21ED428' }), setCredentials: value => { world.credentials = value } }
+      'wifi-provision': { getTarget: () => ({ deviceNo: 'E348C21ED428' }), setCredentials: value => { world.credentials = value } },
+      // 2026-11-30 起预填手机 WiFi、带出记住的密码；这里的用例不关心，桩成取不到 / 没记过（见 wifi-band-and-password.test.js）
+      'phone-wifi': { getConnectedSsid: async () => '' },
+      'wifi-passwords': { recall: () => '' }
     }), {
       navigateBack: () => { world.back++ },
       redirectTo: options => { world.redirect = options.url }

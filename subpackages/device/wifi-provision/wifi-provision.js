@@ -1,6 +1,7 @@
 const system = require('../../../utils/system')
 const fold = require('../../../utils/fold-adapt')
 const wifiProvision = require('../../../utils/wifi-provision')
+const wifiPasswords = require('../../../utils/wifi-passwords')
 
 const app = getApp()
 
@@ -10,6 +11,7 @@ const app = getApp()
 // 任一步失败打叉、标题改成具体错误，出「重新配网」「取消」。重新配网从第 1 步整套重来
 // （已绑定过的设备第 3 步会复用原绑定记录，不会重复绑定）。离开页面即取消，蓝牙连接随之释放。
 // 配网日志面板（10-26 联调用）已于 2026-10-27 按产品要求删除。
+// 全部通过（设备连上云端，说明密码对）后记住这次的 WiFi 名称与密码（2026-11-30，utils/wifi-passwords），下次配网自动带出。
 
 const RUNNING_TITLE = '设备正在进行配网'
 const SUCCESS_TITLE = '设备入网成功'
@@ -88,6 +90,7 @@ Page(fold.adapt({
         return
       }
       this.device = result.device
+      wifiPasswords.remember(job.ssid, job.password)
       this.setData({ phase: 'success', title: SUCCESS_TITLE })
     } catch (error) {
       if (this.unloaded || runId !== this.runId) {

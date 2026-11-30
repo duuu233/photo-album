@@ -123,14 +123,46 @@
   margin-right: 20rpx;
 }
 
-.wifi-item__name {
+/* 名称 + 标签：占满中间，名称过长时省略号，标签紧跟名称不被挤掉 */
+.wifi-item__main {
+  display: flex;
   flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.wifi-item__name {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   color: #2a2d32;
   font-size: 30rpx;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 名称后的小标签（2026-11-30）：默认灰色描边（5G），双频合一橙色、当前连接绿色 */
+.wifi-item__tag {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  padding: 0 10rpx;
+  border: 1rpx solid rgba(139, 144, 152, 0.5);
+  border-radius: 8rpx;
+  color: #8b9098;
+  font-size: 20rpx;
+  line-height: 32rpx;
+}
+
+.wifi-item__tag--dual {
+  border-color: rgba(255, 100, 33, 0.5);
+  background: rgba(255, 100, 33, 0.06);
+  color: #ff6421;
+}
+
+.wifi-item__tag--current {
+  border-color: rgba(14, 159, 135, 0.5);
+  background: rgba(14, 159, 135, 0.06);
+  color: #0e9f87;
 }
 
 .wifi-item__signal {
@@ -141,6 +173,25 @@
   margin-left: 16rpx;
   color: #c8cdd5;
   font-size: 36rpx;
+}
+
+/* 查看更多（2026-11-30）：列表末尾居中灰字 + 向下小箭头，点开显示收起的 5G */
+.wifi-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 32rpx 8rpx;
+  color: #5c6470;
+  font-size: 26rpx;
+}
+
+.wifi-more__arrow {
+  width: 12rpx;
+  height: 12rpx;
+  margin-left: 10rpx;
+  border-right: 3rpx solid currentColor;
+  border-bottom: 3rpx solid currentColor;
+  transform: translateY(-4rpx) rotate(45deg);
 }
 
 /* 列表下方的手动输入：原文字版样式（橙字），居中 */
