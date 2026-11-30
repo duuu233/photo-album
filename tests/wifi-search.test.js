@@ -537,8 +537,7 @@ async function main() {
       system: { getLayoutMetrics: () => ({ statusBarHeight: 20, safeBottom: 0 }) },
       'fold-adapt': { adapt: value => value },
       'wifi-provision': { getTarget: () => ({ deviceNo: 'E348C21ED428' }), setCredentials: value => { world.credentials = value } },
-      // 2026-11-30 起预填手机 WiFi、带出记住的密码；这里的用例不关心，桩成取不到 / 没记过（见 wifi-band-and-password.test.js）
-      'phone-wifi': { getConnectedSsid: async () => '' },
+      // 2026-11-30 起带出记住的密码；这里的用例不关心，桩成没记过（见 wifi-band-and-password.test.js）
       'wifi-passwords': { recall: () => '' }
     }), {
       navigateBack: () => { world.back++ },

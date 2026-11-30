@@ -4,8 +4,8 @@
 //   ② 双频合一：同名设备既在 2.4G 信道又在 5G 信道扫到 → band 'dual'（标「双频」），算 2.4G、信号取 2.4G 那路；
 //   ③ 手机当前连接的 WiFi（utils/phone-wifi）：在列表里就置顶并标「当前连接」（5G 的在 5G 部分置顶），晚到也会重排；
 //      取名称失败时用 partialInfo 再取一次，仍失败返回空串；
-//   ④ 记住密码（utils/wifi-passwords）：配网成功才记，账号密码页名称对上就带出；手动输入时预填手机 WiFi；
-//      自动带出的密码随名称变化，用户自己输入的不动。
+//   ④ 记住密码（utils/wifi-passwords）：配网成功才记，账号密码页名称对上就带出；名称不自动填（同日一度手动输入时
+//      预填手机 WiFi，产品要求去掉）；自动带出的密码随名称变化，用户自己输入的不动。
 // 页面在 vm 沙箱里跑，沙箱里建的数组和本进程不是同一个 Array 原型，比较前一律 Array.from。
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -257,22 +257,21 @@ async function main() {
     checked('wifi-passwords：按名称记最近 10 个，同名覆盖，开放网络删除，读写出错不影响配网')
   }
 
-  // ── ④ 账号密码页：带出记住的密码、手动输入预填手机 WiFi ──
+  // ── ④ 账号密码页：带出记住的密码；名称不自动填（同日一度手动输入预填手机 WiFi，产品要求去掉） ──
   {
     const saved = { Home: 'pw-home', Office: 'pw-office' }
-    const loadConfig = phone => loadPage('subpackages/device/wifi-config/wifi-config.js', () => ({
+    const loadConfig = () => loadPage('subpackages/device/wifi-config/wifi-config.js', () => ({
       toast: { warn() {} },
       system: { getLayoutMetrics: () => ({ statusBarHeight: 20, safeBottom: 0 }) },
       'fold-adapt': { adapt: value => value },
       'wifi-provision': { getTarget: () => ({ deviceNo: 'E348C21ED428' }), setCredentials() {} },
-      'phone-wifi': { getConnectedSsid: () => phone || Promise.resolve('') },
       'wifi-passwords': { recall: ssid => saved[ssid] || '' }
     })).page
 
-    const picked = loadConfig(Promise.resolve('Office'))
+    const picked = loadConfig()
     picked.onLoad({ ssid: 'Home' })
     await flush()
-    assert.equal(picked.data.ssid, 'Home', '从列表选的名称不被手机 WiFi 覆盖')
+    assert.equal(picked.data.ssid, 'Home', '名称由列表页带过来')
     assert.equal(picked.data.password, 'pw-home', '名称对上记住的密码就带出')
     picked.onSsidInput({ detail: { value: 'Office' } })
     assert.equal(picked.data.password, 'pw-office', '自动带出的密码随名称换')
@@ -282,26 +281,14 @@ async function main() {
     picked.onSsidInput({ detail: { value: 'Home' } })
     assert.equal(picked.data.password, 'typed', '用户自己输入的密码不动')
 
-    const manual = loadConfig(Promise.resolve('Home'))
+    const manual = loadConfig()
     manual.onLoad({ ssid: '' })
     await flush()
-    assert.equal(manual.data.ssid, 'Home', '手动输入：预填手机当前连接的 WiFi')
-    assert.equal(manual.data.password, 'pw-home', '预填的名称也带出记住的密码')
-
-    let answer
-    const typedFirst = loadConfig(new Promise(resolve => { answer = resolve }))
-    typedFirst.onLoad({})
-    typedFirst.onSsidInput({ detail: { value: 'Mine' } })
-    answer('Home')
     await flush()
-    await flush()
-    assert.equal(typedFirst.data.ssid, 'Mine', '等手机 WiFi 期间用户已输入就不覆盖')
-
-    const none = loadConfig(Promise.resolve(''))
-    none.onLoad({})
-    await flush()
-    assert.equal(none.data.ssid, '', '取不到手机 WiFi 就留空')
-    checked('账号密码页：带出记住的密码（随名称换、不动手输的），手动输入预填手机 WiFi')
+    assert.equal(manual.data.ssid, '', '手动输入：名称留空，不自动填手机当前连接的 WiFi')
+    assert.equal(manual.data.password, '')
+    assert.ok(!/phone-wifi|getConnectedSsid/.test(read('subpackages/device/wifi-config/wifi-config.js').replace(/\/\/[^\n]*/g, '')), '账号密码页不再取手机 WiFi')
+    checked('账号密码页：带出记住的密码（随名称换、不动手输的），名称不自动填')
   }
 
   // ── ④ 配网状态页：成功才记密码 ──

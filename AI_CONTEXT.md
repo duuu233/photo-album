@@ -73,7 +73,7 @@ WiFi 版设备走独立的 XT IoT 服务（`iot.boltfox.cn`），按 `docs/wifi/
 
 ## 选择 WiFi 页频段与记住密码（2026-11-30，`main`）
 
-选择 WiFi 页按设备回的信道分频段：默认只列 2.4G（含双频合一、没带信道分不出的），5G 收在列表末尾「查看更多」后面（不加标识），顶部手动输入入口下有灰字「建议优先连接 2.4GHz Wi-Fi」；同名在 2.4G、5G 都扫到的标「双频」。手机当前连接的 WiFi 由 `utils/phone-wifi.js`（`startWifi` + `getConnectedWifi`，失败退 `partialInfo`，取不到返回空串）取：列表里置顶标「当前连接」，账号密码页手动输入时预填。系统不开放读取已存 WiFi 密码，改由 `utils/wifi-passwords.js` 在配网成功后按名称记本机缓存（最多 10 个），账号密码页名称对上自动带出。见 `docs/changes/2026-11-30-选择WiFi页频段与记住密码.md`。
+选择 WiFi 页按设备回的信道分频段：默认只列 2.4G（含双频合一、没带信道分不出的），5G 收在列表末尾「查看更多」后面（不加标识），顶部手动输入入口下有灰字「建议优先连接 2.4GHz Wi-Fi」；同名在 2.4G、5G 都扫到的标「双频」。手机当前连接的 WiFi 由 `utils/phone-wifi.js`（`startWifi` + `getConnectedWifi`，失败退 `partialInfo`，取不到返回空串）取：列表里置顶标「当前连接」，名称不自动填进账号密码页。系统不开放读取已存 WiFi 密码，改由 `utils/wifi-passwords.js` 在配网成功后按名称记本机缓存（最多 10 个），账号密码页名称对上自动带出。见 `docs/changes/2026-11-30-选择WiFi页频段与记住密码.md`。
 
 ## WiFi 版休眠状态（2026-10-27，`main-wifi`）
 
