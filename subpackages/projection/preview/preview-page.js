@@ -1555,11 +1555,14 @@ const createPreviewPage = (overrides = {}) => fold.adapt(Object.assign({
     // WiFi 版不需要蓝牙句柄，构图导出后去 WiFi 投屏结果页（2026-10-27）
     const isWifi = broadcastMatch.isWifiDevice(this.data.device)
     // WiFi 版（2026-10-29）：点「开始投屏」再查一次状态，离线 / 本地模式 / 状态未知不允许（休眠 / 关机沿用各自提示）
+    // 2026-12-04：明确离线改弹「设备已离线」框（重新联网），其余照旧提示
     if (isWifi) {
       const blocked = await wifiStatus.projectBlockedTip(this.data.device)
       if (blocked) {
         this.setData({ projecting: false })
-        toast.warn({ title: blocked, icon: 'none' })
+        if (!wifiStatus.offerReconnect(blocked)) {
+          toast.warn({ title: blocked, icon: 'none' })
+        }
         return
       }
     }

@@ -1,35 +1,29 @@
-// WiFi 版设备离线弹框（2026-12-04）：「设备已离线」+「我知道了 / 重新联网」，点「重新联网」进连接准备页。
-// 不直接在页面里调用：utils/wifi-status 在点击入口发现设备明确离线时，按 id「offlineDialog」取当前页的实例调 open()，
-// 文案与跳转地址都由它传进来；当前页没放本组件时它会退回 wx.showModal（文案相同）。
+// WiFi 版设备离线弹框（2026-12-04）：「设备已离线」+「我知道了 / 重新联网」，是 utils/wifi-reconnect 流程的界面。
+// 文案与「重新联网」的去向都取自 utils/wifi-reconnect（只在那里定义）；本组件只管显示、退场与按钮。
+// 页面只需在 wxml 放 <offline-dialog id="offlineDialog"></offline-dialog>（app.json 全局注册），
+// 由 wifiReconnect.showDialog() 按 id 找到实例调 open()，页面 js 不用写任何代码。
 // 版式同设备详情页「解除绑定」确认框（confirm-dialog：左侧图标 + 标题 / 说明，下方灰色取消 + 橙色主按钮）。
+const wifiReconnect = require('../../utils/wifi-reconnect')
+
 const CLOSE_MS = 200
 
 Component({
   data: {
     visible: false,
     closing: false, // 正在播退场动画
-    title: '',
-    content: '',
-    cancelText: '',
-    confirmText: ''
+    title: wifiReconnect.TEXT.title,
+    content: wifiReconnect.TEXT.content,
+    cancelText: wifiReconnect.TEXT.cancelText,
+    confirmText: wifiReconnect.TEXT.confirmText
   },
 
   methods: {
     noop() {},
 
-    // options：{ title, content, cancelText, confirmText, url }；url 为点「重新联网」后进入的页面
-    open(options) {
-      const o = options || {}
+    // 已打开时再调只是保持打开（同一次操作多处判断到离线也只有一个框）
+    open() {
       this.clearTimer()
-      this._url = o.url || ''
-      this.setData({
-        visible: true,
-        closing: false,
-        title: o.title || '',
-        content: o.content || '',
-        cancelText: o.cancelText || '',
-        confirmText: o.confirmText || ''
-      })
+      this.setData({ visible: true, closing: false })
     },
 
     // 「我知道了」或点遮罩：先播退场动画再卸载
@@ -44,17 +38,13 @@ Component({
       }, CLOSE_MS)
     },
 
-    // 「重新联网」：关弹框并进连接准备页；页面栈满（10 层）时 navigateTo 会失败，改为替换当前页
+    // 「重新联网」：关框并进连接准备页；退场动画期间再点不重复跳转
     confirm() {
-      const url = this._url
-      this.close()
-      if (!url) {
+      if (!this.data.visible || this.data.closing) {
         return
       }
-      wx.navigateTo({
-        url,
-        fail: () => wx.redirectTo({ url })
-      })
+      this.close()
+      wifiReconnect.openPage()
     },
 
     clearTimer() {

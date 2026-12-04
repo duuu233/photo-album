@@ -127,7 +127,11 @@ Page(fold.adapt({
     }
     const status = this.data.status
     if (status !== 'online') {
-      toast.show({ title: wifiStatus.blockedTip(status) || wifiStatus.NOT_ONLINE_TIP, icon: 'none' })
+      // 2026-12-04：明确离线弹「设备已离线」框（重新联网），其余照旧提示
+      const tip = wifiStatus.blockedTip(status) || wifiStatus.NOT_ONLINE_TIP
+      if (!wifiStatus.offerReconnect(tip)) {
+        toast.show({ title: tip, icon: 'none' })
+      }
       return
     }
     const tf = wifiTf.tfState(info && info.shadow)

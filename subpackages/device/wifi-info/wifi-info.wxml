@@ -41,7 +41,7 @@
     </view>
   </view>
 
-  <!-- WiFi 版设备离线弹框（utils/wifi-status 点击入口明确离线时打开） -->
+  <!-- WiFi 版设备离线弹框（设备明确离线时由 utils/wifi-reconnect 打开） -->
   <offline-dialog id="offlineDialog"></offline-dialog>
   <global-toast id="globalToast"></global-toast>
   <debug-log></debug-log>

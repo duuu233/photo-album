@@ -12,6 +12,7 @@
 //   优先级 ONLINE > SHUTDOWN > LOCAL_TF > SLEEPING > OFFLINE。同一文档要求：不认识的新枚举值按「状态未知」降级。
 const iotApi = require('./iot-api')
 const toast = require('./toast')
+const wifiReconnect = require('./wifi-reconnect')
 const batteryUtil = require('./battery')
 const signal = require('./signal')
 
@@ -22,17 +23,8 @@ const SHUTDOWN_TIP = '设备已关机，开机后可操作'
 const LOCAL_TIP = '当前设备状态：本地模式，请恢复设备网络再试'
 const NOT_ONLINE_TIP = '设备不在线'
 const STATE_OF = { ONLINE: 'online', SLEEPING: 'sleeping', SHUTDOWN: 'shutdown', OFFLINE: 'offline', LOCAL_TF: 'local' }
-// 离线弹框（2026-12-04 产品要求）：点击入口时设备明确离线，不再 toast，改弹「设备已离线」框，
-// 「重新联网」进连接准备页（教用户连按按钮让设备进入联网模式，下一步搜索设备、重新配网）。
-// 当前页放了 <offline-dialog id="offlineDialog">（app.json 全局注册）就用它，版式同详情页确认框；没放退回 wx.showModal。
-const RECONNECT_PAGE = '/subpackages/device/wifi-reconnect/wifi-reconnect'
-const OFFLINE_DIALOG_ID = '#offlineDialog'
-const OFFLINE_DIALOG = {
-  title: '设备已离线',
-  content: '当前设备已离线，请检查网络。如果设备网络环境已更换，请重新为设备配网。',
-  cancelText: '我知道了',
-  confirmText: '重新联网'
-}
+// 离线弹框（2026-12-04 产品要求）：设备明确离线时不再 toast OFFLINE_TIP，改弹「设备已离线」框（重新联网），
+// 弹框与后续流程见 utils/wifi-reconnect.js；本模块只负责判断状态，判断为离线时交给它。
 
 // 接口 / WS 返回 → online / sleeping / shutdown / local / offline / unknown：
 // 认 status；没有 status（旧服务端）按 online 回退；有但不认识按「状态未知」降级（2026-10-29 对接文档一.4）
@@ -61,46 +53,21 @@ function blockedTip(status) {
   return status === 'offline' ? OFFLINE_TIP : ''
 }
 
-// 进连接准备页；页面栈满（10 层）时 navigateTo 会失败，改为替换当前页
-function openReconnect() {
-  wx.navigateTo({
-    url: RECONNECT_PAGE,
-    fail: () => wx.redirectTo({ url: RECONNECT_PAGE })
-  })
-}
-
-function currentOfflineDialog() {
-  const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
-  const page = pages && pages.length ? pages[pages.length - 1] : null
-  const dialog = page && typeof page.selectComponent === 'function' ? page.selectComponent(OFFLINE_DIALOG_ID) : null
-  return dialog && typeof dialog.open === 'function' ? dialog : null
-}
-
-// 弹「设备已离线」框：我知道了 = 关掉；重新联网 = 进连接准备页
-function showOfflineDialog() {
-  const dialog = currentOfflineDialog()
-  if (dialog) {
-    dialog.open(Object.assign({ url: RECONNECT_PAGE }, OFFLINE_DIALOG))
-    return
+// 页面自己算好的提示（blockedTip / queryBlockedTip / projectBlockedTip / 接口 4041 补查）交给这里（2026-12-04）：
+// 是离线提示（OFFLINE_TIP，只在明确离线或接口回 4041 时出现）就弹离线框并返回 true；其余返回 false，由页面照旧 toast
+function offerReconnect(tip) {
+  if (tip !== OFFLINE_TIP) {
+    return false
   }
-  if (typeof wx.showModal !== 'function') {
-    return
-  }
-  wx.showModal(Object.assign({}, OFFLINE_DIALOG, {
-    confirmColor: '#ff6a20',
-    success: res => {
-      if (res && res.confirm) {
-        openReconnect()
-      }
-    }
-  }))
+  wifiReconnect.showDialog()
+  return true
 }
 
 // 点击入口被拦下后的提示：明确离线弹离线框；休眠 / 关机 / 本地模式照旧 toast 各自的提示；
 // 其余（查不到等）toast fallbackTip，没给就不提示
 function notifyBlocked(status, fallbackTip) {
   if (status === 'offline') {
-    showOfflineDialog()
+    wifiReconnect.showDialog()
     return
   }
   const tip = blockedTip(status) || fallbackTip || ''
@@ -166,6 +133,7 @@ async function ensureOnline(device) {
 
 // 投屏严格口径（2026-10-29：「我的上传」投屏、预览页「开始投屏」）：只放行在线；离线 / 本地模式 / 查不到（状态未知）
 // 一律给 NOT_ONLINE_TIP，休眠 / 关机沿用各自提示。返回给用户看的提示，可投时返回空串。
+// 2026-12-04：明确离线改返回 OFFLINE_TIP，调用方交给 offerReconnect 弹离线框；本地模式 / 查不到仍是 NOT_ONLINE_TIP
 async function projectBlockedTip(device) {
   let state = 'unknown'
   try {
@@ -177,7 +145,7 @@ async function projectBlockedTip(device) {
   if (state === 'online') {
     return ''
   }
-  if (state === 'sleeping' || state === 'shutdown') {
+  if (state === 'sleeping' || state === 'shutdown' || state === 'offline') {
     return blockedTip(state)
   }
   return NOT_ONLINE_TIP
@@ -245,11 +213,9 @@ module.exports = {
   SHUTDOWN_TIP,
   LOCAL_TIP,
   NOT_ONLINE_TIP,
-  RECONNECT_PAGE,
-  OFFLINE_DIALOG,
   deviceState,
   blockedTip,
-  showOfflineDialog,
+  offerReconnect,
   notifyBlocked,
   statusFields,
   fetchFields,

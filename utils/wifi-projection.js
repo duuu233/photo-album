@@ -59,25 +59,33 @@ function errorText(error) {
   return String((error && error.message) || '投屏失败，请稍后重试').replace(/^接口\(IoT\)-/, '')
 }
 
-// 4041（设备已离线）时补查一次在线状态：休眠中 / 已关机的设备也回 4041，此时改成对应提示（休眠状态对接说明 4.2、V1.4 第三节）
-async function offlineText(deviceNo, error, log) {
-  if (!error || Number(error.code) !== 4041 || typeof iotApi.getDeviceOnline !== 'function') {
-    return errorText(error)
+// 4041（设备已离线）时补查一次在线状态：休眠中 / 已关机的设备也回 4041，此时改成对应提示（休眠状态对接说明 4.2、V1.4 第三节）。
+// 返回 { text, offline }：offline 只在 4041 且补查不是休眠 / 关机 / 本地模式时为 true（补查失败按离线），
+// 结果页据此弹「设备已离线」框（2026-12-04）；文案口径不变。
+async function offlineFailure(deviceNo, error, log) {
+  if (!error || Number(error.code) !== 4041) {
+    return { text: errorText(error), offline: false }
+  }
+  if (typeof iotApi.getDeviceOnline !== 'function') {
+    return { text: errorText(error), offline: true }
   }
   try {
     const res = await iotApi.getDeviceOnline(deviceNo, undefined, { showError: false })
     log(`4041 补查【在线状态】${json(res)}`)
     const status = String((res && res.status) || '').toUpperCase()
     if (status === 'SLEEPING') {
-      return '设备休眠中，唤醒后可操作'
+      return { text: '设备休眠中，唤醒后可操作', offline: false }
     }
     if (status === 'SHUTDOWN') {
-      return '设备已关机，开机后可操作'
+      return { text: '设备已关机，开机后可操作', offline: false }
+    }
+    if (status === 'LOCAL_TF') {
+      return { text: errorText(error), offline: false }
     }
   } catch (queryError) {
     log(`4041 补查【在线状态】失败 ${(queryError && queryError.message) || queryError}`)
   }
-  return errorText(error)
+  return { text: errorText(error), offline: true }
 }
 
 function json(value) {
@@ -228,7 +236,8 @@ async function projectOne(options) {
   } catch (error) {
     stopProcessing()
     log(`${errorLine(error)}（耗时 ${Date.now() - startedAt}ms）`)
-    return finish({ status: 'FAILED', message: await offlineText(deviceNo, error, log), error })
+    const failure = await offlineFailure(deviceNo, error, log)
+    return finish({ status: 'FAILED', message: failure.text, offline: failure.offline, error })
   }
   stopProcessing()
   log(`返回 ${json(response)}（耗时 ${Date.now() - startedAt}ms）`)

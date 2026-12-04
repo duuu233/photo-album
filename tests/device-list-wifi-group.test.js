@@ -77,7 +77,12 @@ function loadListPage(options = {}) {
     signal
   }
   // 状态字段来自共用的 utils/wifi-status.js：按真实源码装配，依赖用上面同一组桩
-  const statusSandbox = { module: { exports: {} }, require: target => modules[target.split('/').at(-1)], console: { log() {}, warn() {} }, wx: { showLoading() {}, hideLoading() {}, showModal: value => state.modals.push(value.title) } }
+  const statusWx = { showLoading() {}, hideLoading() {}, showModal: value => state.modals.push(value.title) }
+  // 离线弹框流程（utils/wifi-reconnect，2026-12-04 从 wifi-status 拆出）：同样按真实源码装配，弹框退回 wx.showModal 记下标题
+  const reconnectSandbox = { module: { exports: {} }, wx: statusWx }
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/wifi-reconnect.js'), 'utf8'), reconnectSandbox, { filename: 'wifi-reconnect.js' })
+  modules['wifi-reconnect'] = reconnectSandbox.module.exports
+  const statusSandbox = { module: { exports: {} }, require: target => modules[target.split('/').at(-1)], console: { log() {}, warn() {} }, wx: statusWx }
   vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/wifi-status.js'), 'utf8'), statusSandbox, { filename: 'wifi-status.js' })
   modules['wifi-status'] = statusSandbox.module.exports
   const watchSandbox = { module: { exports: {} }, require: target => ({ './iot-ws': ws })[target], console: { log() {}, warn() {} } }

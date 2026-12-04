@@ -1,4 +1,4 @@
-<!-- WiFi 版设备离线弹框：由 utils/wifi-status 调 open() 打开，版式同设备详情页确认框 -->
+<!-- WiFi 版设备离线弹框：由 utils/wifi-reconnect.showDialog() 打开，版式同设备详情页确认框 -->
 <view wx:if="{{visible}}" class="offline-mask" catchtouchmove="noop" bindtap="close">
   <view class="offline-dialog {{closing ? 'is-closing' : ''}}" catchtap="noop">
     <view class="offline-icon">

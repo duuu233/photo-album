@@ -537,7 +537,10 @@ Page(fold.adapt({
     }
     const tip = wifiStatus.blockedTip(this.deviceState)
     if (tip) {
-      toast.show({ title: tip, icon: 'none' })
+      // 2026-12-04：明确离线弹「设备已离线」框（重新联网），休眠 / 关机 / 本地模式照旧提示
+      if (!wifiStatus.offerReconnect(tip)) {
+        toast.show({ title: tip, icon: 'none' })
+      }
       return
     }
     const fpga = this._otaType === fpgaFirmware.OTA_TYPE_FPGA

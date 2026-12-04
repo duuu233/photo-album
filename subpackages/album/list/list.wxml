@@ -122,6 +122,8 @@
   </view>
 
   <!-- 全局 Toast 实例：utils/toast.js 通过 #globalToast 找到它来显示长文案提示 -->
+  <!-- WiFi 版设备离线弹框（设备明确离线时由 utils/wifi-reconnect 打开） -->
+  <offline-dialog id="offlineDialog"></offline-dialog>
   <global-toast id="globalToast"></global-toast>
   <debug-log></debug-log>
 </view>

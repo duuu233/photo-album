@@ -23,7 +23,9 @@ const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(resolv
 const plain = value => JSON.parse(JSON.stringify(value))
 
 const storage = {}
+const offlineModals = [] // 离线弹框（utils/wifi-reconnect 当前页没有组件时退回 wx.showModal）
 const wxBase = {
+  showModal: options => offlineModals.push(options.title),
   getStorageSync: key => storage[key],
   setStorageSync: (key, value) => { storage[key] = plain(value) },
   removeStorageSync: key => { delete storage[key] }
@@ -474,7 +476,9 @@ async function main() {
     offline.page.startUpgrade()
     await flush()
     assert.equal(offline.state.started.length, 0, '离线不下发')
-    assert.deepEqual(offline.state.toasts, [wifiStatus.OFFLINE_TIP])
+    // 2026-12-04 有意改口径：离线不再 toast，改弹「设备已离线」框（重新联网）
+    assert.deepEqual(offline.state.toasts, [])
+    assert.deepEqual(offlineModals, ['设备已离线'])
 
     const old = loadPage({ info: { status: 'ONLINE', online: true, firmwareVersion: 'M H:3 F:0.6.1' } })
     old.page.onLoad({ id: '9' })

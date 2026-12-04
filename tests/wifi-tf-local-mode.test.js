@@ -51,7 +51,8 @@ async function main() {
     const tip = reply => { onlineReply = reply; return wifiStatus.projectBlockedTip({ productDeviceId: 'X' }) }
     assert.equal(await tip({ online: true, status: 'ONLINE' }), '')
     assert.equal(await tip({ online: false, status: 'LOCAL_TF' }), '设备不在线')
-    assert.equal(await tip({ online: false, status: 'OFFLINE' }), '设备不在线')
+    // 2026-12-04 有意改口径：明确离线给离线提示（调用方交给 offerReconnect 弹「设备已离线」框），判据「离线不放行」不变
+    assert.equal(await tip({ online: false, status: 'OFFLINE' }), wifiStatus.OFFLINE_TIP)
     assert.equal(await tip({ online: false, status: 'NEW_ONE' }), '设备不在线', '不认识的状态按未知')
     assert.equal(await tip(new Error('503')), '设备不在线', '查不到也不允许')
     assert.equal(await tip({ online: false, status: 'SLEEPING' }), '设备休眠中，唤醒后可操作', '休眠沿用原提示')
