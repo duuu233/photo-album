@@ -537,8 +537,8 @@ Page(fold.adapt({
     }
     const tip = wifiStatus.blockedTip(this.deviceState)
     if (tip) {
-      // 2026-12-04：明确离线弹「设备已离线」框（重新联网），休眠 / 关机 / 本地模式照旧提示
-      if (!wifiStatus.offerReconnect(tip)) {
+      // 2026-12-04：明确离线 / 已关机弹对应的框（离线可重新联网），休眠 / 本地模式照旧提示
+      if (!wifiStatus.offerDialog(tip)) {
         toast.show({ title: tip, icon: 'none' })
       }
       return

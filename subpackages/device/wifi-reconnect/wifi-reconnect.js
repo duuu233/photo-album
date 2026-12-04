@@ -3,7 +3,7 @@ const fold = require('../../../utils/fold-adapt')
 const tapGuard = require('../../../utils/tap-guard')
 
 // WiFi 版设备重新联网 · 连接准备（2026-12-04）。
-// 入口：WiFi 版设备离线时各处操作弹「设备已离线」框（utils/wifi-reconnect），点「重新联网」进本页。
+// 入口：WiFi 版设备离线时各处操作弹「设备已离线」框（utils/wifi-state-dialog），点「重新联网」进本页。
 // 本页只做引导：设备示意图标出 LED 指示灯 / BUTTON 按钮 / RESET 重置三处，教用户让设备进入联网模式——
 // 产品规格书：BUTTON 2 秒内双击重新进入配网模式，设备屏幕刷新为配网页面；配网模式下蓝灯亮 3 秒灭 3 秒（缓慢闪烁）；
 // 长按 BUTTON 3 秒开关机；RESET 为恢复出厂设置，重新联网用不到。

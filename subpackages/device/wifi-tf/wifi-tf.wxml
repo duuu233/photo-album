@@ -33,8 +33,8 @@
     <view class="tf-tip">开启后设备将进入本地模式，无法进行APP投屏和取消本地模式，如需恢复请将设备重新入网。</view>
   </view>
 
-  <!-- WiFi 版设备离线弹框（设备明确离线时由 utils/wifi-reconnect 打开） -->
-  <offline-dialog id="offlineDialog"></offline-dialog>
+  <!-- WiFi 版设备状态弹框（设备明确离线 / 已关机时由 utils/wifi-state-dialog 打开） -->
+  <wifi-state-dialog id="wifiStateDialog"></wifi-state-dialog>
   <global-toast id="globalToast"></global-toast>
   <debug-log></debug-log>
 </view>

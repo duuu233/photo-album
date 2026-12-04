@@ -108,7 +108,7 @@
   "usingComponents": {
     "global-toast": "/components/toast/toast",
     "debug-log": "/components/debug-log/debug-log",
-    "offline-dialog": "/components/offline-dialog/offline-dialog"
+    "wifi-state-dialog": "/components/wifi-state-dialog/wifi-state-dialog"
   },
   "style": "v2",
   "componentFramework": "glass-easel",

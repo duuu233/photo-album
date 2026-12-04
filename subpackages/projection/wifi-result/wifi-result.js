@@ -8,7 +8,7 @@ const config = require('../../../utils/config')
 const media = require('../../../utils/media')
 const toast = require('../../../utils/toast')
 const wifiStatus = require('../../../utils/wifi-status')
-const wifiReconnect = require('../../../utils/wifi-reconnect')
+const stateDialog = require('../../../utils/wifi-state-dialog')
 
 // WiFi 版投屏结果页（2026-10-27，对接进度 STEP 3）：预览页构图导出后 redirectTo 到这里（蓝牙版去 result 页）。
 // 逐张调 utils/wifi-projection.projectOne：图片上传中 → 图片处理中（两段合占进度条 0~99%）→ 接口返回成功才到 100%。
@@ -322,8 +322,8 @@ Page(fold.adapt(tapGuard.wrap({
       this.renderMode = await api.resolveRenderMode(device)
       this.appendLog(`渲染模式 renderMode=${this.renderMode || '（产品未配置，不传）'}`)
     }
-    // 投屏途中设备离线（接口 4041、补查确认离线，见 utils/wifi-projection）：这一轮结束后弹「设备已离线」框（2026-12-04）
-    let offlineHit = false
+    // 投屏途中设备离线 / 关机（接口 4041 补查，见 utils/wifi-projection 的 blockedState）：这一轮结束后弹对应的框（2026-12-04）
+    let blockedState = ''
     for (let n = 0; n < indexes.length; n += 1) {
       if (this.unloaded) {
         return
@@ -379,8 +379,8 @@ Page(fold.adapt(tapGuard.wrap({
       if (this.unloaded || result.status === 'CANCELLED') {
         return
       }
-      if (result.offline) {
-        offlineHit = true
+      if (result.blockedState) {
+        blockedState = result.blockedState
       }
       let text = result.message || result.text || ''
       // 步骤：发出去了第 4 步打勾（写相册记录不另占一步）；失败在当时那一步打叉，记下来供结束时用
@@ -415,8 +415,8 @@ Page(fold.adapt(tapGuard.wrap({
     if (wx.setKeepScreenOn) {
       wx.setKeepScreenOn({ keepScreenOn: false })
     }
-    if (offlineHit && !this.unloaded) {
-      wifiReconnect.showDialog()
+    if (blockedState && !this.unloaded) {
+      stateDialog.show(blockedState)
     }
   },
 

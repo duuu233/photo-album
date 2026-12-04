@@ -164,8 +164,8 @@ Page(fold.adapt({
       const tip = (await this.offlineTip(error)) || errorText(error, '保存失败，请稍后重试')
       if (!this.unloaded) {
         this.setData({ saving: false })
-        // 2026-12-04：离线弹「设备已离线」框（重新联网），其余照旧提示
-        if (!wifiStatus.offerReconnect(tip)) {
+        // 2026-12-04：离线 / 已关机弹对应的框（离线可重新联网），其余照旧提示
+        if (!wifiStatus.offerDialog(tip)) {
           toast.show({ title: tip, icon: 'none' })
         }
       }

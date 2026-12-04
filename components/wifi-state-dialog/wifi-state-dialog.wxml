@@ -1,0 +1,16 @@
+<!-- WiFi 版设备状态弹框（离线 / 已关机）：由 utils/wifi-state-dialog.show(state) 打开，版式同设备详情页确认框 -->
+<view wx:if="{{visible}}" class="state-mask" catchtouchmove="noop" bindtap="close">
+  <view class="state-dialog {{closing ? 'is-closing' : ''}}" catchtap="noop">
+    <view class="state-icon">
+      <image class="state-icon__image" src="{{icon}}" mode="aspectFit"></image>
+    </view>
+    <view class="state-copy">
+      <view class="state-title">{{title}}</view>
+      <view class="state-desc">{{content}}</view>
+    </view>
+    <!-- 按钮按配置画：一个时占满一行，两个时左灰右橙 -->
+    <view class="state-actions {{buttons.length === 1 ? 'is-single' : ''}}">
+      <view wx:for="{{buttons}}" wx:key="text" class="state-btn state-btn--{{item.type}}" hover-class="none" data-index="{{index}}" bindtap="tapButton">{{item.text}}</view>
+    </view>
+  </view>
+</view>

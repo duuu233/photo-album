@@ -605,7 +605,7 @@ Page(fold.adapt({
 
   // ── 保存 / 暂停 ─────────────────────────────────────────
 
-  // 4041：补查在线状态，休眠 / 关机 / 离线给对应提示（离线提示由调用处交给 wifiStatus.offerReconnect 弹离线框，2026-12-04）
+  // 4041：补查在线状态，休眠 / 关机 / 离线给对应提示（离线 / 关机提示由调用处交给 wifiStatus.offerDialog 弹框，2026-12-04）
   async offlineTip(error) {
     if (!error || Number(error.code) !== 4041) {
       return ''
@@ -640,8 +640,8 @@ Page(fold.adapt({
     }
     if (blocked) {
       this.setData({ saving: false })
-      // 2026-12-04：明确离线弹「设备已离线」框（重新联网），其余照旧提示
-      if (!wifiStatus.offerReconnect(blocked)) {
+      // 2026-12-04：明确离线 / 已关机弹对应的框（离线可重新联网），其余照旧提示
+      if (!wifiStatus.offerDialog(blocked)) {
         toast.show({ title: blocked, icon: 'none' })
       }
       return
@@ -653,7 +653,7 @@ Page(fold.adapt({
       const tip = strategy.saveErrorText(error, built.payload) || (await this.offlineTip(error)) || errorText(error, '保存失败，请稍后重试')
       if (!this.unloaded) {
         this.setData({ saving: false })
-        if (!wifiStatus.offerReconnect(tip)) {
+        if (!wifiStatus.offerDialog(tip)) {
           toast.show({ title: tip, icon: 'none' })
         }
       }
@@ -698,7 +698,7 @@ Page(fold.adapt({
       const tip = (await this.offlineTip(error)) || errorText(error, '暂停失败，请稍后重试')
       if (!this.unloaded) {
         this.setData({ stopping: false })
-        if (!wifiStatus.offerReconnect(tip)) {
+        if (!wifiStatus.offerDialog(tip)) {
           toast.show({ title: tip, icon: 'none' })
         }
       }

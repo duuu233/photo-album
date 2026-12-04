@@ -127,9 +127,9 @@ Page(fold.adapt({
     }
     const status = this.data.status
     if (status !== 'online') {
-      // 2026-12-04：明确离线弹「设备已离线」框（重新联网），其余照旧提示
+      // 2026-12-04：明确离线 / 已关机弹对应的框（离线可重新联网），其余照旧提示
       const tip = wifiStatus.blockedTip(status) || wifiStatus.NOT_ONLINE_TIP
-      if (!wifiStatus.offerReconnect(tip)) {
+      if (!wifiStatus.offerDialog(tip)) {
         toast.show({ title: tip, icon: 'none' })
       }
       return

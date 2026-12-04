@@ -4,7 +4,7 @@
 //   ② 卡片字段：休眠中显示「休眠中」，电量 / 信号同离线不显示；
 //   ③ 投屏入口 ensureOnline：休眠中提示「设备休眠中，唤醒后可操作」并拦下，离线仍是离线提示，查不到放行；
 //      2026-12-04 有意改口径：明确离线不再 toast，改弹「设备已离线」框（我知道了 / 重新联网），
-//      原「离线拦下并给离线提示」的判据挪到弹框上（modals 记录弹框标题）；
+//      原「离线拦下并给离线提示」的判据挪到弹框上（modals 记录弹框标题）；同日已关机也改弹「设备已关机」框（我知道了）；
 //   ④ 各页模板 / 样式：休眠中有单独的蓝色，详情页与我的设备卡的投屏入口按 blockedTip 拦。
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -113,9 +113,12 @@ async function main() {
     assert.equal(fields.wifiBatteryText, '', '已关机不显示电量')
     assert.equal(fields.wifiSignalLevel, 0)
     toasts.length = 0
+    modals.length = 0
     onlineReply = { online: false, status: 'SHUTDOWN' }
     assert.equal(await wifiStatus.ensureOnline({ productDeviceId: 'X' }), false)
-    assert.deepEqual(toasts, ['设备已关机，开机后可操作'])
+    // 2026-12-04 有意改口径：已关机不再 toast，改弹「设备已关机」框（只有「我知道了」）；拦下判据不变
+    assert.deepEqual(toasts, [], '已关机不再 toast')
+    assert.deepEqual(modals, ['设备已关机'], '已关机弹关机框')
     assert.equal(wifiStatus.blockedTip('shutdown'), '设备已关机，开机后可操作')
     const read = file => fs.readFileSync(path.join(root, file), 'utf8')
     assert.ok(/\.is-shutdown \.meta-wifi-icon/.test(read('subpackages/device/list/list.wxss')), '我的设备卡已关机图标变灰')
@@ -134,9 +137,9 @@ async function main() {
     assert.equal(await wifiStatus.requireOnline(counting, 'local'), false, '本地模式拦')
     assert.equal(await wifiStatus.requireOnline(counting, 'sleeping'), false)
     assert.equal(await wifiStatus.requireOnline(counting, 'shutdown'), false)
-    // 2026-12-04：已知离线改弹离线框，其余三种照旧 toast
-    assert.deepEqual(toasts, [wifiStatus.LOCAL_TIP, wifiStatus.SLEEPING_TIP, wifiStatus.SHUTDOWN_TIP])
-    assert.deepEqual(modals, ['设备已离线'], '已知离线弹离线框')
+    // 2026-12-04：已知离线 / 已关机改弹对应的框，本地模式、休眠照旧 toast
+    assert.deepEqual(toasts, [wifiStatus.LOCAL_TIP, wifiStatus.SLEEPING_TIP])
+    assert.deepEqual(modals, ['设备已离线', '设备已关机'], '已知离线 / 已关机弹对应的框')
     assert.equal(calls, 0, '已知不可操作不发请求')
     assert.equal(await wifiStatus.requireOnline(counting, 'online'), true, '已知在线直接放行')
     assert.equal(calls, 0)

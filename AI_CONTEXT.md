@@ -125,11 +125,11 @@ WiFi 设备详情有「休眠设置」（`subpackages/device/wifi-sleep`，`GET/
 
 `utils/wifi-status.js` 的 `requireOnline`：已知离线 / 休眠 / 关机 / 本地模式直接提示；已知在线放行；查询中 / 状态未知 / `fresh` 时现查一次 `GET /api/device/online`，只放行在线，查不到提示「设备不在线」。接入：投屏（WiFi 详情、我的设备、首页现查、结果页继续投屏现查）、轮播设置（不再离线可进）、固件升级（现查）、优雅刷新升级（现查）；TF卡切换开关原本就现查。一键清空 / 删除 / 解绑不判断，蓝牙版不动。见 `docs/changes/2026-11-14-WiFi版点击入口要在线.md`。
 
-## WiFi 版离线重新联网（2026-12-04，`main`）
+## WiFi 版离线 / 已关机弹框与重新联网（2026-12-04，`main`）
 
-设备明确离线时，WiFi 版各处操作不再 toast「设备已离线，请检查设备网络」，改弹「设备已离线」框（我知道了 / 重新联网）→ 连接准备页 `subpackages/device/wifi-reconnect`（示意图 `assets/images/wifi-reconnect-device.svg` 只标 LED / BUTTON / RESET，标注是模板文字；两步：2 秒内连按 BUTTON 两次 → 蓝灯缓慢闪烁、屏幕刷新为配网指引图）→「下一步」进搜索设备页走原配网流程，已绑定设备第 3 步复用原记录。只影响离线时的提示，在线及休眠 / 关机 / 本地模式 / 查不到的提示不变。
+只涉及 WiFi 版。设备明确离线 / 已关机时，各处操作不再 toast，改弹状态框：离线「设备已离线」+「我知道了 / 重新联网」，重新联网 → 连接准备页 `subpackages/device/wifi-reconnect`（示意图 `assets/images/wifi-reconnect-device.svg` 只标 LED / BUTTON / RESET，标注是模板文字；两步：2 秒内连按 BUTTON 两次 → 蓝灯缓慢闪烁、屏幕刷新为配网指引图）→「下一步」搜索设备走原配网流程（已绑定设备第 3 步复用当前用户自己的记录，共享接收者同样适用）；已关机「设备已关机」+ 只有「我知道了」。休眠 / 本地模式 / 查不到的提示和在线主流程不变。
 
-分工：`utils/wifi-reconnect.js` 管流程（文案、页面地址、`showDialog()`、`openPage()`），不判断状态；`utils/wifi-status.js` 只判断状态，明确离线时调它（`requireOnline` / `ensureOnline` / `notifyBlocked`），`offerReconnect(tip)` 供手里只有提示文案的页面用（离线提示才弹框，返回是否已弹）；`components/offline-dialog`（app.json 全局注册）是弹框界面，文案与跳转取自 `wifi-reconnect`，当前页没放组件时退回 `wx.showModal`。**新页面接入两步**：wxml 放 `<offline-dialog id="offlineDialog"></offline-dialog>`；明确离线时调 `wifiReconnect.showDialog()` 或 `wifiStatus.offerReconnect(tip)`。已接入 13 个页面（`tests/wifi-reconnect.test.js` 校验会触发弹框的页面都放了组件）；投屏途中接口 4041 且补查离线时，`wifi-projection` 结果带 `offline`，结果页本轮结束后弹框。见 `docs/changes/2026-12-04-WiFi版离线重新联网.md`。
+分工：`utils/wifi-state-dialog.js` 的 `DIALOGS` 定义每种框（图标、标题、文案、按钮与去向），`show(state)` 当前页有组件就开组件、没有退回 `wx.showModal`，不判断状态；`utils/wifi-status.js` 只判断状态，明确离线 / 已关机交给它（`requireOnline` / `ensureOnline` / `notifyBlocked`），`offerDialog(tip)` 给手里只有提示文案的页面用（离线 / 关机提示才弹，返回是否已弹）；`components/wifi-state-dialog`（app.json 全局注册）是界面，内容全取自 `DIALOGS`。**新页面接入两步**：wxml 放 `<wifi-state-dialog id="wifiStateDialog"></wifi-state-dialog>`；已知状态调 `stateDialog.show(state)` 或把提示交给 `wifiStatus.offerDialog(tip)`。已接入 13 个页面（`tests/wifi-state-dialog.test.js` 校验会触发弹框的页面都放了组件）；投屏途中 4041 补查结果带 `blockedState`，结果页本轮结束后弹框。加新状态的框只需在 `DIALOGS` 加一项。见 `docs/changes/2026-12-04-WiFi版离线重新联网.md`。
 
 ## 固件升级强提醒（2026-11-13，`main`）
 

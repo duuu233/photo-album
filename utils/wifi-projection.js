@@ -60,32 +60,32 @@ function errorText(error) {
 }
 
 // 4041（设备已离线）时补查一次在线状态：休眠中 / 已关机的设备也回 4041，此时改成对应提示（休眠状态对接说明 4.2、V1.4 第三节）。
-// 返回 { text, offline }：offline 只在 4041 且补查不是休眠 / 关机 / 本地模式时为 true（补查失败按离线），
-// 结果页据此弹「设备已离线」框（2026-12-04）；文案口径不变。
+// 返回 { text, blockedState }：blockedState 给结果页弹状态框用（2026-12-04）——'offline'（4041 且补查离线，或补查失败按离线）、
+// 'shutdown'（补查已关机）；休眠 / 本地模式 / 非 4041 为空串。文案口径不变。
 async function offlineFailure(deviceNo, error, log) {
   if (!error || Number(error.code) !== 4041) {
-    return { text: errorText(error), offline: false }
+    return { text: errorText(error), blockedState: '' }
   }
   if (typeof iotApi.getDeviceOnline !== 'function') {
-    return { text: errorText(error), offline: true }
+    return { text: errorText(error), blockedState: 'offline' }
   }
   try {
     const res = await iotApi.getDeviceOnline(deviceNo, undefined, { showError: false })
     log(`4041 补查【在线状态】${json(res)}`)
     const status = String((res && res.status) || '').toUpperCase()
     if (status === 'SLEEPING') {
-      return { text: '设备休眠中，唤醒后可操作', offline: false }
+      return { text: '设备休眠中，唤醒后可操作', blockedState: '' }
     }
     if (status === 'SHUTDOWN') {
-      return { text: '设备已关机，开机后可操作', offline: false }
+      return { text: '设备已关机，开机后可操作', blockedState: 'shutdown' }
     }
     if (status === 'LOCAL_TF') {
-      return { text: errorText(error), offline: false }
+      return { text: errorText(error), blockedState: '' }
     }
   } catch (queryError) {
     log(`4041 补查【在线状态】失败 ${(queryError && queryError.message) || queryError}`)
   }
-  return { text: errorText(error), offline: true }
+  return { text: errorText(error), blockedState: 'offline' }
 }
 
 function json(value) {
@@ -237,7 +237,7 @@ async function projectOne(options) {
     stopProcessing()
     log(`${errorLine(error)}（耗时 ${Date.now() - startedAt}ms）`)
     const failure = await offlineFailure(deviceNo, error, log)
-    return finish({ status: 'FAILED', message: failure.text, offline: failure.offline, error })
+    return finish({ status: 'FAILED', message: failure.text, blockedState: failure.blockedState, error })
   }
   stopProcessing()
   log(`返回 ${json(response)}（耗时 ${Date.now() - startedAt}ms）`)

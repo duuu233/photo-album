@@ -12,7 +12,7 @@
 //   优先级 ONLINE > SHUTDOWN > LOCAL_TF > SLEEPING > OFFLINE。同一文档要求：不认识的新枚举值按「状态未知」降级。
 const iotApi = require('./iot-api')
 const toast = require('./toast')
-const wifiReconnect = require('./wifi-reconnect')
+const stateDialog = require('./wifi-state-dialog')
 const batteryUtil = require('./battery')
 const signal = require('./signal')
 
@@ -23,8 +23,10 @@ const SHUTDOWN_TIP = '设备已关机，开机后可操作'
 const LOCAL_TIP = '当前设备状态：本地模式，请恢复设备网络再试'
 const NOT_ONLINE_TIP = '设备不在线'
 const STATE_OF = { ONLINE: 'online', SLEEPING: 'sleeping', SHUTDOWN: 'shutdown', OFFLINE: 'offline', LOCAL_TF: 'local' }
-// 离线弹框（2026-12-04 产品要求）：设备明确离线时不再 toast OFFLINE_TIP，改弹「设备已离线」框（重新联网），
-// 弹框与后续流程见 utils/wifi-reconnect.js；本模块只负责判断状态，判断为离线时交给它。
+// 状态弹框（2026-12-04 产品要求）：设备明确离线 / 已关机时不再 toast，改弹对应的框（离线：我知道了 / 重新联网；
+// 已关机：我知道了），弹框见 utils/wifi-state-dialog.js；本模块只负责判断状态，判断出来交给它。
+// 休眠 / 本地模式 / 查不到仍 toast。
+const DIALOG_STATE_OF_TIP = { [OFFLINE_TIP]: 'offline', [SHUTDOWN_TIP]: 'shutdown' }
 
 // 接口 / WS 返回 → online / sleeping / shutdown / local / offline / unknown：
 // 认 status；没有 status（旧服务端）按 online 回退；有但不认识按「状态未知」降级（2026-10-29 对接文档一.4）
@@ -54,20 +56,16 @@ function blockedTip(status) {
 }
 
 // 页面自己算好的提示（blockedTip / queryBlockedTip / projectBlockedTip / 接口 4041 补查）交给这里（2026-12-04）：
-// 是离线提示（OFFLINE_TIP，只在明确离线或接口回 4041 时出现）就弹离线框并返回 true；其余返回 false，由页面照旧 toast
-function offerReconnect(tip) {
-  if (tip !== OFFLINE_TIP) {
-    return false
-  }
-  wifiReconnect.showDialog()
-  return true
+// 离线提示（OFFLINE_TIP）弹离线框、关机提示（SHUTDOWN_TIP）弹关机框，返回 true；其余返回 false，由页面照旧 toast
+function offerDialog(tip) {
+  const state = Object.prototype.hasOwnProperty.call(DIALOG_STATE_OF_TIP, tip) ? DIALOG_STATE_OF_TIP[tip] : ''
+  return state ? stateDialog.show(state) : false
 }
 
-// 点击入口被拦下后的提示：明确离线弹离线框；休眠 / 关机 / 本地模式照旧 toast 各自的提示；
+// 点击入口被拦下后的提示：明确离线 / 已关机弹对应的框；休眠 / 本地模式照旧 toast 各自的提示；
 // 其余（查不到等）toast fallbackTip，没给就不提示
 function notifyBlocked(status, fallbackTip) {
-  if (status === 'offline') {
-    wifiReconnect.showDialog()
+  if (stateDialog.show(status)) {
     return
   }
   const tip = blockedTip(status) || fallbackTip || ''
@@ -115,7 +113,7 @@ function fetchSlideshowRunning(device) {
 }
 
 // 投屏入口用：确认在线才往下走。明确离线 / 休眠时提示并返回 false；查不到（503 / 网络等）放行，由投屏接口裁决（离线回 4041）
-// 2026-12-04：明确离线改弹离线框（notifyBlocked），其余照旧 toast
+// 2026-12-04：明确离线 / 已关机改弹对应的框（notifyBlocked），其余照旧 toast
 async function ensureOnline(device) {
   let state = ''
   try {
@@ -133,7 +131,8 @@ async function ensureOnline(device) {
 
 // 投屏严格口径（2026-10-29：「我的上传」投屏、预览页「开始投屏」）：只放行在线；离线 / 本地模式 / 查不到（状态未知）
 // 一律给 NOT_ONLINE_TIP，休眠 / 关机沿用各自提示。返回给用户看的提示，可投时返回空串。
-// 2026-12-04：明确离线改返回 OFFLINE_TIP，调用方交给 offerReconnect 弹离线框；本地模式 / 查不到仍是 NOT_ONLINE_TIP
+// 2026-12-04：明确离线改返回 OFFLINE_TIP，调用方交给 offerDialog 弹框（已关机本就是 SHUTDOWN_TIP，同样弹框）；
+// 本地模式 / 查不到仍是 NOT_ONLINE_TIP
 async function projectBlockedTip(device) {
   let state = 'unknown'
   try {
@@ -166,7 +165,7 @@ async function queryBlockedTip(device) {
 //   knownStatus：页面上已有的状态（进页查询 + WS 推送保持最新），明确离线 / 休眠 / 关机 / 本地模式直接提示，不发请求；
 //   已知在线直接放行（options.fresh 时仍现查一次）；查询中 / 状态未知 / fresh 时现查一次（loading「检查设备」），
 //   只有在线放行，否则提示（查不到给「设备不在线」）。返回 Promise<boolean>。
-//   2026-12-04：明确离线（已知或现查）改弹离线框（我知道了 / 重新联网），弹框不等用户选择、直接返回 false。
+//   2026-12-04：明确离线 / 已关机（已知或现查）改弹对应的框，弹框不等用户选择、直接返回 false。
 async function requireOnline(device, knownStatus, options) {
   const o = options || {}
   if (blockedTip(knownStatus)) {
@@ -215,7 +214,7 @@ module.exports = {
   NOT_ONLINE_TIP,
   deviceState,
   blockedTip,
-  offerReconnect,
+  offerDialog,
   notifyBlocked,
   statusFields,
   fetchFields,

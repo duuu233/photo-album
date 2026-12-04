@@ -9,7 +9,7 @@
 //   ③ 再次投屏：确认在线后带 isWifi 进预览页，不走蓝牙连接；离线 / 本地模式 / 状态未知被拦下
 //      （2026-10-29 起改走 wifiStatus.projectBlockedTip，提示「设备不在线」；原 ensureOnline 对「查不到」放行，
 //      产品要求「我的上传」切到这类设备点投屏要提示不在线，所以换了判据，拦截断言不变）；
-//      2026-12-04：明确离线时 projectBlockedTip 给离线提示，交给 wifiStatus.offerReconnect 弹「设备已离线」框，不再 toast；
+//      2026-12-04：明确离线 / 已关机时 projectBlockedTip 的提示交给 wifiStatus.offerDialog 弹对应的框，不再 toast；
 //   ④ 蓝牙版照片仍走原链路（ensureConnectedDevice）；
 //   ⑤ 2026-11-06：按设备 ID 查出的共享成员 / 重绑前上传的照片（记录的 userProductId 不在本人设备列表里）
 //      不再提示「未找到照片所属电子纸设备」：按完整设备 ID、再按当前选中设备归属，照常删除（接口已支持）；
@@ -69,7 +69,7 @@ stubModule('../utils/wifi-status', {
     calls.online.push(device.id)
     return Promise.resolve(onlineReply === true ? '' : onlineReply === 'offline' ? OFFLINE_TIP : '设备不在线')
   },
-  offerReconnect: tip => {
+  offerDialog: tip => {
     if (tip !== OFFLINE_TIP) return false
     calls.reconnect++
     return true

@@ -1251,13 +1251,13 @@ Page(fold.adapt(tapGuard.wrap({
 
     // WiFi 版（2026-10-27）：不连蓝牙，确认在线后带 isWifi 进预览页，导出后去 WiFi 投屏结果页。
     // 2026-10-29：离线 / 本地模式 / 状态未知一律提示「设备不在线」（休眠 / 关机沿用各自提示）；删除照片不受影响。
-    // 2026-12-04：明确离线改弹「设备已离线」框（重新联网），其余照旧提示
+    // 2026-12-04：明确离线 / 已关机弹对应的框（离线可重新联网），其余照旧提示
     const wifiOwner = this.ownerIfWifi(ids)
     let device
     if (wifiOwner) {
       const blocked = await wifiStatus.projectBlockedTip(wifiOwner)
       if (blocked) {
-        if (!wifiStatus.offerReconnect(blocked)) {
+        if (!wifiStatus.offerDialog(blocked)) {
           toast.show({ title: blocked, icon: 'none' })
         }
         return
