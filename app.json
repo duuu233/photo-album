@@ -21,7 +21,8 @@
         "wifi-tf/wifi-tf",
         "wifi-share/wifi-share",
         "wifi-share-accept/wifi-share-accept",
-        "wifi-ota/wifi-ota"
+        "wifi-ota/wifi-ota",
+        "wifi-reconnect/wifi-reconnect"
       ]
     },
     {
@@ -106,7 +107,8 @@
   },
   "usingComponents": {
     "global-toast": "/components/toast/toast",
-    "debug-log": "/components/debug-log/debug-log"
+    "debug-log": "/components/debug-log/debug-log",
+    "offline-dialog": "/components/offline-dialog/offline-dialog"
   },
   "style": "v2",
   "componentFramework": "glass-easel",

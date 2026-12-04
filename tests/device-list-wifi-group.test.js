@@ -26,7 +26,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
 
 function loadListPage(options = {}) {
   let definition
-  const state = { toasts: [], infoCalls: [], navs: [], selected: null, subs: [], unsubs: [], preSubscribed: options.preSubscribed || [] }
+  const state = { toasts: [], modals: [], infoCalls: [], navs: [], selected: null, subs: [], unsubs: [], preSubscribed: options.preSubscribed || [] }
   const wsHandlers = {}
   state.emit = (type, payload) => (wsHandlers[type] || []).slice().forEach(fn => fn(payload))
   const ws = {
@@ -77,7 +77,7 @@ function loadListPage(options = {}) {
     signal
   }
   // 状态字段来自共用的 utils/wifi-status.js：按真实源码装配，依赖用上面同一组桩
-  const statusSandbox = { module: { exports: {} }, require: target => modules[target.split('/').at(-1)], console: { log() {}, warn() {} }, wx: { showLoading() {}, hideLoading() {} } }
+  const statusSandbox = { module: { exports: {} }, require: target => modules[target.split('/').at(-1)], console: { log() {}, warn() {} }, wx: { showLoading() {}, hideLoading() {}, showModal: value => state.modals.push(value.title) } }
   vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/wifi-status.js'), 'utf8'), statusSandbox, { filename: 'wifi-status.js' })
   modules['wifi-status'] = statusSandbox.module.exports
   const watchSandbox = { module: { exports: {} }, require: target => ({ './iot-ws': ws })[target], console: { log() {}, warn() {} } }
@@ -173,7 +173,8 @@ async function main() {
     state.onlineReplies = { 'D0:CF:13:F0:2F:F8': { online: false, status: 'OFFLINE' } }
     await page.openWifiSlideshow({ currentTarget: { dataset: { id: '3' } } })
     assert.equal(state.navs.length, 0, '状态未知、现查离线：不进')
-    assert.equal(state.toasts.at(-1), '设备已离线，请检查设备网络')
+    // 2026-12-04 有意改口径：明确离线不再 toast，改弹「设备已离线」框（我知道了 / 重新联网），判据挪到弹框上
+    assert.equal(state.modals.at(-1), '设备已离线', '现查离线弹离线框')
     state.onlineReplies = { 'D0:CF:13:F0:2F:F8': { online: true, status: 'ONLINE' } }
     await page.openWifiSlideshow({ currentTarget: { dataset: { id: '3' } } })
     assert.equal(state.navs.at(-1), '/subpackages/device/wifi-slideshow/wifi-slideshow?id=3', '现查在线：进 WiFi 轮播设置页')
@@ -194,9 +195,11 @@ async function main() {
     assert.equal(page.data.showMediaSheet, false, '紧接着再点一次投屏被防重复点击挡下（tap-guard 冷却中）')
     page.__tapGuard = {} // 模拟冷却已过，下面测离线拦截
     page.data.devices = page.data.devices.map(item => (item.id === '1' ? Object.assign({}, item, { wifiStatus: 'offline' }) : item))
+    const modalCount = state.modals.length
     await page.startWifiProjection({ currentTarget: { dataset: { id: '1' } } })
     assert.equal(page.data.showMediaSheet, false, '离线先拦下')
-    assert.equal(state.toasts.at(-1), '设备已离线，请检查设备网络')
+    assert.equal(state.modals.length, modalCount + 1, '已知离线弹离线框（2026-12-04 起不再 toast）')
+    assert.equal(state.modals.at(-1), '设备已离线')
 
     page.selectDevice({ currentTarget: { dataset: { id: '1' } } })
     assert.equal(state.navs.at(-1), '/subpackages/device/wifi-detail/wifi-detail?id=1', '点 WiFi 卡进 WiFi 详情')

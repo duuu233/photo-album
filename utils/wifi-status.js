@@ -22,6 +22,17 @@ const SHUTDOWN_TIP = '设备已关机，开机后可操作'
 const LOCAL_TIP = '当前设备状态：本地模式，请恢复设备网络再试'
 const NOT_ONLINE_TIP = '设备不在线'
 const STATE_OF = { ONLINE: 'online', SLEEPING: 'sleeping', SHUTDOWN: 'shutdown', OFFLINE: 'offline', LOCAL_TF: 'local' }
+// 离线弹框（2026-12-04 产品要求）：点击入口时设备明确离线，不再 toast，改弹「设备已离线」框，
+// 「重新联网」进连接准备页（教用户连按按钮让设备进入联网模式，下一步搜索设备、重新配网）。
+// 当前页放了 <offline-dialog id="offlineDialog">（app.json 全局注册）就用它，版式同详情页确认框；没放退回 wx.showModal。
+const RECONNECT_PAGE = '/subpackages/device/wifi-reconnect/wifi-reconnect'
+const OFFLINE_DIALOG_ID = '#offlineDialog'
+const OFFLINE_DIALOG = {
+  title: '设备已离线',
+  content: '当前设备已离线，请检查网络。如果设备网络环境已更换，请重新为设备配网。',
+  cancelText: '我知道了',
+  confirmText: '重新联网'
+}
 
 // 接口 / WS 返回 → online / sleeping / shutdown / local / offline / unknown：
 // 认 status；没有 status（旧服务端）按 online 回退；有但不认识按「状态未知」降级（2026-10-29 对接文档一.4）
@@ -48,6 +59,54 @@ function blockedTip(status) {
     return SHUTDOWN_TIP
   }
   return status === 'offline' ? OFFLINE_TIP : ''
+}
+
+// 进连接准备页；页面栈满（10 层）时 navigateTo 会失败，改为替换当前页
+function openReconnect() {
+  wx.navigateTo({
+    url: RECONNECT_PAGE,
+    fail: () => wx.redirectTo({ url: RECONNECT_PAGE })
+  })
+}
+
+function currentOfflineDialog() {
+  const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+  const page = pages && pages.length ? pages[pages.length - 1] : null
+  const dialog = page && typeof page.selectComponent === 'function' ? page.selectComponent(OFFLINE_DIALOG_ID) : null
+  return dialog && typeof dialog.open === 'function' ? dialog : null
+}
+
+// 弹「设备已离线」框：我知道了 = 关掉；重新联网 = 进连接准备页
+function showOfflineDialog() {
+  const dialog = currentOfflineDialog()
+  if (dialog) {
+    dialog.open(Object.assign({ url: RECONNECT_PAGE }, OFFLINE_DIALOG))
+    return
+  }
+  if (typeof wx.showModal !== 'function') {
+    return
+  }
+  wx.showModal(Object.assign({}, OFFLINE_DIALOG, {
+    confirmColor: '#ff6a20',
+    success: res => {
+      if (res && res.confirm) {
+        openReconnect()
+      }
+    }
+  }))
+}
+
+// 点击入口被拦下后的提示：明确离线弹离线框；休眠 / 关机 / 本地模式照旧 toast 各自的提示；
+// 其余（查不到等）toast fallbackTip，没给就不提示
+function notifyBlocked(status, fallbackTip) {
+  if (status === 'offline') {
+    showOfflineDialog()
+    return
+  }
+  const tip = blockedTip(status) || fallbackTip || ''
+  if (tip) {
+    toast.show({ title: tip, icon: 'none' })
+  }
 }
 
 // 卡片展示字段（字段名带 wifi 前缀，与蓝牙版的 connected / batteryText 互不干扰）
@@ -89,6 +148,7 @@ function fetchSlideshowRunning(device) {
 }
 
 // 投屏入口用：确认在线才往下走。明确离线 / 休眠时提示并返回 false；查不到（503 / 网络等）放行，由投屏接口裁决（离线回 4041）
+// 2026-12-04：明确离线改弹离线框（notifyBlocked），其余照旧 toast
 async function ensureOnline(device) {
   let state = ''
   try {
@@ -97,9 +157,8 @@ async function ensureOnline(device) {
   } catch (error) {
     return true
   }
-  const tip = blockedTip(state)
-  if (tip) {
-    toast.show({ title: tip, icon: 'none' })
+  if (blockedTip(state)) {
+    notifyBlocked(state)
     return false
   }
   return true
@@ -139,11 +198,11 @@ async function queryBlockedTip(device) {
 //   knownStatus：页面上已有的状态（进页查询 + WS 推送保持最新），明确离线 / 休眠 / 关机 / 本地模式直接提示，不发请求；
 //   已知在线直接放行（options.fresh 时仍现查一次）；查询中 / 状态未知 / fresh 时现查一次（loading「检查设备」），
 //   只有在线放行，否则提示（查不到给「设备不在线」）。返回 Promise<boolean>。
+//   2026-12-04：明确离线（已知或现查）改弹离线框（我知道了 / 重新联网），弹框不等用户选择、直接返回 false。
 async function requireOnline(device, knownStatus, options) {
   const o = options || {}
-  const knownTip = blockedTip(knownStatus)
-  if (knownTip) {
-    toast.show({ title: knownTip, icon: 'none' })
+  if (blockedTip(knownStatus)) {
+    notifyBlocked(knownStatus)
     return false
   }
   if (knownStatus === 'online' && !o.fresh) {
@@ -162,7 +221,7 @@ async function requireOnline(device, knownStatus, options) {
   if (state === 'online') {
     return true
   }
-  toast.show({ title: blockedTip(state) || NOT_ONLINE_TIP, icon: 'none' })
+  notifyBlocked(state, NOT_ONLINE_TIP)
   return false
 }
 
@@ -186,8 +245,12 @@ module.exports = {
   SHUTDOWN_TIP,
   LOCAL_TIP,
   NOT_ONLINE_TIP,
+  RECONNECT_PAGE,
+  OFFLINE_DIALOG,
   deviceState,
   blockedTip,
+  showOfflineDialog,
+  notifyBlocked,
   statusFields,
   fetchFields,
   fetchSlideshowRunning,

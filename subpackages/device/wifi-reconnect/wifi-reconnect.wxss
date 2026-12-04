@@ -1,0 +1,248 @@
+/* 底部留出「下一步」按钮区：按钮 112 + 底距 48 + 间隔 */
+.reconnect-content {
+  padding-top: 24rpx;
+  padding-bottom: calc(220rpx + var(--safe-bottom));
+}
+
+.reconnect-title {
+  color: #2a2d32;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.reconnect-hint {
+  margin-top: 12rpx;
+  color: #8b9098;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+/* 设备示意图：图的上沿贴着卡片上沿（相框上半截出画），卡片圆角把它裁齐 */
+.reconnect-figure {
+  position: relative;
+  margin-top: 40rpx;
+  overflow: hidden;
+}
+
+.figure-stage {
+  position: relative;
+}
+
+.figure-art {
+  display: block;
+  width: 100%;
+}
+
+/* 标注：按 SVG 600×300 坐标折成百分比定位，中心对齐引线末端 */
+.figure-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 8rpx 14rpx;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1rpx solid #eceff3;
+  border-radius: 14rpx;
+  box-shadow: 0 6rpx 16rpx rgba(121, 145, 178, 0.16);
+  transform: translate(-50%, -50%);
+}
+
+.figure-label--led {
+  left: 22.33%;
+  top: 42.67%;
+}
+
+.figure-label--button {
+  left: 52%;
+  top: 26%;
+}
+
+.figure-label--reset {
+  left: 79%;
+  top: 42.67%;
+}
+
+/* 序号与下方步骤对应：① 按 BUTTON，② 看 LED */
+.figure-label__no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30rpx;
+  width: 30rpx;
+  height: 30rpx;
+  margin-right: 8rpx;
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(135deg, #ff8338, #ff621f);
+  border-radius: 50%;
+}
+
+.figure-label__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.figure-label__en {
+  color: #2a2d32;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.figure-label__cn {
+  color: #8b9098;
+  font-size: 20rpx;
+  line-height: 1.2;
+}
+
+/* 按钮下方的「连按两次」 */
+.figure-tap {
+  position: absolute;
+  left: 52%;
+  top: 88%;
+  padding: 4rpx 16rpx;
+  color: #ff621f;
+  font-size: 20rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(255, 98, 31, 0.1);
+  border-radius: 999rpx;
+  transform: translate(-50%, -50%);
+}
+
+.figure-caption {
+  position: absolute;
+  left: 28rpx;
+  bottom: 18rpx;
+  color: #8b9098;
+  font-size: 22rpx;
+}
+
+.reconnect-steps {
+  margin-top: 44rpx;
+}
+
+.reconnect-step {
+  display: flex;
+  align-items: flex-start;
+}
+
+.reconnect-step + .reconnect-step {
+  margin-top: 32rpx;
+}
+
+/* 步骤序号：主题橙渐变实心圆（同配网状态页「通过」圆圈） */
+.reconnect-step__no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44rpx;
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 20rpx;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(135deg, #ff8338, #ff621f);
+  border-radius: 50%;
+  box-shadow: 0 8rpx 16rpx rgba(255, 98, 31, 0.2);
+}
+
+.reconnect-step__body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4rpx;
+}
+
+.reconnect-step__title {
+  color: #2a2d32;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.reconnect-step__desc {
+  margin-top: 8rpx;
+  color: #6f7782;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.em-blue {
+  color: #3b82f6;
+}
+
+.em-orange {
+  color: #ff621f;
+}
+
+/* 「设备没有进入联网模式？」折叠卡片，默认展开 */
+.reconnect-help {
+  margin-top: 44rpx;
+  padding: 0 32rpx;
+}
+
+.reconnect-help__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 96rpx;
+  color: #2a2d32;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.reconnect-help__arrow {
+  width: 14rpx;
+  height: 14rpx;
+  margin-top: -8rpx;
+  border-right: 3rpx solid #8b9098;
+  border-bottom: 3rpx solid #8b9098;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.reconnect-help__arrow.is-open {
+  margin-top: 8rpx;
+  transform: rotate(-135deg);
+}
+
+.reconnect-help__body {
+  margin-bottom: 28rpx;
+  padding: 18rpx 24rpx;
+  color: #6f7782;
+  font-size: 26rpx;
+  line-height: 1.9;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 20rpx;
+}
+
+.reconnect-actions {
+  position: fixed;
+  left: 48rpx;
+  right: 48rpx;
+  bottom: calc(48rpx + var(--safe-bottom));
+  z-index: 2;
+  display: flex;
+}
+
+/* 主按钮：与配网状态页「立即体验」/ 全站主按钮同一套橙色渐变 + 外发光 */
+.reconnect-primary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 112rpx;
+  color: #ffffff;
+  background: linear-gradient(90deg, #ff8338, #ff621f);
+  border-radius: 999rpx;
+  box-shadow: 0 18rpx 36rpx rgba(255, 98, 31, 0.2);
+  font-size: 36rpx;
+  font-weight: 700;
+}

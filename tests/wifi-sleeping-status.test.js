@@ -3,6 +3,8 @@
 //      （不认识的值 2026-10-29 起按状态未知降级）；
 //   ② 卡片字段：休眠中显示「休眠中」，电量 / 信号同离线不显示；
 //   ③ 投屏入口 ensureOnline：休眠中提示「设备休眠中，唤醒后可操作」并拦下，离线仍是离线提示，查不到放行；
+//      2026-12-04 有意改口径：明确离线不再 toast，改弹「设备已离线」框（我知道了 / 重新联网），
+//      原「离线拦下并给离线提示」的判据挪到弹框上（modals 记录弹框标题）；
 //   ④ 各页模板 / 样式：休眠中有单独的蓝色，详情页与我的设备卡的投屏入口按 blockedTip 拦。
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -12,8 +14,12 @@ const root = path.join(__dirname, '..')
 let checks = 0
 function checked(name) { checks++; console.log('PASS ' + name) }
 
-// battery → device-ble 加载时会碰 wx：给个空壳
-global.wx = new Proxy({}, { get: () => () => {} })
+// battery → device-ble 加载时会碰 wx：给个空壳；离线弹框（当前页没有组件时退回 wx.showModal）记下来
+const modals = []
+global.wx = new Proxy(
+  { showModal: options => modals.push(options.title) },
+  { get: (target, prop) => (prop in target ? target[prop] : () => {}) }
+)
 const toasts = []
 const stubModule = (request, exports) => {
   const filename = require.resolve(request)
@@ -62,9 +68,11 @@ async function main() {
     assert.equal(await wifiStatus.ensureOnline({ productDeviceId: 'X' }), false)
     assert.deepEqual(toasts, ['设备休眠中，唤醒后可操作'], '休眠中不提示检查网络')
     toasts.length = 0
+    modals.length = 0
     onlineReply = { online: false, status: 'OFFLINE' }
     assert.equal(await wifiStatus.ensureOnline({ productDeviceId: 'X' }), false)
-    assert.deepEqual(toasts, ['设备已离线，请检查设备网络'])
+    assert.deepEqual(toasts, [], '离线不再 toast')
+    assert.deepEqual(modals, ['设备已离线'], '离线弹离线框')
     toasts.length = 0
     onlineReply = { online: false }
     assert.equal(await wifiStatus.ensureOnline({ productDeviceId: 'X' }), false, '缺 status 的离线照旧拦')
@@ -116,6 +124,7 @@ async function main() {
   {
     // 点击入口要在线（2026-11-14 产品要求）：WiFi 版投屏、轮播设置、固件升级、优雅刷新升级点击时只放行在线
     toasts.length = 0
+    modals.length = 0
     let calls = 0
     onlineReply = { online: true, status: 'ONLINE' }
     const counting = { productDeviceId: 'X' }
@@ -125,16 +134,20 @@ async function main() {
     assert.equal(await wifiStatus.requireOnline(counting, 'local'), false, '本地模式拦')
     assert.equal(await wifiStatus.requireOnline(counting, 'sleeping'), false)
     assert.equal(await wifiStatus.requireOnline(counting, 'shutdown'), false)
-    assert.deepEqual(toasts, [wifiStatus.OFFLINE_TIP, wifiStatus.LOCAL_TIP, wifiStatus.SLEEPING_TIP, wifiStatus.SHUTDOWN_TIP])
+    // 2026-12-04：已知离线改弹离线框，其余三种照旧 toast
+    assert.deepEqual(toasts, [wifiStatus.LOCAL_TIP, wifiStatus.SLEEPING_TIP, wifiStatus.SHUTDOWN_TIP])
+    assert.deepEqual(modals, ['设备已离线'], '已知离线弹离线框')
     assert.equal(calls, 0, '已知不可操作不发请求')
     assert.equal(await wifiStatus.requireOnline(counting, 'online'), true, '已知在线直接放行')
     assert.equal(calls, 0)
     assert.equal(await wifiStatus.requireOnline(counting, 'online', { fresh: true }), true, 'fresh：现查在线放行')
     assert.equal(calls, 1, 'fresh 时现查一次')
     toasts.length = 0
+    modals.length = 0
     onlineReply = { online: false, status: 'OFFLINE' }
     assert.equal(await wifiStatus.requireOnline(counting, 'online', { fresh: true }), false, 'fresh：现查离线拦下')
-    assert.deepEqual(toasts, [wifiStatus.OFFLINE_TIP])
+    assert.deepEqual(toasts, [], '现查离线不再 toast')
+    assert.deepEqual(modals, ['设备已离线'], '现查离线弹离线框')
     toasts.length = 0
     onlineReply = new Error('503')
     assert.equal(await wifiStatus.requireOnline(counting, 'unknown'), false, '状态未知现查也查不到：拦下')

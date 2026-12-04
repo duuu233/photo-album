@@ -1,0 +1,79 @@
+<!-- WiFi 版设备重新联网 · 连接准备（离线弹框「重新联网」进入，流程见 wifi-reconnect.js 文件头） -->
+<view class="mock-root reconnect-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
+  <view class="mock-bg">
+    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
+  </view>
+
+  <page-nav title="连接准备" bind:measure="onNavMeasure"></page-nav>
+
+  <view class="mock-content reconnect-content">
+    <view class="reconnect-title">让设备进入联网模式</view>
+    <view class="reconnect-hint">按照以下步骤操作设备</view>
+
+    <!-- 设备示意图：相框背面下半部分，只标 LED / BUTTON / RESET 三处。
+         标注用模板文字叠在图上（位置按 SVG 600×300 坐标折成百分比），SVG 里不写字 -->
+    <view class="reconnect-figure glass-panel">
+      <view class="figure-stage">
+        <image class="figure-art" src="/assets/images/wifi-reconnect-device.svg" mode="widthFix"></image>
+        <view class="figure-label figure-label--led">
+          <view class="figure-label__no">2</view>
+          <view class="figure-label__text">
+            <text class="figure-label__en">LED</text>
+            <text class="figure-label__cn">指示灯</text>
+          </view>
+        </view>
+        <view class="figure-label figure-label--button">
+          <view class="figure-label__no">1</view>
+          <view class="figure-label__text">
+            <text class="figure-label__en">BUTTON</text>
+            <text class="figure-label__cn">按钮</text>
+          </view>
+        </view>
+        <view class="figure-label figure-label--reset">
+          <view class="figure-label__text">
+            <text class="figure-label__en">RESET</text>
+            <text class="figure-label__cn">重置</text>
+          </view>
+        </view>
+        <view class="figure-tap">连按两次</view>
+      </view>
+      <view class="figure-caption">设备示意图</view>
+    </view>
+
+    <view class="reconnect-steps">
+      <view class="reconnect-step">
+        <view class="reconnect-step__no">1</view>
+        <view class="reconnect-step__body">
+          <view class="reconnect-step__title">快速连按设备按钮两次</view>
+          <view class="reconnect-step__desc">2 秒内连按设备底部的 BUTTON 按钮两次</view>
+        </view>
+      </view>
+      <view class="reconnect-step">
+        <view class="reconnect-step__no">2</view>
+        <view class="reconnect-step__body">
+          <view class="reconnect-step__title">确认设备已进入联网模式</view>
+          <view class="reconnect-step__desc">指示灯<text class="em-blue">蓝色缓慢闪烁</text>，屏幕刷新为<text class="em-orange">配网指引图</text></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="reconnect-help glass-panel">
+      <view class="reconnect-help__head" hover-class="none" aria-role="button" bindtap="toggleHelp">
+        <text>设备没有进入联网模式？</text>
+        <view class="reconnect-help__arrow {{helpOpen ? 'is-open' : ''}}"></view>
+      </view>
+      <view wx:if="{{helpOpen}}" class="reconnect-help__body">
+        <view>① 确认设备电量充足</view>
+        <view>② 设备未开机时，先长按按钮 3 秒开机</view>
+        <view>③ 再次快速连按设备按钮两次</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="reconnect-actions">
+    <view class="reconnect-primary" hover-class="none" bindtap="goSearch">下一步</view>
+  </view>
+
+  <global-toast id="globalToast"></global-toast>
+  <debug-log></debug-log>
+</view>

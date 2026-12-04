@@ -65,6 +65,7 @@
 
 ## 变更记录
 
+- [2026-12-04 WiFi 版离线重新联网](changes/2026-12-04-WiFi版离线重新联网.md)：`main` 分支。WiFi 版点击入口（`requireOnline` / `ensureOnline`）明确离线时不再 toast，改弹「设备已离线」框（我知道了 / 重新联网，版式同详情页确认框，新组件 `offline-dialog`）；「重新联网」进新页「连接准备」（设备示意图只标 LED / BUTTON / RESET，教用户 2 秒内连按按钮两次进入联网模式），「下一步」进搜索设备页走原配网流程。本机无 node 测试未跑，未真机。
 - [2026-11-30 选择 WiFi 页频段与记住密码](changes/2026-11-30-选择WiFi页频段与记住密码.md)：`main` 分支。默认只列 2.4G，末尾「查看更多」展开 5G（不加标识），顶部灰字「建议优先连接 2.4GHz Wi-Fi」；同名 2.4G / 5G 都扫到标「双频」；手机当前连接的 WiFi 在列表置顶标「当前连接」（名称不自动填）；系统不开放读取已存 WiFi 密码，改为配网成功后本机记住、下次自动带出。Node 跑过相关测试，未真机核对。
 - [2026-11-14 设备列表直接用接口机型字段](changes/2026-11-14-设备列表直接用接口机型字段.md)：`main` 分支。列表接口补了 productId / broadcastId，`getDevices` 只调列表，不再等产品列表、不再逐台调详情；撤掉同日的产品列表 / 详情补机型本地缓存。本机无 node 测试未跑。
 - [2026-11-14 按 versionType 认 WiFi 版](changes/2026-11-14-按versionType认WiFi版.md)：`main` 分支。`isWifiDevice` 只认设备列表 / 详情接口的 `versionType`（1=蓝牙版，2=wifi版），不再按 broadcastId 猜；首页透传 versionType，我的设备列表也改走它。本机无 node 测试未跑。

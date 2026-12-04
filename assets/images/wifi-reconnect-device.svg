@@ -1,0 +1,38 @@
+<svg width="600" height="300" viewBox="0 0 600 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 设备示意图：相框背面下半部分（上半截出画），按键与指示灯在底边斜面上。
+       只画大致结构，只标 LED / BUTTON / RESET 三处；文字标注放在页面模板里，SVG 里不写字。 -->
+
+  <!-- 外框与背壳 -->
+  <rect x="56" y="-80" width="488" height="320" rx="18" fill="#34383E"/>
+  <rect x="64" y="-80" width="472" height="312" rx="12" fill="#FFFFFF"/>
+
+  <!-- 背面圆形挂孔区、螺丝 -->
+  <circle cx="300" cy="16" r="50" fill="#F6F7F9" stroke="#E4E7EC" stroke-width="3"/>
+  <circle cx="112" cy="60" r="6" fill="#C3C8D0"/>
+  <circle cx="488" cy="60" r="6" fill="#C3C8D0"/>
+
+  <!-- 底边斜面 -->
+  <polygon points="140,164 460,164 528,232 72,232" fill="#F1F3F6"/>
+  <line x1="140" y1="164" x2="460" y2="164" stroke="#D5DAE1" stroke-width="2"/>
+  <line x1="140" y1="164" x2="72" y2="232" stroke="#D5DAE1" stroke-width="2"/>
+  <line x1="460" y1="164" x2="528" y2="232" stroke="#D5DAE1" stroke-width="2"/>
+
+  <!-- 标注引线 -->
+  <polyline points="236,174 236,128 192,128" stroke="#B8BEC7" stroke-width="2" stroke-dasharray="5 5"/>
+  <line x1="312" y1="170" x2="312" y2="104" stroke="#FF8A4C" stroke-width="2" stroke-dasharray="5 5"/>
+  <polyline points="380,190 380,128 428,128" stroke="#B8BEC7" stroke-width="2" stroke-dasharray="5 5"/>
+
+  <!-- LED 指示灯：蓝色光晕 -->
+  <circle cx="236" cy="200" r="26" fill="#3B82F6" fill-opacity="0.1"/>
+  <circle cx="236" cy="200" r="16" fill="#3B82F6" fill-opacity="0.18"/>
+  <rect x="229" y="196" width="14" height="8" rx="3" fill="#3B82F6"/>
+
+  <!-- BUTTON 按钮：橙色描边 + 点按波纹 -->
+  <rect x="268" y="172" width="88" height="56" rx="28" stroke="#FF621F" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="278" y="182" width="68" height="36" rx="18" stroke="#FF621F" stroke-opacity="0.36" stroke-width="2"/>
+  <rect x="288" y="192" width="48" height="16" rx="8" fill="#FFFFFF" stroke="#FF621F" stroke-width="3"/>
+
+  <!-- RESET 重置孔 -->
+  <circle cx="380" cy="200" r="8" fill="#FFFFFF" stroke="#C3C8D0" stroke-width="2"/>
+  <circle cx="380" cy="200" r="3.5" fill="#6F7782"/>
+</svg>

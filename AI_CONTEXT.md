@@ -125,6 +125,10 @@ WiFi 设备详情有「休眠设置」（`subpackages/device/wifi-sleep`，`GET/
 
 `utils/wifi-status.js` 的 `requireOnline`：已知离线 / 休眠 / 关机 / 本地模式直接提示；已知在线放行；查询中 / 状态未知 / `fresh` 时现查一次 `GET /api/device/online`，只放行在线，查不到提示「设备不在线」。接入：投屏（WiFi 详情、我的设备、首页现查、结果页继续投屏现查）、轮播设置（不再离线可进）、固件升级（现查）、优雅刷新升级（现查）；TF卡切换开关原本就现查。一键清空 / 删除 / 解绑不判断，蓝牙版不动。见 `docs/changes/2026-11-14-WiFi版点击入口要在线.md`。
 
+## WiFi 版离线重新联网（2026-12-04，`main`）
+
+`requireOnline` / `ensureOnline` 遇到明确离线（已知或现查）不再 toast，改弹「设备已离线」框（`wifiStatus.notifyBlocked` → `showOfflineDialog`）：当前页有 `<offline-dialog id="offlineDialog">`（`components/offline-dialog`，app.json 全局注册，版式同详情页确认框）就用组件，没有退回 `wx.showModal`；调这两个函数的页面都已放组件，新页面接入时要一起放。「重新联网」进 `subpackages/device/wifi-reconnect`（连接准备：设备示意图 `assets/images/wifi-reconnect-device.svg` 只标 LED / BUTTON / RESET，标注是模板文字；两步：2 秒内连按 BUTTON 两次 → 蓝灯缓慢闪烁、屏幕刷新为配网指引图），「下一步」进搜索设备页走原配网流程，已绑定设备第 3 步复用原记录。休眠 / 关机 / 本地模式 / 查不到提示不变；`projectBlockedTip`（我的上传、预览页开始投屏）未改。见 `docs/changes/2026-12-04-WiFi版离线重新联网.md`。
+
 ## 固件升级强提醒（2026-11-13，`main`）
 
 **现行口径（同日产品改口）**：强制升级整套去掉，只保留强提醒 / 弱提示。`utils/firmware-gate.js` 只在进入设备详情页（`detail` / `wifi-detail`）时判断一次：WiFi 版在线、蓝牙版已连接、「固件升级」红点亮，且升级类型为 2 强提醒（1 原强制按强提醒，后台已隐藏）才弹；取消后本次启动不再弹这台，关闭 / 重启小程序再弹。3 弱提示 / 4 不提示只亮红点。功能按钮、设备列表页、首页都不判断，无 loading 现查、无本地缓存。调试日志 `[固件升级]`（含详情接口返回的整套升级参数，`utils/api.js`）。见 `docs/changes/2026-11-13-固件升级只保留强提醒.md`。以下两段为当日早些时候的口径，仅供追溯：

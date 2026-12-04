@@ -1,0 +1,118 @@
+/* 与设备详情页「解除绑定」确认框（wifi-detail.wxss .confirm-*）同一套尺寸与配色；
+   组件样式隔离，拿不到页面和 app.wxss 的规则，这里自带一份。 */
+.offline-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.offline-dialog {
+  display: grid;
+  grid-template-columns: 80rpx 1fr;
+  column-gap: 28rpx;
+  width: 100%;
+  padding: 60rpx 48rpx 40rpx 48rpx;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 28rpx;
+  animation: offlineDialogIn 0.24s ease-out;
+}
+
+.offline-dialog.is-closing {
+  animation: offlineDialogOut 0.2s ease-in forwards;
+}
+
+.offline-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  color: #ff6a20;
+  background: rgba(255, 106, 32, 0.08);
+  border-radius: 30rpx;
+}
+
+.offline-icon__image {
+  width: 52rpx;
+  height: 52rpx;
+}
+
+.offline-copy {
+  min-width: 0;
+  margin-left: 12rpx;
+}
+
+.offline-title {
+  color: #25282d;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.offline-desc {
+  margin-top: 12rpx;
+  color: #6f7782;
+  font-size: 24rpx;
+  line-height: 1.45;
+}
+
+.offline-actions {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24rpx;
+  margin-top: 42rpx;
+  padding-left: 118rpx;
+}
+
+.offline-cancel,
+.offline-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72rpx;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+.offline-cancel {
+  color: #32363c;
+  background: #eeeeee;
+}
+
+.offline-primary {
+  color: #ffffff;
+  background: linear-gradient(180deg, #ff9140 0%, #ff6a20 100%);
+}
+
+@keyframes offlineDialogIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes offlineDialogOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}

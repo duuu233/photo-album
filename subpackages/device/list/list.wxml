@@ -207,6 +207,8 @@
     bindconfirm="confirmRename"
   ></device-name-dialog>
 
+  <!-- WiFi 版设备离线弹框（utils/wifi-status 点击入口明确离线时打开） -->
+  <offline-dialog id="offlineDialog"></offline-dialog>
   <global-toast id="globalToast"></global-toast>
   <debug-log></debug-log>
 </view>
