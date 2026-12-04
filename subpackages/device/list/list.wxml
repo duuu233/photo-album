@@ -26,7 +26,8 @@
          取代 2026-10-27 的上下分组标题；两个 Tab 都遍历同一份 devices（各自按 isWifi 过滤），本地切换不重新请求，
          连接 / 投屏 / 改名等原有逻辑都按 devices 找设备，不受 Tab 影响。添加按钮常驻（原只在有设备时显示），
          同日按用户要求放回 Tab 上方单独一行（右对齐），Tab 在下一行占满宽度。
-         当前 Tab 没有设备时显示默认设备图 + 加号，整块点击进搜索设备页（goBind）。 -->
+         当前 Tab 没有设备时显示默认设备图 + 加号，整块点击进搜索设备页（goBind）。
+         2026-12-04：列表里同时有 WiFi 版和蓝牙版才显示 Tab（showDeviceTabs）；只有一类时不显示 Tab，直接列出那一类。 -->
     <block wx:else>
     <view class="device-toolbar">
       <view class="device-add-btn" hover-class="device-add-btn--hover" aria-label="添加设备" bindtap="goBind">
@@ -34,7 +35,7 @@
       </view>
     </view>
 
-    <view class="device-tabs device-tabs--{{deviceTab}}">
+    <view wx:if="{{showDeviceTabs}}" class="device-tabs device-tabs--{{deviceTab}}">
       <view class="device-tabs__indicator"></view>
       <view class="device-tab {{deviceTab === 'wifi' ? 'is-active' : ''}}" hover-class="none" data-tab="wifi" bindtap="switchDeviceTab">WiFi版</view>
       <view class="device-tab {{deviceTab === 'ble' ? 'is-active' : ''}}" hover-class="none" data-tab="ble" bindtap="switchDeviceTab">蓝牙版</view>
@@ -157,13 +158,14 @@
       </block>
     </view>
 
-    <!-- 当前 Tab 没有设备：默认设备图 + 右下角加号，整块可点，进搜索设备页 -->
+    <!-- 没有设备：默认设备图 + 右下角加号，整块可点，进搜索设备页。
+         2026-12-04 起只有一类时直接显示那一类，空态只在一台设备都没有时出现（此时不显示 Tab），标题改为「暂无设备」 -->
     <view wx:else class="empty-tab glass-panel" hover-class="empty-tab--hover" aria-label="添加设备" bindtap="goBind">
       <view class="empty-tab__art">
         <image class="empty-tab__img" src="/assets/images/empty_device_art.png" mode="aspectFit"></image>
         <image class="empty-tab__plus" src="/assets/images/home-add-icon.png" mode="aspectFit"></image>
       </view>
-      <view class="empty-tab__title">{{deviceTab === 'wifi' ? '暂无WiFi版设备' : '暂无蓝牙版设备'}}</view>
+      <view class="empty-tab__title">暂无设备</view>
       <view class="empty-tab__desc">点击添加设备</view>
     </view>
     </block>

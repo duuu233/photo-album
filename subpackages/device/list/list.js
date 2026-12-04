@@ -63,6 +63,8 @@ Page(fold.adapt(tapGuard.wrap({
     bleCount: 0,
     // 当前 Tab（2026-11-06）：'wifi' / 'ble'。用户点过之前每次加载按 defaultDeviceTab 选，点过之后保持不变
     deviceTab: 'wifi',
+    // 是否显示 Tab 切换（2026-12-04）：列表里同时有 WiFi 版和蓝牙版才显示；只有一类时直接显示那一类，都没有显示空态
+    showDeviceTabs: false,
     renameVisible: false,
     renameDeviceId: '',
     renameValue: '',
@@ -84,13 +86,26 @@ Page(fold.adapt(tapGuard.wrap({
     return preferred
   },
 
+  // 加载后显示哪一类（2026-12-04）：两类都有（显示 Tab）时按用户选过的、没选过按默认规则；
+  // 只有一类时就是那一类（不显示 Tab，用户选过 / 首页带进来的另一类也不停在看不到切换入口的空 Tab）；
+  // 两类都没有按用户选过的 / 默认规则，只决定空态
+  resolveDeviceTab(wifiCount, bleCount) {
+    if (wifiCount && !bleCount) {
+      return 'wifi'
+    }
+    if (bleCount && !wifiCount) {
+      return 'ble'
+    }
+    return this.chosenDeviceTab || this.defaultDeviceTab(wifiCount, bleCount)
+  },
+
   // 点 Tab：本地按 isWifi 过滤，不重新请求；切过去回到页面顶部（与投屏记录页一样点击即切）
   switchDeviceTab(e) {
     const tab = e.currentTarget.dataset.tab
     if (tab !== 'wifi' && tab !== 'ble') {
       return
     }
-    this.deviceTabChosen = true
+    this.chosenDeviceTab = tab
     if (tab === this.data.deviceTab) {
       return
     }
@@ -105,11 +120,11 @@ Page(fold.adapt(tapGuard.wrap({
     // select=1 表示“选择设备”模式（从投屏等场景进入，点选即切换并返回）；否则为普通管理列表
     const selectMode = options.select === '1'
     // 首页设备卡进来带 tab（2026-11-12）：点的是 WiFi 版卡就默认 WiFi版 Tab，蓝牙版同理；
-    // 按「用户选过」处理（deviceTabChosen），列表加载后不再被默认规则改掉，没有该类设备时显示该 Tab 的空态。
+    // 按「用户选过」处理（chosenDeviceTab），两类都有时列表加载后不再被默认规则改掉；只有一类时以实际有的为准（2026-12-04）。
     // 选相框模式不认（只能选蓝牙版，仍按默认规则）
     const tab = !selectMode && (options.tab === 'wifi' || options.tab === 'ble') ? options.tab : ''
     if (tab) {
-      this.deviceTabChosen = true
+      this.chosenDeviceTab = tab
     }
     this.setData(tab ? { selectMode, deviceTab: tab } : { selectMode })
   },
@@ -232,7 +247,8 @@ Page(fold.adapt(tapGuard.wrap({
       devices: nextDevices,
       wifiCount,
       bleCount,
-      deviceTab: this.deviceTabChosen ? this.data.deviceTab : this.defaultDeviceTab(wifiCount, bleCount),
+      showDeviceTabs: wifiCount > 0 && bleCount > 0,
+      deviceTab: this.resolveDeviceTab(wifiCount, bleCount),
       selectedId: selected ? selected.id : '',
       loading: false,
       loadError: false
