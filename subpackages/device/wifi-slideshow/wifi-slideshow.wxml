@@ -1,17 +1,20 @@
 <!-- WiFi 版轮播设置（说明见 wifi-slideshow.js 文件头） -->
 
-<!-- 高级卡片的时间 / 照片 / 顺序：时间参数跟随上面的轮播方式（间隔 / 固定），两组都保留 -->
+<!-- 高级卡片的时间 / 照片 / 顺序：时间参数跟随上面的轮播方式（间隔 / 固定），两组都保留。
+     设备详情配置了轮播间隔（presetInterval > 0）时间隔模式不显示开始 / 结束时间与间隔选择，保存直接用接口配置（2026-12-07） -->
 <template name="cardBody">
   <block wx:if="{{updateType === 2}}">
-    <picker mode="time" value="{{card.beginTime}}" data-card="{{cardKey}}" data-index="{{cardIndex}}" bindchange="changeCardBegin">
-      <view class="ws-row"><text>开始时间</text><text class="ws-row__value">{{card.beginTime}}</text></view>
-    </picker>
-    <picker mode="multiSelector" range="{{endTimeColumns}}" value="{{card.endTimeIndex}}" data-card="{{cardKey}}" data-index="{{cardIndex}}" bindchange="changeCardEnd">
-      <view class="ws-row"><text>结束时间</text><text class="ws-row__value">{{card.endTime}}</text></view>
-    </picker>
-    <picker mode="selector" range="{{intervalLabels}}" value="{{card.intervalIndex}}" data-card="{{cardKey}}" data-index="{{cardIndex}}" bindchange="changeCardInterval">
-      <view class="ws-row"><text>每隔</text><text class="ws-row__value">{{intervalLabels[card.intervalIndex]}} 换一张</text></view>
-    </picker>
+    <block wx:if="{{!presetInterval}}">
+      <picker mode="time" value="{{card.beginTime}}" data-card="{{cardKey}}" data-index="{{cardIndex}}" bindchange="changeCardBegin">
+        <view class="ws-row"><text>开始时间</text><text class="ws-row__value">{{card.beginTime}}</text></view>
+      </picker>
+      <picker mode="multiSelector" range="{{endTimeColumns}}" value="{{card.endTimeIndex}}" data-card="{{cardKey}}" data-index="{{cardIndex}}" bindchange="changeCardEnd">
+        <view class="ws-row"><text>结束时间</text><text class="ws-row__value">{{card.endTime}}</text></view>
+      </picker>
+      <picker mode="selector" range="{{intervalLabels}}" value="{{card.intervalIndex}}" data-card="{{cardKey}}" data-index="{{cardIndex}}" bindchange="changeCardInterval">
+        <view class="ws-row"><text>每隔</text><text class="ws-row__value">{{intervalLabels[card.intervalIndex]}} 换一张</text></view>
+      </picker>
+    </block>
   </block>
   <view wx:else class="ws-row ws-row--top">
     <text>播放时间</text>
@@ -86,15 +89,18 @@
       <view wx:if="{{form.simpleEnabled && baseHint}}" class="ws-base-hint">{{baseHint}}</view>
       <block wx:if="{{form.simpleEnabled}}">
         <block wx:if="{{form.updateType === 2}}">
-          <picker mode="time" value="{{form.beginTime}}" bindchange="changeBeginTime">
-            <view class="ws-row"><text>开始时间</text><text class="ws-row__value">{{form.beginTime}}</text></view>
-          </picker>
-          <picker mode="multiSelector" range="{{endTimeColumns}}" value="{{endTimeIndex}}" bindchange="changeEndTime">
-            <view class="ws-row"><text>结束时间</text><text class="ws-row__value">{{form.endTime}}</text></view>
-          </picker>
-          <picker mode="selector" range="{{intervalLabels}}" value="{{intervalIndex}}" bindchange="changeInterval">
-            <view class="ws-row"><text>每隔</text><text class="ws-row__value">{{intervalLabels[intervalIndex]}} 换一张</text></view>
-          </picker>
+          <!-- 设备详情配置了轮播间隔（presetInterval > 0）时不显示，保存直接用接口配置、起止 00:00~24:00（2026-12-07） -->
+          <block wx:if="{{!presetInterval}}">
+            <picker mode="time" value="{{form.beginTime}}" bindchange="changeBeginTime">
+              <view class="ws-row"><text>开始时间</text><text class="ws-row__value">{{form.beginTime}}</text></view>
+            </picker>
+            <picker mode="multiSelector" range="{{endTimeColumns}}" value="{{endTimeIndex}}" bindchange="changeEndTime">
+              <view class="ws-row"><text>结束时间</text><text class="ws-row__value">{{form.endTime}}</text></view>
+            </picker>
+            <picker mode="selector" range="{{intervalLabels}}" value="{{intervalIndex}}" bindchange="changeInterval">
+              <view class="ws-row"><text>每隔</text><text class="ws-row__value">{{intervalLabels[intervalIndex]}} 换一张</text></view>
+            </picker>
+          </block>
         </block>
         <block wx:else>
           <!-- 每 N 天 1~30（20261105-1 第 6 条）；存量 > 30 原值显示并提示调整 -->
@@ -142,7 +148,7 @@
         </view>
         <view class="ws-sub">周一至周五按这张卡片轮播，启用后简单模式在工作日不生效</view>
         <block wx:if="{{advanced.weekday.enabled}}">
-          <template is="cardBody" data="{{ card: advanced.weekday, cardKey: 'weekday', cardIndex: 0, updateType: form.updateType, intervalLabels: intervalLabels, endTimeColumns: endTimeColumns }}" />
+          <template is="cardBody" data="{{ card: advanced.weekday, cardKey: 'weekday', cardIndex: 0, updateType: form.updateType, presetInterval: presetInterval, intervalLabels: intervalLabels, endTimeColumns: endTimeColumns }}" />
         </block>
       </view>
 
@@ -153,7 +159,7 @@
         </view>
         <view class="ws-sub">周六、周日按这张卡片轮播，启用后简单模式在周末不生效</view>
         <block wx:if="{{advanced.weekend.enabled}}">
-          <template is="cardBody" data="{{ card: advanced.weekend, cardKey: 'weekend', cardIndex: 0, updateType: form.updateType, intervalLabels: intervalLabels, endTimeColumns: endTimeColumns }}" />
+          <template is="cardBody" data="{{ card: advanced.weekend, cardKey: 'weekend', cardIndex: 0, updateType: form.updateType, presetInterval: presetInterval, intervalLabels: intervalLabels, endTimeColumns: endTimeColumns }}" />
         </block>
       </view>
 
@@ -171,7 +177,7 @@
             </picker>
             <text class="ws-anniv__remove" hover-class="none" data-index="{{index}}" bindtap="removeAnniversary">删除</text>
           </view>
-          <template is="cardBody" data="{{ card: item, cardKey: 'anniversary', cardIndex: index, updateType: form.updateType, intervalLabels: intervalLabels, endTimeColumns: endTimeColumns }}" />
+          <template is="cardBody" data="{{ card: item, cardKey: 'anniversary', cardIndex: index, updateType: form.updateType, presetInterval: presetInterval, intervalLabels: intervalLabels, endTimeColumns: endTimeColumns }}" />
         </view>
         <view class="ws-anniv-add" hover-class="none" bindtap="addAnniversary">+ 添加纪念日</view>
       </view>

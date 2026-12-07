@@ -3,7 +3,7 @@
 //
 // 2026-11-05 起按 docs/wifi/前端对接文档20261105.md（轮播服务端化）：服务端按配置定时推图，设备不再自己按 strategy 拉图。
 //   · 时区 timeZone 必传（IANA 名，间隔 / 固定共用，见 utils/time-zone.js）；
-//   · 间隔 timingTime 600~86400 秒，档位 10 分钟起（去掉 1 / 5 分钟）；beginTime / endTime 不传默认 00:00~24:00，endTime 允许 24:00，
+//   · 间隔 timingTime 600~86400 秒，档位 10 分钟起（去掉 1 / 5 分钟；2026-12-07 起页面改为 1 小时起，见文件头末段）；beginTime / endTime 不传默认 00:00~24:00，endTime 允许 24:00，
 //     beginTime > endTime 视为跨天；
 //   · 固定 updateDays 1~365 + updateTimeList HH:mm[]（至少 1 个）；mode 1 顺序 / 2 随机；
 //   · idle 已废弃（不再传，页面去掉「轮播后休眠」）；
@@ -27,6 +27,12 @@
 //   · 开启轮播必须至少选一张（2026-11-05 确认）：基础配置与每张启用的卡片都要选，一张没选不让保存；
 //   · 基础配置按相册顺序全选时不带 imgUrls（= 全部相册，之后新上传的也进轮播）；卡片的图片组一律按所选明确提交；
 //   · 回显 imgUrls：null = 简单模式保存过时是「全部相册」（页面上全选；相册超过 100 张只选前 100 张），没配置过 / 简单模式没保存时默认不选（2026-11-06）；[] = 选过但照片都删了（提示重新选择）。
+//
+// 2026-12-07（产品需求，只涉及 WiFi 版）：
+//   · 页面可选的间隔最低 1 小时（档位 1 / 2 / 3 / 6 / 12 / 24 小时，原 10 / 15 / 30 分钟去掉）；存量不足 1 小时的回显落到 1 小时；
+//   · 设备详情接口（getUserProductDetail）的 carouselInterval（分钟，后台产品配置）不为 0 时，页面隐藏开始 / 结束时间与间隔选择，
+//     间隔一律用它（timingTime = carouselInterval × 60），起止固定 00:00~24:00，简单模式与高级卡片同样处理；
+//     这个值由后台配置，不受上面 1 小时的限制，原样提交、范围交给服务端裁决。为 0 / 没下发时照旧让用户选。
 const timeZone = require('./time-zone')
 
 const UPDATE_INTERVAL = 2
@@ -34,10 +40,11 @@ const UPDATE_FIXED = 1
 const MAX_IMG_URLS = 100
 const MAX_UPDATE_DAYS = 30
 const MAX_TIME_POINTS = 24
-const MIN_TIMING_SECONDS = 600
+// 页面可选间隔的范围（服务端本身接受 600~86400 秒；2026-12-07 起页面最低 1 小时）
+const MIN_TIMING_SECONDS = 3600
 const MAX_TIMING_SECONDS = 86400
-// 间隔可选档位（分钟），对接文档 5.1 建议候选：10 分钟起，最大 24 小时
-const INTERVAL_OPTIONS = [10, 15, 30, 60, 120, 180, 360, 720, 1440]
+// 间隔可选档位（分钟）：1 小时起（2026-12-07，原 10 分钟起），最大 24 小时
+const INTERVAL_OPTIONS = [60, 120, 180, 360, 720, 1440]
 const DAY_START = '00:00'
 const DAY_END = '24:00'
 const DEFAULT_FORM = {
@@ -95,7 +102,7 @@ function endTimeFromIndex(index) {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 }
 
-// 最接近的间隔档位下标（回显用：服务端可能存了不在档位里的分钟数，低于 10 分钟的落到 10 分钟）
+// 最接近的间隔档位下标（回显用：服务端可能存了不在档位里的分钟数，低于 1 小时的落到 1 小时）
 function intervalIndexOf(minutes) {
   const value = Number(minutes)
   if (!(value > 0)) {
@@ -116,6 +123,12 @@ function intervalLabel(minutes) {
     return `${value / 60} 小时`
   }
   return `${value} 分钟`
+}
+
+// 设备详情接口配置的轮播间隔（carouselInterval，分钟）：大于 0 返回分钟数，0 / 没下发 / 非法返回 0（页面照旧让用户选）
+function presetIntervalMinutes(device) {
+  const minutes = Number(device && device.carouselInterval)
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : 0
 }
 
 // 回显的间隔分钟：intervalMinutes 优先，没有就按 timingTime 秒换算；再落到最近档位
@@ -464,8 +477,12 @@ function daysOverHint(form) {
 
 // ── 保存 ─────────────────────────────────────────
 
-// 间隔参数：合法返回 { value: { beginTime, endTime, timingTime } }，否则 { error }
-function intervalGroup(src) {
+// 间隔参数：合法返回 { value: { beginTime, endTime, timingTime } }，否则 { error }。
+// presetMinutes > 0（设备详情接口配置了 carouselInterval）时不看表单：起止固定 00:00~24:00，间隔原样用它
+function intervalGroup(src, presetMinutes) {
+  if (Number(presetMinutes) > 0) {
+    return { value: { beginTime: DAY_START, endTime: DAY_END, timingTime: Math.round(Number(presetMinutes) * 60) } }
+  }
   const s = src || {}
   if (!isTime(s.beginTime) || !isEndTime(s.endTime)) {
     return { error: '请选择轮播开始和结束时间' }
@@ -475,7 +492,7 @@ function intervalGroup(src) {
   }
   const seconds = Math.round(Number(s.intervalMinutes) * 60)
   if (!(seconds >= MIN_TIMING_SECONDS && seconds <= MAX_TIMING_SECONDS)) {
-    return { error: '轮播间隔需在 10 分钟到 24 小时之间' }
+    return { error: '轮播间隔需在 1 小时到 24 小时之间' }
   }
   return { value: { beginTime: s.beginTime, endTime: s.endTime, timingTime: seconds } }
 }
@@ -490,8 +507,8 @@ function fixedGroup(src) {
 }
 
 // 两组参数都带上：当前模式那组出错直接返回错误，另一方合法才带（切换模式不清空另一方）
-function bothGroups(src, updateType) {
-  const interval = intervalGroup(src)
+function bothGroups(src, updateType, presetMinutes) {
+  const interval = intervalGroup(src, presetMinutes)
   const fixed = fixedGroup(src)
   const current = updateType === UPDATE_FIXED ? fixed : interval
   if (current.error) {
@@ -510,8 +527,8 @@ function photoError(urls) {
   return ''
 }
 
-// 卡片 → 接口对象。返回 { value }（未配置的工作日 / 周末为 null）或 { error }
-function cardPayload(card, updateType) {
+// 卡片 → 接口对象。返回 { value }（未配置的工作日 / 周末为 null）或 { error }。presetMinutes 同 intervalGroup
+function cardPayload(card, updateType, presetMinutes) {
   const c = card || {}
   const name = c.kind === CARD_ANNIVERSARY ? `纪念日 ${monthDayLabel(c.monthDay)}`.trim() : CARD_NAME[c.kind] || ''
   const urls = (c.selected || []).filter(Boolean)
@@ -521,14 +538,14 @@ function cardPayload(card, updateType) {
     if (!urls.length || urls.length > MAX_IMG_URLS) {
       return { value: null }
     }
-    const interval = intervalGroup(c)
+    const interval = intervalGroup(c, presetMinutes)
     const fixed = fixedGroup(c)
     return { value: Object.assign({ enabled: false, mode }, interval.value || {}, fixed.value || {}, { imgUrls: urls.slice() }) }
   }
   if (c.kind === CARD_ANNIVERSARY && !isMonthDay(c.monthDay)) {
     return { error: '请选择纪念日日期' }
   }
-  const groups = bothGroups(c, updateType)
+  const groups = bothGroups(c, updateType, presetMinutes)
   if (groups.error) {
     return { error: `${name}：${groups.error}` }
   }
@@ -545,8 +562,9 @@ function cardPayload(card, updateType) {
 
 // 表单 + 已选 + 高级卡片 → POST /api/device/strategy 的 body。返回 { payload } 或 { error }（给用户看的文案）。
 // albumUrls 传相册里可选的全部照片（网格顺序），用来判断「全部相册」；advanced 不传则不带三类卡片字段。
-// 简单模式关闭（form.simpleEnabled === false）时基础字段、基础 mode / imgUrls 一律不带，此时至少要启用一张高级卡片
-function buildPayload(deviceNo, form, selected, albumUrls, advanced) {
+// 简单模式关闭（form.simpleEnabled === false）时基础字段、基础 mode / imgUrls 一律不带，此时至少要启用一张高级卡片。
+// presetMinutes：设备详情接口的轮播间隔（presetIntervalMinutes），> 0 时简单模式与各卡片的间隔参数都用它、起止 00:00~24:00
+function buildPayload(deviceNo, form, selected, albumUrls, advanced, presetMinutes) {
   const f = form || {}
   const updateType = Number(f.updateType) === UPDATE_FIXED ? UPDATE_FIXED : UPDATE_INTERVAL
   if (!timeZone.isIana(f.timeZone)) {
@@ -565,7 +583,7 @@ function buildPayload(deviceNo, form, selected, albumUrls, advanced) {
     if (updateType === UPDATE_FIXED && !daysOk) {
       return { error: `每隔天数需在 1~${MAX_UPDATE_DAYS} 之间，请调整播放频率` }
     }
-    const groups = bothGroups(f, updateType)
+    const groups = bothGroups(f, updateType, presetMinutes)
     if (groups.error) {
       return { error: groups.error }
     }
@@ -587,11 +605,11 @@ function buildPayload(deviceNo, form, selected, albumUrls, advanced) {
     }
   }
   if (advanced) {
-    const weekday = cardPayload(Object.assign({}, advanced.weekday, { kind: CARD_WEEKDAY }), updateType)
+    const weekday = cardPayload(Object.assign({}, advanced.weekday, { kind: CARD_WEEKDAY }), updateType, presetMinutes)
     if (weekday.error) {
       return { error: weekday.error }
     }
-    const weekend = cardPayload(Object.assign({}, advanced.weekend, { kind: CARD_WEEKEND }), updateType)
+    const weekend = cardPayload(Object.assign({}, advanced.weekend, { kind: CARD_WEEKEND }), updateType, presetMinutes)
     if (weekend.error) {
       return { error: weekend.error }
     }
@@ -604,7 +622,7 @@ function buildPayload(deviceNo, form, selected, albumUrls, advanced) {
         return { error: `纪念日 ${monthDayLabel(card.monthDay)} 重复，请修改日期` }
       }
       seen.push(card.monthDay)
-      const built = cardPayload(card, updateType)
+      const built = cardPayload(card, updateType, presetMinutes)
       if (built.error) {
         return { error: built.error }
       }
@@ -718,6 +736,7 @@ module.exports = {
   endTimeFromIndex,
   intervalIndexOf,
   intervalLabel,
+  presetIntervalMinutes,
   hasBaseConfig,
   formFromStrategy,
   selectionFromStrategy,

@@ -16,6 +16,8 @@
 // 2026-11-05 修订版 docs/wifi/前端对接文档20261105-1.md 的口径变化（相关断言就地注明，新增用例见最后一组）：
 //   · 基础配置叫「简单模式」、可关闭；每 N 天上限 30（原 365）；纪念日 2 月最多 28 日（原 02-29 可选）；
 //   · 「下次刷新」改 MM-dd HH:mm 并带卡片类型；选图统一走弹层（每行 3 张、每页 21 张）。
+// 2026-12-07（产品需求）：页面间隔最低 1 小时（原 10 分钟起的用例改到 1 小时以上，就地注明）；设备详情 carouselInterval 不为 0 时
+//   隐藏起止与间隔选择、保存直接用它（起止 00:00~24:00），新增用例见最后一组。
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -29,11 +31,12 @@ const plain = value => JSON.parse(JSON.stringify(value))
 {
   // 2026-11-05：间隔最小 10 分钟（原用例 5 分钟 = 300 秒已不合法，改用 10 分钟 = 600 秒）；带 timeZone；
   // idle 废弃不再传；两组参数都带（另一方合法才带，这里固定那组是默认的 08:00 / 每 1 天）
-  const form = Object.assign({}, s.DEFAULT_FORM, { timeZone: 'Asia/Shanghai', beginTime: '08:00', endTime: '20:00', intervalMinutes: 10 })
+  // 2026-12-07：页面最低 1 小时，10 分钟已不合法，改用 2 小时 = 7200 秒
+  const form = Object.assign({}, s.DEFAULT_FORM, { timeZone: 'Asia/Shanghai', beginTime: '08:00', endTime: '20:00', intervalMinutes: 120 })
   const a = s.buildPayload('D0CF13F02FF8', form, ['u2', 'u1'], ['u1', 'u2', 'u3'])
   assert.deepEqual(plain(a.payload), {
     deviceNo: 'D0CF13F02FF8', updateType: 2, timeZone: 'Asia/Shanghai', mode: 1,
-    beginTime: '08:00', endTime: '20:00', timingTime: 600, updateTimeList: ['08:00'], updateDays: 1, imgUrls: ['u2', 'u1']
+    beginTime: '08:00', endTime: '20:00', timingTime: 7200, updateTimeList: ['08:00'], updateDays: 1, imgUrls: ['u2', 'u1']
   }, '间隔模式：秒 + 按选择顺序的 imgUrls + 时区，固定那组也带上')
   const fixed = Object.assign({}, s.DEFAULT_FORM, { timeZone: 'Asia/Shanghai', updateType: 1, updateDays: 2, updateTimeList: ['15:00', '11:00', '11:00', 'bad'], mode: 2, idle: 0 })
   const album = ['u1', 'u2', 'u3']
@@ -50,15 +53,20 @@ const plain = value => JSON.parse(JSON.stringify(value))
   // 20261105-1 第 6 条：上限由 365 改为 30（原用例 366 改为 31）
   assert.equal(s.buildPayload('x', Object.assign({}, fixed, { updateDays: 31 }), ['u1'], album).error, '每隔天数需在 1~30 之间，请调整播放频率')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { beginTime: '' }), ['u1'], album).error, '请选择轮播开始和结束时间')
-  assert.equal(s.buildPayload('x', Object.assign({}, form, { intervalMinutes: 5 }), ['u1'], album).error, '轮播间隔需在 10 分钟到 24 小时之间', '9 分钟 / 5 分钟不能提交')
+  // 2026-12-07：下限改为 1 小时，文案随之改；原 10 分钟起允许的 10 / 30 分钟现在同样拦下
+  assert.equal(s.buildPayload('x', Object.assign({}, form, { intervalMinutes: 5 }), ['u1'], album).error, '轮播间隔需在 1 小时到 24 小时之间', '5 分钟不能提交')
+  assert.equal(s.buildPayload('x', Object.assign({}, form, { intervalMinutes: 10 }), ['u1'], album).error, '轮播间隔需在 1 小时到 24 小时之间', '10 分钟不能提交')
+  assert.equal(s.buildPayload('x', Object.assign({}, form, { intervalMinutes: 30 }), ['u1'], album).error, '轮播间隔需在 1 小时到 24 小时之间', '30 分钟不能提交')
+  assert.equal(s.buildPayload('x', Object.assign({}, form, { intervalMinutes: 60 }), ['u1'], album).payload.timingTime, 3600, '1 小时可以')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { intervalMinutes: 1440 }), ['u1'], album).payload.timingTime, 86400, '24 小时可以')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { beginTime: '00:00', endTime: '24:00' }), ['u1'], album).payload.endTime, '24:00', '结束可选 24:00')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { beginTime: '22:00', endTime: '06:00' }), ['u1'], album).payload.beginTime, '22:00', '跨天窗口可以')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { beginTime: '08:00', endTime: '08:00' }), ['u1'], album).error, '开始和结束时间不能相同')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { timeZone: '' }), ['u1'], album).error, '请选择时区', '必传时区')
   assert.equal(s.buildPayload('x', Object.assign({}, form, { timeZone: 'UTC+8' }), ['u1'], album).error, '请选择时区', '不传固定偏移')
-  const switched = s.buildPayload('x', Object.assign({}, fixed, { updateType: 2, intervalMinutes: 30 }), ['u1'], album).payload
-  assert.deepEqual([switched.updateType, switched.timingTime, switched.updateDays].concat(plain(switched.updateTimeList)), [2, 1800, 2, '11:00', '15:00'], '切到间隔：固定那组照样带上（切换不清空另一方）')
+  // 2026-12-07：30 分钟已不合法，改用 3 小时 = 10800 秒
+  const switched = s.buildPayload('x', Object.assign({}, fixed, { updateType: 2, intervalMinutes: 180 }), ['u1'], album).payload
+  assert.deepEqual([switched.updateType, switched.timingTime, switched.updateDays].concat(plain(switched.updateTimeList)), [2, 10800, 2, '11:00', '15:00'], '切到间隔：固定那组照样带上（切换不清空另一方）')
   assert.equal(s.MAX_IMG_URLS, 100, '上限 100')
   const hundred = Array.from({ length: 100 }, (v, i) => `u${i}`)
   assert.equal(s.buildPayload('x', form, hundred, hundred.concat('extra')).payload.imgUrls.length, 100, '正好 100 张可以存')
@@ -93,9 +101,13 @@ const plain = value => JSON.parse(JSON.stringify(value))
   assert.equal(g.updateType, 2, '缺 updateType 按间隔')
   assert.equal(g.beginTime, '07:00')
   // 2026-11-05：档位去掉 1 / 5 分钟，原「7 分钟落到 5」改为落到最小档 10
-  assert.equal(g.intervalMinutes, 10, '7 分钟落到最近档位 10')
-  assert.deepEqual(plain(s.INTERVAL_OPTIONS), [10, 15, 30, 60, 120, 180, 360, 720, 1440], '间隔候选 10 分钟 ~ 24 小时')
-  assert.equal(s.formFromStrategy({ configured: true, timingTime: 600 }).intervalMinutes, 10, '只有 timingTime 秒时换算分钟')
+  // 2026-12-07：最小档改为 1 小时，7 分钟落到 60
+  assert.equal(g.intervalMinutes, 60, '7 分钟落到最近档位 1 小时')
+  assert.deepEqual(plain(s.INTERVAL_OPTIONS), [60, 120, 180, 360, 720, 1440], '间隔候选 1 小时 ~ 24 小时')
+  // 2026-12-07：原 timingTime 600 → 10 分钟已不在档位里，换算用例改用 7200 秒；600 秒另验落到最小档
+  assert.equal(s.formFromStrategy({ configured: true, timingTime: 7200 }).intervalMinutes, 120, '只有 timingTime 秒时换算分钟')
+  assert.equal(s.formFromStrategy({ configured: true, timingTime: 600 }).intervalMinutes, 60, '存量 10 分钟回显落到 1 小时')
+  assert.equal(s.formFromStrategy({ configured: true, intervalMinutes: 30 }).intervalMinutes, 60, '存量 30 分钟回显落到 1 小时')
   assert.equal(s.intervalLabel(120), '2 小时')
   assert.equal(s.intervalLabel(15), '15 分钟')
   checked('回显表单')
@@ -159,7 +171,8 @@ const plain = value => JSON.parse(JSON.stringify(value))
   // 三条断言守的是那次额外投屏，随之改为守「保存后不投屏」
   assert.ok(!/wifiProjection|projectOne|refresh: true|firstImageUrl/.test(page), '保存后不再额外投第一张')
   assert.ok(/屏幕即将刷新/.test(page), '保存成功提示屏幕即将刷新')
-  assert.ok(/strategy\.buildPayload\(this\.deviceNo\(\), this\.data\.form, this\.selected, this\.albumUrls\(\), this\.advanced\)/.test(page), '保存带上高级卡片')
+  // 2026-12-07：末尾多传设备详情配置的轮播间隔，判据仍是「保存带上高级卡片」
+  assert.ok(/strategy\.buildPayload\(this\.deviceNo\(\), this\.data\.form, this\.selected, this\.albumUrls\(\), this\.advanced, this\.data\.presetInterval\)/.test(page), '保存带上高级卡片（与接口配置的间隔）')
   assert.ok(/this\.reloadConfig\(\)/.test(page), '保存成功后重新拉配置（以服务端为准）')
   assert.ok(/strategy\.saveErrorText\(error, built\.payload\)/.test(page), '4000 走明确提示')
   assert.ok(/最多选择 \$\{strategy\.MAX_IMG_URLS\} 张，请先取消部分照片/.test(page), '选满点未选的提示')
@@ -230,8 +243,11 @@ const plain = value => JSON.parse(JSON.stringify(value))
   assert.equal(s.buildPayload('D0', base, ['a'], album, offNoPhoto).payload.weekday, null, '停用且没选照片：null，不传空数组')
   const dup = Object.assign({}, adv, { anniversaries: [adv.anniversaries[0], Object.assign({}, adv.anniversaries[1], { monthDay: '05-20' })] })
   assert.equal(s.buildPayload('D0', base, ['a'], album, dup).error, '纪念日 05月20日 重复，请修改日期', 'monthDay 重复前端拦截')
+  // 2026-12-07：卡片间隔同样 1 小时起，文案随之改
   const badCard = Object.assign({}, adv, { weekday: Object.assign({}, adv.weekday, { intervalMinutes: 5 }) })
-  assert.equal(s.buildPayload('D0', base, ['a'], album, badCard).error, '工作日：轮播间隔需在 10 分钟到 24 小时之间', '卡片间隔同样 10 分钟起')
+  assert.equal(s.buildPayload('D0', base, ['a'], album, badCard).error, '工作日：轮播间隔需在 1 小时到 24 小时之间', '卡片间隔同样 1 小时起')
+  const halfHourCard = Object.assign({}, adv, { weekday: Object.assign({}, adv.weekday, { intervalMinutes: 30 }) })
+  assert.equal(s.buildPayload('D0', base, ['a'], album, halfHourCard).error, '工作日：轮播间隔需在 1 小时到 24 小时之间', '卡片 30 分钟同样拦下')
   assert.ok(s.buildPayload('D0', base, [], album, adv).error === '请至少选择一张照片', '基础配置也必须至少一张')
   // 不做跨卡片时间重叠校验：工作日与基础配置同一时间点也能保存
   const overlap = s.buildPayload('D0', Object.assign({}, base, { updateType: 1, updateTimeList: ['08:00'] }), ['a'], album, adv)
@@ -267,7 +283,8 @@ const plain = value => JSON.parse(JSON.stringify(value))
   const album = ['a', 'b', 'c']
   const base = Object.assign({}, s.DEFAULT_FORM, { timeZone: 'Asia/Shanghai' })
   assert.equal(s.DEFAULT_FORM.simpleEnabled, true, '简单模式默认启用')
-  const adv = s.advancedFromStrategy({ weekday: { enabled: true, updateTimeList: ['08:00'], timingTime: 900, imgUrls: ['a'] } }, album)
+  // 2026-12-07：原 timingTime 900（15 分钟）已不在档位里、回显会落到 1 小时，改用 7200 秒，断言仍守「卡片自带间隔」
+  const adv = s.advancedFromStrategy({ weekday: { enabled: true, updateTimeList: ['08:00'], timingTime: 7200, imgUrls: ['a'] } }, album)
   const none = s.advancedFromStrategy(null, album)
 
   // 第 9 条：关闭 = 基础字段、基础 mode / imgUrls 一律不提交
@@ -278,7 +295,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
   })
   assert.deepEqual([offPayload.deviceNo, offPayload.updateType, offPayload.timeZone], ['D0', 2, 'Asia/Shanghai'], '顶层照带')
   assert.equal(offPayload.weekday.enabled, true)
-  assert.equal(offPayload.weekday.timingTime, 900, '间隔模式下高级卡片自带起止时间 + 间隔')
+  assert.equal(offPayload.weekday.timingTime, 7200, '间隔模式下高级卡片自带起止时间 + 间隔')
   assert.equal(s.buildPayload('D0', Object.assign({}, off, { updateType: 1 }), [], album, adv).payload.updateDays, undefined, '固定模式关闭：updateDays 也不带，不选照片也能存')
   // 第 8 条：简单模式与高级卡片任一启用才能保存
   assert.equal(s.buildPayload('D0', off, ['a'], album, none).error, '至少配置一项', '都没启用：不让保存')
@@ -355,5 +372,50 @@ const plain = value => JSON.parse(JSON.stringify(value))
   assert.ok(/wx:if="\{\{daysHint\}\}"/.test(tpl), '存量 > 30 天提示')
   assert.ok(tpl.indexOf('ws-zone__zh') === -1, '时区列表每行只有一段文字')
   checked('20261105-1：简单模式、保存条件、每 N 天 30、纪念日月日、下次刷新卡片类型、选图弹层')
+}
+{
+  // 2026-12-07：设备详情接口的 carouselInterval（分钟）不为 0 → 隐藏起止与间隔选择，保存直接用它，起止 00:00~24:00
+  const album = ['a', 'b', 'c']
+  assert.equal(s.presetIntervalMinutes({ carouselInterval: 120 }), 120)
+  assert.equal(s.presetIntervalMinutes({ carouselInterval: '90' }), 90, '字符串数字照认')
+  ;[0, '0', null, undefined, '', 'abc', -5].forEach(value => {
+    assert.equal(s.presetIntervalMinutes({ carouselInterval: value }), 0, `carouselInterval=${JSON.stringify(value)} 按 0（用户自选）`)
+  })
+  assert.equal(s.presetIntervalMinutes(null), 0, '没有设备按 0')
+
+  const form = Object.assign({}, s.DEFAULT_FORM, { timeZone: 'Asia/Shanghai', beginTime: '08:00', endTime: '20:00', intervalMinutes: 360 })
+  const preset = s.buildPayload('D0', form, ['a'], album, null, 120).payload
+  assert.deepEqual([preset.beginTime, preset.endTime, preset.timingTime], ['00:00', '24:00', 7200], '不为 0：表单里的起止与间隔不用，起止 00:00~24:00、间隔取接口')
+  const zero = s.buildPayload('D0', form, ['a'], album, null, 0).payload
+  assert.deepEqual([zero.beginTime, zero.endTime, zero.timingTime], ['08:00', '20:00', 21600], '为 0：照旧用表单')
+  const missing = s.buildPayload('D0', form, ['a'], album).payload
+  assert.deepEqual([missing.beginTime, missing.endTime, missing.timingTime], ['08:00', '20:00', 21600], '不传：照旧用表单')
+  assert.equal(s.buildPayload('D0', form, ['a'], album, null, 30).payload.timingTime, 1800, '接口配置的值不受页面 1 小时下限约束，原样提交')
+  assert.ok(s.buildPayload('D0', Object.assign({}, form, { beginTime: '', endTime: '08:00', intervalMinutes: 5 }), ['a'], album, null, 120).payload, '不为 0：表单起止 / 间隔不合法也不拦（页面上已隐藏）')
+  const fixedPreset = s.buildPayload('D0', Object.assign({}, form, { updateType: 1 }), ['a'], album, null, 120).payload
+  assert.deepEqual([fixedPreset.updateType, fixedPreset.beginTime, fixedPreset.endTime, fixedPreset.timingTime], [1, '00:00', '24:00', 7200], '固定模式：随带的间隔那组同样用接口配置')
+  assert.deepEqual(plain(fixedPreset.updateTimeList), ['08:00'], '固定模式的时间点不受影响')
+
+  // 高级卡片同样处理（启用的、停用但保留参数的都一样）
+  const adv = s.advancedFromStrategy({
+    weekday: { enabled: true, beginTime: '09:00', endTime: '18:00', timingTime: 3600, imgUrls: ['a'] },
+    weekend: { enabled: false, beginTime: '10:00', endTime: '22:00', timingTime: 7200, imgUrls: ['b'] },
+    anniversaries: [{ monthDay: '10-20', beginTime: '06:00', endTime: '23:00', timingTime: 3600, imgUrls: ['c'] }]
+  }, album)
+  const built = s.buildPayload('D0', form, ['a'], album, adv, 240).payload
+  ;[built.weekday, built.weekend, built.anniversaries[0]].forEach(card => {
+    assert.deepEqual([card.beginTime, card.endTime, card.timingTime], ['00:00', '24:00', 14400], '卡片：起止 00:00~24:00、间隔取接口')
+  })
+  const own = s.buildPayload('D0', form, ['a'], album, adv, 0).payload
+  assert.deepEqual([own.weekday.beginTime, own.weekday.endTime, own.weekday.timingTime], ['09:00', '18:00', 3600], '为 0：卡片照旧用自己的')
+
+  // 页面：进页从设备详情取，保存时带上；简单模式与卡片模板的起止 / 间隔选择都按它隐藏
+  const page = fs.readFileSync(path.join(root, 'subpackages/device/wifi-slideshow/wifi-slideshow.js'), 'utf8')
+  const tpl = fs.readFileSync(path.join(root, 'subpackages/device/wifi-slideshow/wifi-slideshow.wxml'), 'utf8')
+  assert.ok(/const presetInterval = strategy\.presetIntervalMinutes\(device\)/.test(page) && /this\.setData\(\{ device, presetInterval \}\)/.test(page), '进页按设备详情算 presetInterval')
+  assert.ok(/<template name="cardBody">\s*<block wx:if="\{\{updateType === 2\}\}">\s*<block wx:if="\{\{!presetInterval\}\}">\s*<picker mode="time"[^>]*bindchange="changeCardBegin"[\s\S]*?bindchange="changeCardInterval"[\s\S]*?<\/block>\s*<\/block>/.test(tpl), '卡片：起止 / 间隔选择包在 !presetInterval 里')
+  assert.ok(/<block wx:if="\{\{form\.updateType === 2\}\}">[\s\S]*?<block wx:if="\{\{!presetInterval\}\}">\s*<picker mode="time" value="\{\{form\.beginTime\}\}" bindchange="changeBeginTime">[\s\S]*?bindchange="changeInterval"[\s\S]*?<\/block>\s*<\/block>/.test(tpl), '简单模式：起止 / 间隔选择包在 !presetInterval 里')
+  assert.equal((tpl.match(/<template is="cardBody" data="\{\{[^}]*presetInterval: presetInterval/g) || []).length, 3, '三处卡片模板都传 presetInterval')
+  checked('2026-12-07：接口配置轮播间隔（不为 0 隐藏起止与间隔、直接用它）')
 }
 console.log(`wifi-strategy: ${checks} groups passed`)

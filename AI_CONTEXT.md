@@ -113,6 +113,8 @@ WiFi 设备详情有「休眠设置」（`subpackages/device/wifi-sleep`，`GET/
 
 同日按修订版 `docs/wifi/前端对接文档20261105-1.md`（与上一版冲突以它为准）：基础配置做成「简单模式」卡片（启用开关默认开；关闭不提交 `timingTime` / `beginTime` / `endTime` / `updateDays` / `updateTimeList` 与基础 `mode` / `imgUrls`，回显时当前模式基础字段为空即关闭）；简单模式或任一高级卡片启用才能保存，否则按钮置灰「至少配置一项」；固定 `updateDays` 1~30（只跟着 `updateTimeList` 带，存量 > 30 回显并提示）；纪念日月 / 日两列选择，2 月最多 28 日；选图统一底部弹层（上滑动效、每行 3 张同「我的上传」、照片按页取每页 21 张、滑到底显示下一页）；时区按语种显示「中国 / 北京」（`time-zone.label` / `options` 收语种，提交仍 IANA）；「设置时间：」+「下次刷新：MM-dd HH:mm · 卡片类型」（`wifi-strategy.nextRefreshLine`）；我的设备 / WiFi 详情「轮播设置」去掉「轮播中」文字，running 且在线时图标变绿（`device-detail-icon01-on.png`）+ 绿点。见 `docs/changes/2026-11-05-WiFi版轮播按对接文档修订版.md`。
 
+2026-12-07（只涉及 WiFi 版）：间隔档位改为 1 小时 ~ 24 小时（去掉 10 / 15 / 30 分钟，`MIN_TIMING_SECONDS` 3600，存量不足 1 小时回显落到 1 小时；上一段的 10 分钟起作废）。设备详情 `getUserProductDetail` 的 `carouselInterval`（分钟，后台产品配置）不为 0 时（`wifi-strategy.presetIntervalMinutes` → 页面 `presetInterval`），简单模式与高级卡片都隐藏开始 / 结束时间与间隔选择，`buildPayload` 第 6 个参数传入后间隔那组固定为 00:00~24:00 + `carouselInterval × 60` 秒（不受 1 小时下限约束，原样提交）；为 0 / 没下发照旧可选。见 `docs/changes/2026-12-07-WiFi轮播间隔1小时起与接口配置轮播时间.md`。
+
 ## WiFi 投屏幂等键（2026-11-13，`main`）
 
 `POST /api/device/play` 带 Header `Idempotency-Key`（服务端 deviceNo + 键去重 10 分钟、失败不缓存）。play 没有自动网络重试，键为结果页「重试未成功的」服务：**批量投屏每张图各一个新键，不整批共用**；重试同一张、同样刷屏方式复用原键，刷屏方式变了换新键；新进入结果页全部新键。4090 = 同一键首次请求处理中，提示「处理中，请稍后重试」。生成见 `utils/wifi-projection.newPlayKey`，结果页 `_playKeys`。见 `docs/changes/2026-11-13-WiFi投屏幂等键.md`。

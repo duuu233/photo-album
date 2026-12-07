@@ -28,6 +28,8 @@ const timeZone = require('../../../utils/time-zone')
 //   · 选图统一成底部弹层（简单模式与高级卡片同一个）：从下往上滑入、每行 3 张（同「我的上传」样式），按页 21 张、滑到底再显示下一页；
 //   · 时区按语种显示「中国 / 北京」，不带 UTC 偏移；状态区「设置时间：」「下次刷新：MM-dd HH:mm · 卡片类型」；
 //   · 固定模式每 N 天 1~30（存量 > 30 提示调整）；纪念日只选月 / 日，2 月最多 28 日。
+// 2026-12-07：间隔选择最低 1 小时；设备详情的 carouselInterval（分钟）不为 0 时（presetInterval）简单模式与高级卡片
+//   都隐藏开始 / 结束时间与间隔选择，保存时间隔用它、起止 00:00~24:00；为 0 照旧可选。
 // 换算、校验、卡片与选图顺序见 utils/wifi-strategy.js，时区见 utils/time-zone.js。
 const DAY_OPTIONS = Array.from({ length: strategy.MAX_UPDATE_DAYS }, (item, index) => (index ? `每 ${index + 1} 天` : '每天'))
 // 选图：投屏记录按页取，每页 21 张（3 列 × 7 行，同「我的上传」）；弹层里一页一页往下显示
@@ -107,6 +109,8 @@ Page(fold.adapt({
     loading: true,
     loadError: false,
     device: null,
+    // 设备详情接口配置的轮播间隔（分钟）：> 0 时隐藏开始 / 结束时间与间隔选择，保存直接用它（2026-12-07）
+    presetInterval: 0,
     running: false,
     configured: false,
     updatedAt: '', // 「设置时间：yyyy-MM-dd HH:mm」
@@ -173,7 +177,9 @@ Page(fold.adapt({
     if (this.unloaded) {
       return
     }
-    this.setData({ device })
+    const presetInterval = strategy.presetIntervalMinutes(device)
+    console.log('[WiFi轮播] 设备详情轮播间隔 carouselInterval', device && device.carouselInterval, presetInterval ? '→ 隐藏时间与间隔选择，直接用它' : '→ 为 0，用户自选')
+    this.setData({ device, presetInterval })
     const deviceNo = this.deviceNo()
     const recordsQuery = recordsDeviceId(device)
     const userProductId = device.userProductId || device.id || this.data.id
@@ -626,7 +632,7 @@ Page(fold.adapt({
       toast.show({ title: '至少配置一项', icon: 'none' })
       return
     }
-    const built = strategy.buildPayload(this.deviceNo(), this.data.form, this.selected, this.albumUrls(), this.advanced)
+    const built = strategy.buildPayload(this.deviceNo(), this.data.form, this.selected, this.albumUrls(), this.advanced, this.data.presetInterval)
     if (built.error) {
       toast.show({ title: built.error, icon: 'none' })
       return
