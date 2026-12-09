@@ -109,6 +109,18 @@ Page(fold.adapt(tapGuard.wrap({
     this.setData({ heroFailed: true })
   },
 
+  // 点图片看大图（2026-12-09）：系统全屏预览，自带双指缩放、长按菜单。
+  // 图片框垫在透明滚动层下面、自己收不到点击，点击挂在与它重合的 .detail-spacer 上（见 detail.wxml）。
+  // 默认看原图；详情还没回来、或原图加载失败时退回已在手机上的缩略图，两样都没有就不响应。
+  onPreviewHero() {
+    const { photo, heroThumb, heroFailed } = this.data
+    const url = heroFailed ? heroThumb || photo.url : photo.url || heroThumb
+    if (!url) {
+      return
+    }
+    wx.previewImage({ urls: [url], current: url })
+  },
+
   async onToggleFavorite() {
     if (!app.requireLogin()) {
       return
@@ -281,4 +293,4 @@ Page(fold.adapt(tapGuard.wrap({
 
   // 弹层内部点击阻止冒泡到遮罩（项目惯例）
   noop() {}
-}, { onProject: 'projection', onDevicePickerConfirm: 'projection' })))
+}, { onProject: 'projection', onDevicePickerConfirm: 'projection', onPreviewHero: 'preview' })))

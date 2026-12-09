@@ -33,8 +33,10 @@
     <view class="detail-body">
       <!-- 留白让出图片框的高度；用户上滑时白卡从这里往上盖。
            高度在 detail.wxss 里与图片框同源：`calc(var(--hero-h) - var(--nav-h))`——图片框与本块都从导航栏下沿起算，
-           白卡顶＝图片框底（2026-09-01 起不压图；2026-08-21 的教训：两个盒子起点要对齐，否则会空出一条断层）。 -->
-      <view class="detail-spacer"></view>
+           白卡顶＝图片框底（2026-09-01 起不压图；2026-08-21 的教训：两个盒子起点要对齐，否则会空出一条断层）。
+           点它看大图（2026-12-09）：图片框在本滚动层下面收不到点击，本块正好盖在图片框上（白卡上滑时一起上移，
+           始终对着露出来的那段图片），点击由它接住 → onPreviewHero 打开系统全屏预览。 -->
+      <view class="detail-spacer" bindtap="onPreviewHero" aria-role="button" aria-label="查看大图"></view>
 
       <view class="detail-card">
         <view class="detail-head">

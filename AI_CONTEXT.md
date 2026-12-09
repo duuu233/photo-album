@@ -73,7 +73,7 @@ WiFi 版设备走独立的 XT IoT 服务（`iot.boltfox.cn`），按 `docs/wifi/
 
 ## 官方图库详情首屏版式（2026-12-09，`main`）
 
-白卡上沿固定在首屏约四分之三（`.detail-shell` 的 `--hero-h: 70vh`，同日第二轮由 75vh 收窄；本页「开始投屏」覆盖为离底 40rpx，标题 + 两行简介与按钮留出间距）。同日第六轮起图片**不压缩、不截取**：图片框 = 导航栏下沿 ~ 白卡上沿（`.detail-hero` / `.detail-hero-cover`：`top: var(--nav-h, 64px)`、`height: calc(var(--hero-h) - var(--nav-h, 64px))`、宽满屏、透明底），大图与缩略图都 `mode="aspectFit"` 等比缩进框里、上下左右居中——横图宽满屏上下留白，长竖图高满框左右留白；横竖不再分两套（第一轮竖图 aspectFill 裁切、第三 / 五轮 `heroLandscapeStyle` 横图定位均作废），`page-nav` 不沉浸。留白 `.detail-spacer` = `calc(var(--hero-h) - var(--nav-h, 64px))`，白卡顶＝图片框底。取代 08-13「不裁图（heroPad）」、09-01「整张图要看得全（--hero-max + aspectFit）」。列表 / 收藏点卡片 `galleryApi.rememberPreview(findInColumns(columns, id))` 把缩略图交给详情（`previewOf`，仅内存；直接打开用详情 `imgThumb`），原图到之前盖 `.detail-hero-cover`（缩略图 + 居中转圈图标 `.detail-hero-loading`，第四轮去掉「加载中」文字），`bindload`（`onHeroLoad`）后撤掉，失败保留缩略图、下沿提示「原图加载失败」（`.detail-hero-failed`）。APP 侧仍是同日上午的按比例版，未同步。见 `docs/changes/2026-12-09-官方图库详情大图占首屏四分之三.md`（上午版本见 `docs/changes/2026-12-09-选择投屏设备已连接在前与官方图库横图详情.md`）。
+白卡上沿固定在首屏约四分之三（`.detail-shell` 的 `--hero-h: 70vh`，同日第二轮由 75vh 收窄；本页「开始投屏」覆盖为离底 40rpx，标题 + 两行简介与按钮留出间距）。同日第六轮起图片**不压缩、不截取**：图片框 = 导航栏下沿 ~ 白卡上沿（`.detail-hero` / `.detail-hero-cover`：`top: var(--nav-h, 64px)`、`height: calc(var(--hero-h) - var(--nav-h, 64px))`、宽满屏、透明底），大图与缩略图都 `mode="aspectFit"` 等比缩进框里、上下左右居中——横图宽满屏上下留白，长竖图高满框左右留白；横竖不再分两套（第一轮竖图 aspectFill 裁切、第三 / 五轮 `heroLandscapeStyle` 横图定位均作废），`page-nav` 不沉浸。留白 `.detail-spacer` = `calc(var(--hero-h) - var(--nav-h, 64px))`，白卡顶＝图片框底。取代 08-13「不裁图（heroPad）」、09-01「整张图要看得全（--hero-max + aspectFit）」。列表 / 收藏点卡片 `galleryApi.rememberPreview(findInColumns(columns, id))` 把缩略图交给详情（`previewOf`，仅内存；直接打开用详情 `imgThumb`），原图到之前盖 `.detail-hero-cover`（缩略图 + 居中转圈图标 `.detail-hero-loading`，第四轮去掉「加载中」文字），`bindload`（`onHeroLoad`）后撤掉，失败保留缩略图、下沿提示「原图加载失败」（`.detail-hero-failed`）。点图片看大图（同日）：`.detail-spacer`（滚动层里正好盖住图片框，图片本身在透明滚动层下面收不到点击）`bindtap="onPreviewHero"` → `wx.previewImage` 预览原图，原图失败 / 详情未回退回缩略图，锁表 `onPreviewHero: 'preview'` 防连点，见 `docs/changes/2026-12-09-官方图库详情点图片看大图.md`。APP 侧仍是同日上午的按比例版，未同步。见 `docs/changes/2026-12-09-官方图库详情大图占首屏四分之三.md`（上午版本见 `docs/changes/2026-12-09-选择投屏设备已连接在前与官方图库横图详情.md`）。
 
 ## 选择 WiFi 页频段与记住密码（2026-11-30，`main`）
 
@@ -150,7 +150,7 @@ WiFi 设备详情有「休眠设置」（`subpackages/device/wifi-sleep`，`GET/
 
 ## 投屏按钮防重复点击（2026-11-04，`main-wifi`）
 
-`utils/tap-guard.js`：页面注册处 `tapGuard.wrap(定义, { 方法名: key })` 加锁——同页同 key 执行中（返回的 Promise 未结束）忽略再点，结束后冷却 500ms，超过 60 秒挂住不再拦。目前只接了投屏相关按钮（key `projection` 为入口、`pick` 为弹层拍照 / 相册），覆盖首页、我的设备、蓝牙 / WiFi 详情、官方图库、AI 对话、我的相册、投屏记录、预览、两个结果页；锁只覆盖方法返回的 Promise，调用链要 `return` 到底，同一链上不要用同一个 key 包两层。新增投屏入口记得加进锁表与 `tests/tap-guard.test.js`。见 `docs/changes/2026-11-04-投屏按钮防重复点击.md`。
+`utils/tap-guard.js`：页面注册处 `tapGuard.wrap(定义, { 方法名: key })` 加锁——同页同 key 执行中（返回的 Promise 未结束）忽略再点，结束后冷却 500ms，超过 60 秒挂住不再拦。目前接了投屏相关按钮（key `projection` 为入口、`pick` 为弹层拍照 / 相册）和官方图库详情点图看大图（key `preview`，2026-12-09），覆盖首页、我的设备、蓝牙 / WiFi 详情、官方图库、AI 对话、我的相册、投屏记录、预览、两个结果页；锁只覆盖方法返回的 Promise，调用链要 `return` 到底，同一链上不要用同一个 key 包两层。新增投屏入口记得加进锁表与 `tests/tap-guard.test.js`。见 `docs/changes/2026-11-04-投屏按钮防重复点击.md`。
 
 ## 联调日志浮窗（2026-10-27，`main-wifi`）
 

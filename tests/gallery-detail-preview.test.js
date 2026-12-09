@@ -9,7 +9,9 @@
 //   ② 详情先铺缩略图 + 居中转圈，原图 bindload 后撤掉这一层；不量图、不等、不隐去，也不分横竖；
 //   ③ 直接打开（没有列表交来的缩略图）用详情接口的 imgThumb；
 //   ④ 原图加载失败保留缩略图，转圈换成「原图加载失败」提示；
-//   ⑤ 加载中只放转圈图标（第四轮去掉「加载中」文字）。
+//   ⑤ 加载中只放转圈图标（第四轮去掉「加载中」文字）；
+//   ⑥ 点图片看大图（同日）：点击挂在盖住图片框的 .detail-spacer 上，系统全屏预览原图，
+//      原图失败 / 详情没回来退回缩略图，连点只开一次。
 const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
@@ -23,11 +25,13 @@ const stubModule = (request, exports) => {
 }
 
 const imageInfoCalls = []
+const previewCalls = []
 global.wx = {
   getStorageSync: () => undefined,
   setStorageSync: () => {},
   navigateBack: () => {},
-  getImageInfo: options => imageInfoCalls.push(options)
+  getImageInfo: options => imageInfoCalls.push(options),
+  previewImage: options => previewCalls.push(options)
 }
 global.getApp = () => ({ requireLogin: () => true, globalData: {} })
 
@@ -150,6 +154,45 @@ async function main() {
     assert.ok(/<view wx:else class="detail-hero-failed">原图加载失败<\/view>/.test(wxml), '失败时文字提示')
     assert.ok(!/>\s*加载中\s*</.test(wxml) && !/'加载中'/.test(wxml), '不再显示「加载中」文字')
     assert.ok(/\.detail-hero-loading\s*\{[^}]*top:\s*50%[^}]*transform:\s*translate\(-50%, -50%\)/.test(wxss), '转圈居中')
+  }
+
+  // ⑥ 点图片看大图
+  {
+    const wxml = read('subpackages/gallery/detail/detail.wxml')
+    const spacerTag = /<view class="detail-spacer"[^>]*>/.exec(wxml)[0]
+    assert.ok(/bindtap="onPreviewHero"/.test(spacerTag), '点击挂在留白块上：图片框垫在透明滚动层下面，自己收不到点击')
+    assert.ok(
+      wxml.indexOf('class="fold-scroll"') > -1 && wxml.indexOf('class="fold-scroll"') < wxml.indexOf('class="detail-spacer"'),
+      '留白块在滚动层里、正好盖住图片框，白卡上滑时跟着一起走'
+    )
+    const heroTag = /<image[^>]*class="detail-hero"[\s\S]*?><\/image>/.exec(wxml)[0]
+    assert.ok(!/bindtap/.test(heroTag), '不挂在图片上：被滚动层盖着，点不到')
+
+    const tap = data => {
+      const page = newPage()
+      page.setData(data)
+      previewCalls.length = 0
+      page.onPreviewHero()
+      return page
+    }
+    const photo = url => ({ id: '10', title: '', desc: '', url, favorited: false })
+
+    const page = tap({ photo: photo('https://oss/10.jpg'), heroThumb: 'thumb-10', heroFailed: false })
+    assert.deepStrictEqual(previewCalls, [{ urls: ['https://oss/10.jpg'], current: 'https://oss/10.jpg' }], '默认预览原图')
+    page.onPreviewHero()
+    assert.strictEqual(previewCalls.length, 1, '连点只开一次（tapGuard 冷却）')
+
+    tap({ photo: photo('https://oss/10.jpg'), heroThumb: 'thumb-10', heroFailed: true })
+    assert.deepStrictEqual(previewCalls[0].urls, ['thumb-10'], '原图加载失败时看缩略图')
+
+    tap({ photo: photo(''), heroThumb: 'thumb-10', heroFailed: false })
+    assert.deepStrictEqual(previewCalls[0].urls, ['thumb-10'], '详情还没回来先看缩略图')
+
+    tap({ photo: photo('https://oss/10.jpg'), heroThumb: '', heroFailed: true })
+    assert.deepStrictEqual(previewCalls[0].urls, ['https://oss/10.jpg'], '失败又没缩略图：再试一次原图')
+
+    tap({ photo: photo(''), heroThumb: '', heroFailed: false })
+    assert.strictEqual(previewCalls.length, 0, '两样都没有不响应')
   }
 
   console.log('gallery-detail-preview.test.js: all passed')

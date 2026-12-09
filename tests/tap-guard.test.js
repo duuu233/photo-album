@@ -93,7 +93,8 @@ async function main() {
       'subpackages/device/list/list.js': "{ startProjection: 'projection', startWifiProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
       'subpackages/device/detail/detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
       'subpackages/device/wifi-detail/wifi-detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
-      'subpackages/gallery/detail/detail.js': "{ onProject: 'projection', onDevicePickerConfirm: 'projection' }",
+      // 2026-12-09：官方图库详情点图片看大图（onPreviewHero）另用一把 preview 锁，连点不叠开两层预览
+      'subpackages/gallery/detail/detail.js': "{ onProject: 'projection', onDevicePickerConfirm: 'projection', onPreviewHero: 'preview' }",
       'subpackages/ai/chat/chat.js': "{ projectImage: 'projection', onDevicePickerConfirm: 'projection' }",
       'subpackages/album/list/list.js': "{ retryProjection: 'projection' }",
       'subpackages/projection/records/records.js': "{ retryProjection: 'projection' }",
@@ -117,9 +118,12 @@ async function main() {
     const result = read('subpackages/projection/result/result.js')
     assert.ok(/chooseCamera\(\) \{\n    return this\.pickAndContinue\(/.test(result) && /chooseAlbum\(\) \{\n    return this\.pickAndContinue\(/.test(result))
     const gallery = read('subpackages/gallery/detail/detail.js')
-    assert.equal((gallery.match(/return this\.startProjection\(device\)/g) || []).length, 2, '官方图库：已连接直投与弹层确认都等投屏流程结束')
+    // 2026-11-06 起取消「已连上蓝牙就直接投」（一律弹设备选择框），直投那一处 return 随之删掉，只剩弹层确认这一处；
+    // 原来按 2 处断言，此后一直是红的，按现状改为 1 处，守的判据不变：弹层确认要等投屏流程结束才放锁。
+    assert.equal((gallery.match(/return this\.startProjection\(device\)/g) || []).length, 1, '官方图库：弹层确认等投屏流程结束')
     const chat = read('subpackages/ai/chat/chat.js')
-    assert.ok(/return this\.startProjection\(device, url\)/.test(chat) && /return this\.startProjection\(device, this\._pendingProjectImage\)/.test(chat))
+    // 同一次（2026-11-06）AI 对话也删了「已连接直投」的 `return this.startProjection(device, url)`，只剩弹层确认这一处
+    assert.ok(/return this\.startProjection\(device, this\._pendingProjectImage\)/.test(chat), 'AI 对话：弹层确认等投屏流程结束')
     assert.equal((chat.match(/return this\.openProjectionPreview\(/g) || []).length, 2, 'AI 对话：连接 / 下载完成前不放锁')
     checked('投屏相关按钮全部接入')
   }
