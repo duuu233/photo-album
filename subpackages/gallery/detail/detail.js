@@ -28,8 +28,9 @@ const app = getApp()
 // 真值由它的 measure 事件回抛；测量到之前先用这个，免得首帧闪一条断层。
 const NAV_HEIGHT_DEFAULT = 64
 
-// 横图（宽 > 高，2026-12-09 第三轮）：不裁不拉伸，宽满屏、高按自身比例，下沿贴着大图区下沿（白卡上方），
-// 上方留空白。返回内联样式：top = --hero-h − 图高，height = 图高（单位 vw，图高 = 高/宽×100vw）。
+// 横图（宽 > 高，2026-12-09 第三轮起）：不裁不拉伸，宽满屏、高按自身比例。
+// 第五轮改为在「导航栏下沿 ~ 白卡上沿」这段空白里上下居中（原来贴着白卡）：上下留白相等，
+// top = (--hero-h + 导航高 − 图高) / 2，height = 图高（单位 vw，图高 = 高/宽×100vw）。
 // 竖图 / 方图返回空串，照旧铺满 --hero-h、aspectFill 居中裁切。
 function landscapeStyleOf(width, height) {
   const w = Number(width) || 0
@@ -38,7 +39,7 @@ function landscapeStyleOf(width, height) {
     return ''
   }
   const pad = Number(((h / w) * 100).toFixed(2))
-  return `top: calc(var(--hero-h) - ${pad}vw); height: ${pad}vw;`
+  return `top: calc((var(--hero-h) + var(--nav-h, 64px) - ${pad}vw) / 2); height: ${pad}vw;`
 }
 
 Page(fold.adapt(tapGuard.wrap({
@@ -58,7 +59,7 @@ Page(fold.adapt(tapGuard.wrap({
     heroThumb: '',
     heroLoaded: false,
     heroFailed: false,
-    // 横图版式（2026-12-09 第三轮）：heroLandscape 为真时大图 / 缩略图层用 heroLandscapeStyle 摆到下沿、
+    // 横图版式（2026-12-09 第三轮）：heroLandscape 为真时大图 / 缩略图层用 heroLandscapeStyle 上下居中、
     // mode 改 aspectFit，导航栏不再沉浸（上方是空白，白字看不见）。宽高来源依次是：列表交来的比例、
     // 缩略图 bindload、原图 bindload（以原图为准）。
     heroLandscape: false,
@@ -119,7 +120,7 @@ Page(fold.adapt(tapGuard.wrap({
     }
   },
 
-  // 按宽高定横 / 竖版式：横图摆到下沿、不裁；竖图 / 方图照旧铺满裁切
+  // 按宽高定横 / 竖版式：横图宽满屏上下居中、不裁；竖图 / 方图照旧铺满裁切
   applyHeroShape(width, height) {
     const style = landscapeStyleOf(width, height)
     const landscape = !!style
@@ -137,7 +138,7 @@ Page(fold.adapt(tapGuard.wrap({
     this.applyHeroShape(detail.width, detail.height)
   },
 
-  // 顶部大图（原图）加载完成：按原图宽高定版式（横图摆到下沿），撤掉缩略图层。
+  // 顶部大图（原图）加载完成：按原图宽高定版式（横图上下居中），撤掉缩略图层。
   onHeroLoad(event) {
     const detail = (event && event.detail) || {}
     this.applyHeroShape(detail.width, detail.height)

@@ -9,8 +9,8 @@
 //   ② 详情先铺缩略图 +「加载中」角标，原图 bindload 后撤掉这一层；不量图、不等、不隐去；
 //   ③ 直接打开（没有列表交来的缩略图）用详情接口的 imgThumb；
 //   ④ 原图加载失败保留缩略图，角标改成失败提示。
-//   第三轮（同日）：横图（宽 > 高）不裁不拉伸——宽满屏、高按自身比例、下沿贴着大图区下沿（白卡上方），
-//   上方留空白；版式依次按列表比例 / 缩略图 bindload / 原图 bindload（以原图为准）定；横图时导航不沉浸。
+//   第三轮（同日）：横图（宽 > 高）不裁不拉伸——宽满屏、高按自身比例；第五轮起在导航栏下沿与白卡之间
+//   上下居中（原来贴着白卡）；版式依次按列表比例 / 缩略图 bindload / 原图 bindload（以原图为准）定；横图时导航不沉浸。
 const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
@@ -75,6 +75,21 @@ function newPage() {
   return ctx
 }
 const flush = () => new Promise(resolve => setImmediate(resolve))
+const LANDSCAPE_4_3 = 'top: calc((var(--hero-h) + var(--nav-h, 64px) - 75vw) / 2); height: 75vw;'
+
+// 第五轮：横图在「导航栏下沿 ~ 白卡上沿」之间上下居中——按机型把内联样式算成 px，上下留白相等
+function landscapeGaps(style, vp) {
+  const toPx = expr =>
+    // eslint-disable-next-line no-new-func
+    Function(`"use strict"; return (${expr
+      .replace(/var\(--hero-h\)/g, `${vp.vh * 0.7}`)
+      .replace(/var\(--nav-h, 64px\)/g, `${vp.navHeight}`)
+      .replace(/calc\(/g, '(')
+      .replace(/([\d.]+)vw/g, (_, n) => `(${n} * ${vp.vw / 100})`)})`)()
+  const top = toPx(/top: (calc\(.*?\));/.exec(style)[1])
+  const height = toPx(/height: ([\d.]+vw);/.exec(style)[1])
+  return { above: top - vp.navHeight, below: vp.vh * 0.7 - (top + height) }
+}
 
 async function main() {
   // ① 列表交过来的预览
@@ -108,15 +123,15 @@ async function main() {
     assert.strictEqual(imageInfoCalls.length, 0, '高度固定，不用量图')
     assert.strictEqual(timers.length, 0, '没有「比例未知先隐去」的等待')
     assert.ok(!('heroPad' in page.data) && !('heroSized' in page.data), '不再按比例定高度、也没有等待态')
-    // 列表比例 4:3 是横图：首屏就摆到下沿（图高 75vw，下沿 = --hero-h）
+    // 列表比例 4:3 是横图：首屏就上下居中（图高 75vw，在导航下沿与 --hero-h 之间居中）
     assert.strictEqual(page.data.heroLandscape, true)
-    assert.strictEqual(page.data.heroLandscapeStyle, 'top: calc(var(--hero-h) - 75vw); height: 75vw;')
+    assert.strictEqual(page.data.heroLandscapeStyle, LANDSCAPE_4_3)
     await flush()
     assert.strictEqual(page.data.photo.url, 'https://oss/10.jpg')
     assert.strictEqual(page.data.heroThumb, 'thumb-10', '详情回来不覆盖已铺的缩略图')
     page.onHeroLoad({ detail: { width: 1600, height: 1200 } })
     assert.strictEqual(page.data.heroLoaded, true, '原图到了撤掉缩略图层')
-    assert.strictEqual(page.data.heroLandscapeStyle, 'top: calc(var(--hero-h) - 75vw); height: 75vw;', '原图同比例，版式不动')
+    assert.strictEqual(page.data.heroLandscapeStyle, LANDSCAPE_4_3, '原图同比例，版式不动')
   }
 
   // 横 / 竖判定：竖图与方图不走横图版式；缩略图先定、原图为准；原图到了以后缩略图不再改
@@ -133,11 +148,36 @@ async function main() {
     unknown.onLoad({ id: 'no-preview' })
     assert.strictEqual(unknown.data.heroLandscape, false, '没有比例时先按竖图')
     unknown.onThumbLoad({ detail: { width: 1920, height: 1080 } })
-    assert.strictEqual(unknown.data.heroLandscapeStyle, 'top: calc(var(--hero-h) - 56.25vw); height: 56.25vw;', '缩略图解码后定为横图')
+    assert.strictEqual(
+      unknown.data.heroLandscapeStyle,
+      'top: calc((var(--hero-h) + var(--nav-h, 64px) - 56.25vw) / 2); height: 56.25vw;',
+      '缩略图解码后定为横图'
+    )
     unknown.onHeroLoad({ detail: { width: 900, height: 1200 } })
     assert.strictEqual(unknown.data.heroLandscape, false, '以原图为准：原图是竖图就回到铺满裁切')
     unknown.onThumbLoad({ detail: { width: 1920, height: 1080 } })
     assert.strictEqual(unknown.data.heroLandscape, false, '原图到了以后缩略图不再改版式')
+  }
+
+  // 横图上下居中：三种机型、4:3 与 16:9，导航下沿到图顶 = 图底到白卡，且都不为负（图不压导航、不压白卡）
+  {
+    const viewports = [
+      { name: 'iPhone 13', vw: 390, vh: 844, navHeight: 91 },
+      { name: '小屏 SE', vw: 320, vh: 568, navHeight: 64 },
+      { name: '大屏安卓', vw: 412, vh: 915, navHeight: 96 }
+    ]
+    const styles = [LANDSCAPE_4_3, 'top: calc((var(--hero-h) + var(--nav-h, 64px) - 56.25vw) / 2); height: 56.25vw;']
+    for (const vp of viewports) {
+      for (const style of styles) {
+        const { above, below } = landscapeGaps(style, vp)
+        assert.ok(Math.abs(above - below) < 0.01, `${vp.name}：横图上下留白应相等（上 ${above.toFixed(2)} / 下 ${below.toFixed(2)}）`)
+        assert.ok(above > 0, `${vp.name}：横图不该压到导航栏`)
+      }
+    }
+    assert.ok(
+      /--hero-h:\s*70vh/.test(read('subpackages/gallery/detail/detail.wxss')),
+      '上面按 --hero-h = 70vh 算；改了比例这里要一起改'
+    )
   }
 
   // ③ 直接打开：用详情接口的缩略图；④ 原图失败保留缩略图

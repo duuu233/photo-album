@@ -11,8 +11,8 @@
        （--hero-max 封顶 + aspectFit）」两条口径；高度固定后也不再需要量图片比例。
        bindload 撤掉下面的缩略图层，并按原图宽高定横 / 竖版式。
 
-       2026-12-09 第三轮：**横图**（宽 > 高）不裁不拉伸——宽满屏、高按自身比例，下沿贴着白卡，
-       上方留空白（heroLandscapeStyle 给 top / height，mode 改 aspectFit）；竖图照旧铺满裁切。 -->
+       2026-12-09 第三轮起：**横图**（宽 > 高）不裁不拉伸——宽满屏、高按自身比例（mode 改 aspectFit）；
+       第五轮起在导航栏下沿与白卡之间上下居中，上下留空白（heroLandscapeStyle 给 top / height）；竖图照旧铺满裁切。 -->
   <image
     class="detail-hero {{heroLandscape ? 'detail-hero--landscape' : ''}}"
     src="{{photo.url}}"
