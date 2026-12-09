@@ -6,12 +6,13 @@
 /* 大图不参与滚动，垫在 z-index:0；.fold-scroll 是透明的 z-index:1 层，
    白卡随内容上滑时正好从大图上盖过去。
 
-   --hero-h  大图高度 = 首屏的四分之三（2026-12-09 产品：图片占首屏约 3/4，下面是标题和文字）。
-             大图与留白（.detail-spacer）共用这一个值，改一处两边同步。
+   --hero-h  大图高度（2026-12-09 产品：图片占首屏约 3/4，下面是标题和文字）。同日第二轮由 75vh
+             收到 70vh（配合下方本页按钮下移）：75vh 时贴底「开始投屏」压住了简介第一行，标题、简介与按钮
+             之间没有间距。大图与留白（.detail-spacer）共用这一个值，改一处两边同步。
    取代 2026-09-01 的 --detail-card-min / --hero-max（「整张图要看得全」）：现在高度固定、
    配 wxml 的 mode="aspectFill" 居中裁切，不再按图片比例算高度。 */
 .detail-shell {
-  --hero-h: 75vh;
+  --hero-h: 70vh;
   background: #f8f5ef;
 }
 
@@ -70,6 +71,13 @@
   border-top-color: #ffffff;
   border-radius: 50%;
   animation: pageLoadingSpin 0.8s linear infinite;
+}
+
+/* 贴底「开始投屏」在本页往下挪一点（2026-12-09 第二轮）：公共样式离底 60rpx，本页 40rpx。
+   配合大图 70vh，标题 + 两行简介与按钮之间留出间距（iPhone 13 约 28px、小屏 SE 约 13px）。
+   只覆盖本页，Token 管理 / 确认购买两页的同一枚按钮不变。 */
+.detail-shell .cta-button {
+  bottom: calc(40rpx + var(--safe-bottom, 0px));
 }
 
 /* 滚动内容块：这里**不用** .fold-scroll-body。

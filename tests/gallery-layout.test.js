@@ -157,9 +157,10 @@ const ruleBody = (file, selector) => {
   // 仍然有效、继续守的：大图与留白同源、留白减掉导航高度（2026-08-21 断层）、白卡顶＝图片底（不压图）、
   // bindload 挂在大图上（现在用来撤掉缩略图层）。几何由 tests/gallery-detail-hero.test.js 按机型算数验证。
   const heroBody = ruleBody(detailWxss, '.detail-hero')
+  // 同日第二轮：75vh 时贴底按钮压住简介，收到 70vh（并把本页按钮往下挪，见 gallery-detail-hero.test.js）
   assert.ok(
-    /--hero-h:\s*75vh/.test(ruleBody(detailWxss, '.detail-shell')),
-    '大图高度 = 首屏的四分之三（.detail-shell 的 --hero-h: 75vh）'
+    /--hero-h:\s*70vh/.test(ruleBody(detailWxss, '.detail-shell')),
+    '大图高度约首屏四分之三（.detail-shell 的 --hero-h: 70vh）'
   )
   assert.ok(
     /height:\s*var\(--hero-h\)/.test(heroBody),

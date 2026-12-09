@@ -13,6 +13,8 @@
 // 原来按图片比例算高度（heroPad）、`--hero-max` 封顶 + aspectFit「整张图要看得全」的判据作废；
 // 上面两条接缝判据照旧守。新增一条：首屏剩下的四分之一至少放得下「标题行 + 让开贴底按钮」，
 // 标题不会被「开始投屏」挡住（简介长了在白卡里往上滑）。
+// 同日第二轮（产品：按钮与标题、内容之间要有合适的间距）：75vh 时按钮压住简介第一行，
+// 大图收到 70vh、本页按钮离底 60rpx → 40rpx；再加一条：标题 + 两行简介的下沿距按钮顶至少 12px。
 //
 // 这里不看字符串，直接把 wxss 的表达式**算出来**：给定一屏尺寸，断言「白卡顶 = 图片底 = 3/4 屏高」
 // 且「剩下的高度放得下标题行与按钮让位」。
@@ -26,6 +28,7 @@ const stripComments = text => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*
 const wxml = stripComments(fs.readFileSync(path.join(dir, 'detail.wxml'), 'utf8'))
 const wxss = stripComments(fs.readFileSync(path.join(dir, 'detail.wxss'), 'utf8'))
 const js = fs.readFileSync(path.join(dir, 'detail.js'), 'utf8')
+const ctaWxss = stripComments(fs.readFileSync(path.join(root, 'styles/cta-button.wxss'), 'utf8'))
 
 // 导航高度得真从组件测量回来，写死会在不同机型上错位
 assert.ok(
@@ -46,9 +49,10 @@ assert.ok(
 )
 
 // ---- 取出要一起算的表达式 ----
-function ruleBody(selector) {
-  const matched = wxss.match(new RegExp(`\\${selector}\\s*\\{([^}]*)\\}`))
-  assert.ok(matched, `detail.wxss 里找不到 ${selector} 规则`)
+function ruleBody(selector, source = wxss) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const matched = source.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))
+  assert.ok(matched, `找不到 ${selector} 规则`)
   return matched[1]
 }
 function decl(body, prop) {
@@ -84,8 +88,16 @@ assert.equal(cardPadding.length, 3, `白卡 padding 应为「上 左右 下」�
 const CARD_TOP_PADDING = cardPadding[0] // 白卡上内边距
 const CARD_BOTTOM_RESERVE = cardPadding[2] // 让开贴底按钮（含安全区）
 const TITLE_ROW = decl(ruleBody('.detail-fav'), 'height') // 标题 / 收藏一行的高度
+const desc = ruleBody('.detail-desc')
+const DESC_MARGIN = decl(desc, 'margin-top')
+const DESC_LINE = `calc(${decl(desc, 'font-size')} * ${decl(desc, 'line-height')})` // 简介一行高
+const CTA_HEIGHT = decl(ruleBody('.cta-button', ctaWxss), 'height')
+const CTA_BOTTOM = decl(ruleBody('.detail-shell .cta-button'), 'bottom') // 本页覆盖的离底距离
+const MIN_GAP_PX = 12
 
-assert.equal(HERO_H, '75vh', '大图占首屏四分之三')
+assert.equal(HERO_H, '70vh', '大图约首屏四分之三（第二轮收到 70vh，给按钮让出间距）')
+assert.equal(CTA_BOTTOM, 'calc(40rpx + var(--safe-bottom, 0px))', '本页按钮离底 40rpx（公共样式是 60rpx）')
+const HERO_RATIO = Number(HERO_H.replace('vh', '')) / 100
 assert.equal(heroHeightDecl, 'var(--hero-h)')
 
 // ---- 把 CSS 表达式按给定视口算成 px ----
@@ -118,8 +130,8 @@ viewports.forEach(vp => {
   const heroBottom = toPx(heroHeightDecl, vp)
   const cardTop = vp.navHeight + toPx(spacerHeightDecl, vp) // 白卡顶（距屏幕顶端）
   assert.ok(
-    Math.abs(heroBottom - vp.vh * 0.75) < 0.01,
-    `${vp.name}：大图高应为首屏的 3/4（${(vp.vh * 0.75).toFixed(2)}px），实际 ${heroBottom.toFixed(2)}px`
+    Math.abs(heroBottom - vp.vh * HERO_RATIO) < 0.01,
+    `${vp.name}：大图高应为首屏的 ${HERO_H}（${(vp.vh * HERO_RATIO).toFixed(2)}px），实际 ${heroBottom.toFixed(2)}px`
   )
   assert.ok(
     Math.abs(cardTop - heroBottom) < 0.01,
@@ -129,6 +141,13 @@ viewports.forEach(vp => {
   assert.ok(
     vp.vh - cardTop >= needed - 0.01,
     `${vp.name}：首屏剩 ${(vp.vh - cardTop).toFixed(2)}px，放不下标题行 + 贴底按钮让位（${needed.toFixed(2)}px），标题会被「开始投屏」挡住`
+  )
+  // 第二轮：标题 + 两行简介的下沿与按钮顶之间至少留 MIN_GAP_PX
+  const textBottom = cardTop + toPx(`calc(${CARD_TOP_PADDING} + ${TITLE_ROW} + ${DESC_MARGIN} + 2 * ${DESC_LINE})`, vp)
+  const ctaTop = vp.vh - toPx(CTA_BOTTOM, vp) - toPx(CTA_HEIGHT, vp)
+  assert.ok(
+    ctaTop - textBottom >= MIN_GAP_PX - 0.01,
+    `${vp.name}：标题 + 两行简介下沿到按钮顶只剩 ${(ctaTop - textBottom).toFixed(2)}px，按钮会贴住或压住文字`
   )
 })
 

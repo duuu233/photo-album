@@ -73,7 +73,7 @@ WiFi 版设备走独立的 XT IoT 服务（`iot.boltfox.cn`），按 `docs/wifi/
 
 ## 官方图库详情首屏版式（2026-12-09，`main`）
 
-大图固定占首屏约四分之三（`.detail-shell` 的 `--hero-h: 75vh`），宽满屏，大图与缩略图都 `mode="aspectFill"` 等比铺满、居中裁切；留白 `.detail-spacer` = `calc(var(--hero-h) - var(--nav-h, 64px))`，白卡顶＝图片底。取代 08-13「不裁图（heroPad）」、09-01「整张图要看得全（--hero-max + aspectFit）」。列表 / 收藏点卡片 `galleryApi.rememberPreview(findInColumns(columns, id))` 把缩略图交给详情（`previewOf`，仅内存；直接打开用详情 `imgThumb`），原图到之前盖 `.detail-hero-cover`（缩略图 +「加载中」角标），`bindload` 后撤掉，失败保留缩略图、角标「原图加载失败」。APP 侧仍是同日上午的按比例版，未同步。见 `docs/changes/2026-12-09-官方图库详情大图占首屏四分之三.md`（上午版本见 `docs/changes/2026-12-09-选择投屏设备已连接在前与官方图库横图详情.md`）。
+大图固定占首屏约四分之三（`.detail-shell` 的 `--hero-h: 70vh`，同日第二轮由 75vh 收窄；本页「开始投屏」覆盖为离底 40rpx，标题 + 两行简介与按钮留出间距），宽满屏，大图与缩略图都 `mode="aspectFill"` 等比铺满、居中裁切；留白 `.detail-spacer` = `calc(var(--hero-h) - var(--nav-h, 64px))`，白卡顶＝图片底。取代 08-13「不裁图（heroPad）」、09-01「整张图要看得全（--hero-max + aspectFit）」。列表 / 收藏点卡片 `galleryApi.rememberPreview(findInColumns(columns, id))` 把缩略图交给详情（`previewOf`，仅内存；直接打开用详情 `imgThumb`），原图到之前盖 `.detail-hero-cover`（缩略图 +「加载中」角标），`bindload` 后撤掉，失败保留缩略图、角标「原图加载失败」。APP 侧仍是同日上午的按比例版，未同步。见 `docs/changes/2026-12-09-官方图库详情大图占首屏四分之三.md`（上午版本见 `docs/changes/2026-12-09-选择投屏设备已连接在前与官方图库横图详情.md`）。
 
 ## 选择 WiFi 页频段与记住密码（2026-11-30，`main`）
 
