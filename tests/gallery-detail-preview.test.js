@@ -1,4 +1,4 @@
-// 官方图库：列表 → 详情带缩略图，原图到之前先铺缩略图 +「加载中」。
+// 官方图库：列表 → 详情带缩略图，原图到之前先铺缩略图 + 转圈图标（第四轮起不再有「加载中」文字）。
 //
 // 2026-12-09 两轮需求：
 //   上午：横图点进详情有时加载很久，加载过程中先被撑高、加载完又缩回去 —— 详情大图原按 3:4 兜底、
@@ -171,7 +171,14 @@ async function main() {
       /\.detail-hero--landscape,\s*\.detail-hero-cover--landscape\s*\{[^}]*background:\s*transparent/.test(wxss),
       '横图上方露页面底色当空白，不要灰底'
     )
-    assert.ok(/heroFailed \? '原图加载失败' : '加载中'/.test(wxml))
+    // 第四轮：加载中只留居中的转圈图标（不再有「加载中」文字），失败时才出文字提示
+    assert.ok(
+      /<view wx:if="\{\{!heroFailed\}\}" class="detail-hero-loading"[^>]*aria-label="图片加载中">\s*<view class="detail-hero-spinner"><\/view>\s*<\/view>/.test(wxml),
+      '加载中只放转圈图标'
+    )
+    assert.ok(/<view wx:else class="detail-hero-failed">原图加载失败<\/view>/.test(wxml), '失败时文字提示')
+    assert.ok(!/>\s*加载中\s*</.test(wxml) && !/'加载中'/.test(wxml), '不再显示「加载中」文字')
+    assert.ok(/\.detail-hero-loading\s*\{[^}]*top:\s*50%[^}]*transform:\s*translate\(-50%, -50%\)/.test(wxss), '转圈居中')
     assert.ok(!/detail-shell--pending|detail-pending|heroSized/.test(wxml), '不再有「比例未知先隐去」')
     assert.ok(/\.detail-hero-cover\s*\{[^}]*height:\s*var\(--hero-h\)/.test(wxss), '缩略图层与大图同高')
   }

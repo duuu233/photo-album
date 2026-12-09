@@ -21,14 +21,15 @@
     bindload="onHeroLoad"
     binderror="onHeroError"
   ></image>
-  <!-- 原图到之前盖一层：列表交过来的缩略图（已在手机上，立刻能显示，同样 aspectFill 铺满）+「加载中」角标；
-       与 .detail-hero 同位置同高，原图加载完整层撤掉。原图加载失败时保留缩略图，角标改成失败提示。 -->
+  <!-- 原图到之前盖一层：列表交过来的缩略图（已在手机上，立刻能显示，与大图同一套横 / 竖版式）+ 居中的转圈图标；
+       与 .detail-hero 同位置同高，原图加载完整层撤掉。原图加载失败时保留缩略图，转圈换成「原图加载失败」提示。
+       2026-12-09 第四轮：「加载中」文字去掉，只留转圈图标。 -->
   <view wx:if="{{!heroLoaded}}" class="detail-hero-cover {{heroLandscape ? 'detail-hero-cover--landscape' : ''}}" style="{{heroLandscapeStyle}}">
     <image wx:if="{{heroThumb}}" class="detail-hero-thumb" src="{{heroThumb}}" mode="{{heroLandscape ? 'aspectFit' : 'aspectFill'}}" bindload="onThumbLoad"></image>
-    <view class="detail-hero-loading">
-      <view wx:if="{{!heroFailed}}" class="detail-hero-spinner"></view>
-      <text>{{heroFailed ? '原图加载失败' : '加载中'}}</text>
+    <view wx:if="{{!heroFailed}}" class="detail-hero-loading" aria-role="img" aria-label="图片加载中">
+      <view class="detail-hero-spinner"></view>
     </view>
+    <view wx:else class="detail-hero-failed">原图加载失败</view>
   </view>
   <!-- bind:measure 取实测导航高度：本页大图是 absolute、从**屏幕顶端**起算，
        而下面的滚动区是 .fold-viewport 的第二个 flex 子项、从**导航栏下沿**起算，

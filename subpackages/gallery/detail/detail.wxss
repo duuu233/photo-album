@@ -28,7 +28,7 @@
   background: #dfe3e9;
 }
 
-/* 原图到之前盖在大图上的一层（2026-12-09）：缩略图 + 「加载中」角标。
+/* 原图到之前盖在大图上的一层（2026-12-09）：缩略图 + 居中转圈图标（失败时换成提示）。
    与 .detail-hero 同位置同高，写在它后面所以叠在上面；原图 bindload 后整层撤掉。 */
 .detail-hero-cover {
   position: absolute;
@@ -55,30 +55,43 @@
   height: 100%;
 }
 
-/* 角标放在大图下沿居中，不挡画面主体 */
+/* 加载中：图片区正中一个圆形半透明底 + 白色转圈（2026-12-09 第四轮，去掉「加载中」文字）。 */
 .detail-hero-loading {
   position: absolute;
-  bottom: 24rpx;
+  top: 50%;
   left: 50%;
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  background: rgba(30, 29, 27, 0.38);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.detail-hero-spinner {
+  width: 36rpx;
+  height: 36rpx;
+  border: 4rpx solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: pageLoadingSpin 0.8s linear infinite;
+}
+
+/* 原图加载失败：大图下沿居中的一条提示，缩略图保留 */
+.detail-hero-failed {
+  position: absolute;
+  bottom: 24rpx;
+  left: 50%;
   padding: 8rpx 22rpx;
   color: #ffffff;
   font-size: 22rpx;
   line-height: 32rpx;
+  white-space: nowrap;
   background: rgba(30, 29, 27, 0.45);
   border-radius: 999rpx;
   transform: translateX(-50%);
-}
-
-.detail-hero-spinner {
-  width: 22rpx;
-  height: 22rpx;
-  margin-right: 10rpx;
-  border: 3rpx solid rgba(255, 255, 255, 0.35);
-  border-top-color: #ffffff;
-  border-radius: 50%;
-  animation: pageLoadingSpin 0.8s linear infinite;
 }
 
 /* 贴底「开始投屏」在本页往下挪一点（2026-12-09 第二轮）：公共样式离底 60rpx，本页 40rpx。
