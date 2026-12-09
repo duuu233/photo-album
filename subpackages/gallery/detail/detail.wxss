@@ -3,49 +3,40 @@
    ⚠️ 不要改成 @import 另一个分包的 wxss：本页在 gallery 分包，那枚按钮的样式此前写在 token 分包里，
       分包之间不能互相引用，所以公共部分统一落在主包的 styles/。 */
 
-/* 大图不参与滚动，垫在 z-index:0；.fold-scroll 是透明的 z-index:1 层，
-   白卡随内容上滑时正好从大图上盖过去。
+/* 图片框不参与滚动，垫在 z-index:0；.fold-scroll 是透明的 z-index:1 层，
+   白卡随内容上滑时正好从图片上盖过去。
 
-   --hero-h  大图高度（2026-12-09 产品：图片占首屏约 3/4，下面是标题和文字）。同日第二轮由 75vh
-             收到 70vh（配合下方本页按钮下移）：75vh 时贴底「开始投屏」压住了简介第一行，标题、简介与按钮
-             之间没有间距。大图与留白（.detail-spacer）共用这一个值，改一处两边同步。
-   取代 2026-09-01 的 --detail-card-min / --hero-max（「整张图要看得全」）：现在高度固定、
-   配 wxml 的 mode="aspectFill" 居中裁切，不再按图片比例算高度。 */
+   --hero-h  白卡上沿离屏幕顶端的距离（2026-12-09：约首屏 3/4，第二轮收到 70vh 给按钮让出间距）。
+             图片框 = 导航栏下沿 ~ 这里；留白（.detail-spacer）共用这一个值，改一处两边同步。 */
 .detail-shell {
   --hero-h: 70vh;
   background: #f8f5ef;
 }
 
-/* 宽满屏、高 --hero-h；比例不同的图由 aspectFill 等比铺满、居中裁掉多出来的部分。 */
+/* 第六轮（2026-12-09，产品：不压缩不截取，竖屏很长就左右留白）：框从导航栏下沿开始、宽满屏、
+   高 = --hero-h − 导航高；wxml 的 mode="aspectFit" 把整张图等比缩进框里、上下左右居中，
+   留白露页面底色（透明底）。横图宽满屏上下留白，长竖图高满框左右留白。 */
 .detail-hero {
   position: absolute;
-  top: 0;
+  top: var(--nav-h, 64px);
   right: 0;
   left: 0;
   z-index: 0;
   width: 100%;
-  height: var(--hero-h);
-  background: #dfe3e9;
+  height: calc(var(--hero-h) - var(--nav-h, 64px));
+  background: transparent;
 }
 
-/* 原图到之前盖在大图上的一层（2026-12-09）：缩略图 + 居中转圈图标（失败时换成提示）。
-   与 .detail-hero 同位置同高，写在它后面所以叠在上面；原图 bindload 后整层撤掉。 */
+/* 原图到之前盖在图片框上的一层：缩略图 + 居中转圈图标（失败时换成提示）。
+   与 .detail-hero 同位置同大小，写在它后面所以叠在上面；原图 bindload 后整层撤掉。 */
 .detail-hero-cover {
   position: absolute;
-  top: 0;
+  top: var(--nav-h, 64px);
   right: 0;
   left: 0;
   z-index: 0;
   width: 100%;
-  height: var(--hero-h);
-  background: #dfe3e9;
-}
-
-/* 横图（2026-12-09 第三轮起）：top / height 由内联 heroLandscapeStyle 给——宽满屏、高按自身比例，
-   mode 为 aspectFit，不裁不拉伸；第五轮起在导航栏下沿与白卡（--hero-h）之间上下居中，
-   上下露出页面底色当空白，所以这里不要灰底（缩略图层同理）。 */
-.detail-hero--landscape,
-.detail-hero-cover--landscape {
+  height: calc(var(--hero-h) - var(--nav-h, 64px));
   background: transparent;
 }
 
@@ -113,14 +104,11 @@
   min-height: 100%;
 }
 
-/* 让出大图的可见高度：与大图同源（--hero-h），再减去导航高度。
-     − --nav-h —— ⚠️ 起点差：大图是 absolute、从**屏幕顶端**起算，而本块在 .fold-scroll 里、
-                  从**导航栏下沿**起算。不减这一段，白卡就会整体下沉，图片下沿与白卡之间
-                  空出约 60~70px 的断层（2026-08-21 修的正是这个）。--nav-h 由根容器内联给
-                  （`--nav-h: {{navHeight}}px`），兜底 64px 与 page-nav 组件、detail.js 的 NAV_HEIGHT_DEFAULT 一致。
-   白卡顶＝图片底（2026-09-01 起不压图）。
+/* 让出图片框的高度：与图片框同源（--hero-h − 导航高）。图片框 top = --nav-h，本块在 .fold-scroll 里
+   也从导航栏下沿起算，所以白卡顶＝图片框底（2026-09-01 起不压图；2026-08-21 两个盒子起点不同出过断层）。
+   --nav-h 由根容器内联给（`--nav-h: {{navHeight}}px`），兜底 64px 与 page-nav 组件、detail.js 的 NAV_HEIGHT_DEFAULT 一致。
    flex 那条只声明「不许被压缩」——它是 .detail-body(flex 列) 的第一个子元素，
-   不写 flex-shrink:0 的话内容一多就会被压扁，白卡跟着上移把大图盖掉一块。 */
+   不写 flex-shrink:0 的话内容一多就会被压扁，白卡跟着上移把图片盖掉一块。 */
 .detail-spacer {
   flex: 0 0 auto;
   height: calc(var(--hero-h) - var(--nav-h, 64px));

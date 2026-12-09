@@ -150,32 +150,29 @@ const ruleBody = (file, selector) => {
       '否则简介长一点就会从按钮底下穿过去'
   )
 
-  // ⚠️ 2026-12-09 产品改版，有意改口径：图库里很多图比例不规则，详情改为「图片占首屏约四分之三、
-  // 下面是标题和文字」，图片固定高度、等比铺满、居中裁切（aspectFill）。原来守的两条口径作废：
-  //   · 2026-08-13「不裁图」（高度按图片比例 heroPad、不许写死高度）；
-  //   · 2026-09-01「整张图要看得全」（--hero-max 封顶 + aspectFit）。
-  // 仍然有效、继续守的：大图与留白同源、留白减掉导航高度（2026-08-21 断层）、白卡顶＝图片底（不压图）、
-  // bindload 挂在大图上（现在用来撤掉缩略图层）。几何由 tests/gallery-detail-hero.test.js 按机型算数验证。
+  // ⚠️ 2026-12-09 同日几轮改口径，最终（第六轮）：图片不压缩、不截取，竖屏很长就左右留白，保证比例完整。
+  //   图片框 = 导航栏下沿 ~ 白卡上沿（top: --nav-h，高 --hero-h − 导航高，宽满屏），mode="aspectFit"
+  //   等比缩进、上下左右居中；横竖不分两套写法，导航栏不再压在图上。
+  //   作废：上午 / 下午的 aspectFill 居中裁切、横图单独定位（heroLandscape）、沉浸式导航。
+  //   继续守：图片框与留白同源（白卡顶＝图片框底，不压图、不留断层）、bindload 撤缩略图层、不按比例算高度。
   const heroBody = ruleBody(detailWxss, '.detail-hero')
-  // 同日第二轮：75vh 时贴底按钮压住简介，收到 70vh（并把本页按钮往下挪，见 gallery-detail-hero.test.js）
   assert.ok(
     /--hero-h:\s*70vh/.test(ruleBody(detailWxss, '.detail-shell')),
-    '大图高度约首屏四分之三（.detail-shell 的 --hero-h: 70vh）'
+    '白卡上沿约首屏四分之三（.detail-shell 的 --hero-h: 70vh）'
   )
+  assert.ok(/top:\s*var\(--nav-h, 64px\)/.test(heroBody), '图片框从导航栏下沿开始，不压在导航下面')
   assert.ok(
-    /height:\s*var\(--hero-h\)/.test(heroBody),
-    '.detail-hero 高度取 --hero-h（固定高度，不再按图片比例）'
+    /height:\s*calc\(var\(--hero-h\)\s*-\s*var\(--nav-h, 64px\)\)/.test(heroBody),
+    '图片框高 = --hero-h − 导航高，底边正好落在白卡上沿'
   )
-  assert.ok(!/max-height/.test(heroBody), '固定高度后不再有 --hero-max 封顶')
-  const heroTag = /<image[^>]*class="detail-hero[ "][\s\S]*?><\/image>/.exec(detailWxml)
-  assert.ok(heroTag, '详情页应有 .detail-hero 大图')
-  // 同日第三轮：横图不裁不拉伸、摆到下沿，内联样式只给横图用（heroLandscapeStyle），竖图仍无内联高度
-  assert.ok(/style="\{\{heroLandscapeStyle\}\}"/.test(heroTag[0]), '内联样式只来自横图版式')
-  assert.ok(
-    /mode="\{\{heroLandscape \? 'aspectFit' : 'aspectFill'\}\}"/.test(heroTag[0]),
-    '竖图 aspectFill（固定高度下等比铺满、居中裁切）；横图 aspectFit（不裁不拉伸）'
-  )
+  assert.ok(/background:\s*transparent/.test(heroBody), '留白露页面底色')
+  assert.ok(!/max-height/.test(heroBody), '不再有 --hero-max 封顶')
+  const heroTag = /<image[^>]*class="detail-hero"[\s\S]*?><\/image>/.exec(detailWxml)
+  assert.ok(heroTag, '详情页应有 .detail-hero 图片')
+  assert.ok(!/style=/.test(heroTag[0]), '不按图片比例写内联尺寸')
+  assert.ok(/mode="aspectFit"/.test(heroTag[0]), '图片 mode="aspectFit"：不裁不拉伸，整张图缩进框里')
   assert.ok(/bindload="onHeroLoad"/.test(heroTag[0]), '原图加载完要撤掉缩略图层')
+  assert.ok(!/immersive/.test(readCode('subpackages/gallery/detail/detail.wxml')), '导航栏不再沉浸（图不在导航下面）')
 
   // 大图与留白必须同源；留白减掉导航高度（2026-08-21：大图从屏幕顶端起算、留白从导航栏下沿起算，
   // 不减白卡会整体下沉、露出一条断层）；只减这一项（2026-09-01 起白卡顶＝图片底，不压图）。
@@ -194,8 +191,8 @@ const ruleBody = (file, selector) => {
   )
 
   const detailJs = readCode('subpackages/gallery/detail/detail.js')
-  assert.ok(/onHeroLoad\(event\)/.test(detailJs) && /heroLoaded: true/.test(detailJs), 'onHeroLoad 标记原图已到、按原图定横竖版式')
-  assert.ok(!/heroPad|HERO_PAD/.test(detailJs), '不再按图片比例算大图高度')
+  assert.ok(/onHeroLoad\(\)/.test(detailJs) && /heroLoaded: true/.test(detailJs), 'onHeroLoad 标记原图已到')
+  assert.ok(!/heroPad|HERO_PAD|heroLandscape/.test(detailJs), '不按图片比例算尺寸、不分横竖两套')
 }
 
 console.log('gallery layout tests passed')

@@ -1,49 +1,39 @@
 <!-- 图片详情（设计稿：assets/ai/UI页面/图片详情-{未收藏,已收藏}.png）
-     沉浸式：大图铺到状态栏，导航栏透明压在图上（page-nav 的 immersive 属性把标题改白字）。
-     折叠屏：根容器锁一屏高，白卡随 .fold-scroll 上滑盖住大图，贴底按钮留在滚动区外并抬到 z-index:2。 -->
+     图片区在导航栏下方、白卡上方（2026-12-09 第六轮起导航栏不再压在图上，普通深色标题）。
+     折叠屏：根容器锁一屏高，白卡随 .fold-scroll 上滑盖住图片，贴底按钮留在滚动区外并抬到 z-index:2。 -->
 <view class="gallery-shell detail-shell fold-viewport" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
-  <!-- 大图垫在最底层（z-index:0），滚动区透明、白卡滑上来时正好盖住它。
+  <!-- 图片垫在最底层（z-index:0），滚动区透明、白卡滑上来时正好盖住它。
 
-       2026-12-09 产品改版：图库里很多图比例不规则，详情改为「图片占首屏约四分之三、下面是标题和文字」——
-       大图固定高 `--hero-h`（75vh，见 detail.wxss）、宽满屏，mode="aspectFill"：等比缩放铺满、居中，
-       比例对不上的图会裁掉两边或上下；不再拉伸变形。
-       取代 2026-08-13「不裁图（高度按图片比例 heroPad）」与 2026-09-01「整张图要看得全
-       （--hero-max 封顶 + aspectFit）」两条口径；高度固定后也不再需要量图片比例。
-       bindload 撤掉下面的缩略图层，并按原图宽高定横 / 竖版式。
-
-       2026-12-09 第三轮起：**横图**（宽 > 高）不裁不拉伸——宽满屏、高按自身比例（mode 改 aspectFit）；
-       第五轮起在导航栏下沿与白卡之间上下居中，上下留空白（heroLandscapeStyle 给 top / height）；竖图照旧铺满裁切。 -->
+       2026-12-09 第六轮（产品：图片不压缩、不截取，竖屏很长就左右留白，保证比例完整）：
+       图片框 = 导航栏下沿 ~ 白卡上沿（高 --hero-h − 导航高，宽满屏），mode="aspectFit"——
+       整张图等比缩进框里、上下左右居中：横图宽满屏、上下留白；很长的竖图高满框、左右留白；
+       留白露页面底色。横竖不再分两套写法（取代同日 aspectFill 裁切与横图单独定位）。
+       bindload 只用来撤掉下面的缩略图层。 -->
   <image
-    class="detail-hero {{heroLandscape ? 'detail-hero--landscape' : ''}}"
+    class="detail-hero"
     src="{{photo.url}}"
-    mode="{{heroLandscape ? 'aspectFit' : 'aspectFill'}}"
-    style="{{heroLandscapeStyle}}"
+    mode="aspectFit"
     bindload="onHeroLoad"
     binderror="onHeroError"
   ></image>
-  <!-- 原图到之前盖一层：列表交过来的缩略图（已在手机上，立刻能显示，与大图同一套横 / 竖版式）+ 居中的转圈图标；
-       与 .detail-hero 同位置同高，原图加载完整层撤掉。原图加载失败时保留缩略图，转圈换成「原图加载失败」提示。
-       2026-12-09 第四轮：「加载中」文字去掉，只留转圈图标。 -->
-  <view wx:if="{{!heroLoaded}}" class="detail-hero-cover {{heroLandscape ? 'detail-hero-cover--landscape' : ''}}" style="{{heroLandscapeStyle}}">
-    <image wx:if="{{heroThumb}}" class="detail-hero-thumb" src="{{heroThumb}}" mode="{{heroLandscape ? 'aspectFit' : 'aspectFill'}}" bindload="onThumbLoad"></image>
+  <!-- 原图到之前盖一层：列表交过来的缩略图（已在手机上，立刻能显示，同样 aspectFit）+ 居中的转圈图标；
+       与 .detail-hero 同位置同大小，原图加载完整层撤掉。原图加载失败时保留缩略图，转圈换成「原图加载失败」提示。 -->
+  <view wx:if="{{!heroLoaded}}" class="detail-hero-cover">
+    <image wx:if="{{heroThumb}}" class="detail-hero-thumb" src="{{heroThumb}}" mode="aspectFit"></image>
     <view wx:if="{{!heroFailed}}" class="detail-hero-loading" aria-role="img" aria-label="图片加载中">
       <view class="detail-hero-spinner"></view>
     </view>
     <view wx:else class="detail-hero-failed">原图加载失败</view>
   </view>
-  <!-- bind:measure 取实测导航高度：本页大图是 absolute、从**屏幕顶端**起算，
-       而下面的滚动区是 .fold-viewport 的第二个 flex 子项、从**导航栏下沿**起算，
-       两者差了一整个 navHeight —— 留白必须把这段减掉，见 .detail-spacer。 -->
-  <!-- 横图上方是空白（页面底色），沉浸式白字标题会看不见，横图时退回普通深色标题 -->
-  <page-nav title="图片详情" immersive="{{!heroLandscape}}" bind:measure="onNavMeasure"></page-nav>
+  <!-- bind:measure 取实测导航高度：图片框从导航栏下沿开始（top: --nav-h），
+       下面的滚动区是 .fold-viewport 的第二个 flex 子项、也从导航栏下沿起算，留白见 .detail-spacer。 -->
+  <page-nav title="图片详情" bind:measure="onNavMeasure"></page-nav>
 
   <scroll-view class="fold-scroll" scroll-y="{{true}}">
     <view class="detail-body">
-      <!-- 留白让出大图的可见高度；用户上滑时白卡从这里往上盖。
-           高度在 detail.wxss 里与大图同源：`calc(var(--hero-h) - var(--nav-h))`。
-           ⚠️ 2026-08-21：必须减掉一个导航高度——大图是 `position:absolute; top:0`、从**屏幕顶端**起算，
-           本块在 .fold-scroll 里、从**导航栏下沿**起算，不减就会在图片下沿与白卡之间空出一条断层。
-           白卡顶＝图片底（2026-09-01 起不压图）。 -->
+      <!-- 留白让出图片框的高度；用户上滑时白卡从这里往上盖。
+           高度在 detail.wxss 里与图片框同源：`calc(var(--hero-h) - var(--nav-h))`——图片框与本块都从导航栏下沿起算，
+           白卡顶＝图片框底（2026-09-01 起不压图；2026-08-21 的教训：两个盒子起点要对齐，否则会空出一条断层）。 -->
       <view class="detail-spacer"></view>
 
       <view class="detail-card">

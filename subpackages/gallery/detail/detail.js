@@ -28,20 +28,6 @@ const app = getApp()
 // 真值由它的 measure 事件回抛；测量到之前先用这个，免得首帧闪一条断层。
 const NAV_HEIGHT_DEFAULT = 64
 
-// 横图（宽 > 高，2026-12-09 第三轮起）：不裁不拉伸，宽满屏、高按自身比例。
-// 第五轮改为在「导航栏下沿 ~ 白卡上沿」这段空白里上下居中（原来贴着白卡）：上下留白相等，
-// top = (--hero-h + 导航高 − 图高) / 2，height = 图高（单位 vw，图高 = 高/宽×100vw）。
-// 竖图 / 方图返回空串，照旧铺满 --hero-h、aspectFill 居中裁切。
-function landscapeStyleOf(width, height) {
-  const w = Number(width) || 0
-  const h = Number(height) || 0
-  if (!w || !h || w <= h) {
-    return ''
-  }
-  const pad = Number(((h / w) * 100).toFixed(2))
-  return `top: calc((var(--hero-h) + var(--nav-h, 64px) - ${pad}vw) / 2); height: ${pad}vw;`
-}
-
 Page(fold.adapt(tapGuard.wrap({
   data: {
     // sizes 不再进页面数据：「适用设备尺寸」区块 2026-08-12 已按产品要求去掉
@@ -53,17 +39,12 @@ Page(fold.adapt(tapGuard.wrap({
       url: '',
       favorited: false
     },
-    // 2026-12-09 起大图固定占首屏 3/4（wxss 的 --hero-h，aspectFill 居中裁切），不再按图片比例算高度。
-    //   heroThumb  列表页交过来的缩略图（已在手机上），原图到之前先铺它，上面压一个「加载中」；
-    //   heroLoaded 原图加载完，缩略图层撤掉；heroFailed 原图加载失败（保留缩略图，角标改失败提示）。
+    // 图片框 = 导航栏下沿 ~ 白卡上沿，aspectFit 等比缩进、上下左右居中（2026-12-09 第六轮，不裁不拉伸）。
+    //   heroThumb  列表页交过来的缩略图（已在手机上），原图到之前先铺它，上面压一个转圈；
+    //   heroLoaded 原图加载完，缩略图层撤掉；heroFailed 原图加载失败（保留缩略图，改失败提示）。
     heroThumb: '',
     heroLoaded: false,
     heroFailed: false,
-    // 横图版式（2026-12-09 第三轮）：heroLandscape 为真时大图 / 缩略图层用 heroLandscapeStyle 上下居中、
-    // mode 改 aspectFit，导航栏不再沉浸（上方是空白，白字看不见）。宽高来源依次是：列表交来的比例、
-    // 缩略图 bindload、原图 bindload（以原图为准）。
-    heroLandscape: false,
-    heroLandscapeStyle: '',
     // 实测导航栏高度（含状态栏，px），由 page-nav 的 measure 事件回抛。
     // 大图从屏幕顶端起算、滚动区从导航栏下沿起算，.detail-spacer 要拿它抹平这段差值
     //（这个值以 `--nav-h` 写到根容器上，.detail-spacer 的高度 = --hero-h − --nav-h）。
@@ -84,10 +65,6 @@ Page(fold.adapt(tapGuard.wrap({
     const preview = galleryApi.previewOf(this.photoId)
     if (preview && preview.thumbUrl) {
       this.setData({ heroThumb: preview.thumbUrl })
-    }
-    // 列表量到的比例（宽/高）先定横 / 竖版式，首屏就是最终位置
-    if (preview && Number(preview.ratio) > 0) {
-      this.applyHeroShape(Number(preview.ratio), 1)
     }
     this.loadDetail()
   },
@@ -120,28 +97,8 @@ Page(fold.adapt(tapGuard.wrap({
     }
   },
 
-  // 按宽高定横 / 竖版式：横图宽满屏上下居中、不裁；竖图 / 方图照旧铺满裁切
-  applyHeroShape(width, height) {
-    const style = landscapeStyleOf(width, height)
-    const landscape = !!style
-    if (landscape !== this.data.heroLandscape || style !== this.data.heroLandscapeStyle) {
-      this.setData({ heroLandscape: landscape, heroLandscapeStyle: style })
-    }
-  },
-
-  // 缩略图解码完：列表没交比例时（直接打开 / 缩略图没加载完就点了）用它先定版式；原图到了以原图为准
-  onThumbLoad(event) {
-    if (this.data.heroLoaded) {
-      return
-    }
-    const detail = (event && event.detail) || {}
-    this.applyHeroShape(detail.width, detail.height)
-  },
-
-  // 顶部大图（原图）加载完成：按原图宽高定版式（横图上下居中），撤掉缩略图层。
-  onHeroLoad(event) {
-    const detail = (event && event.detail) || {}
-    this.applyHeroShape(detail.width, detail.height)
+  // 原图加载完成：撤掉缩略图层（aspectFit 自己按比例缩进框里，不用量尺寸）
+  onHeroLoad() {
     if (!this.data.heroLoaded) {
       this.setData({ heroLoaded: true })
     }
