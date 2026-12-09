@@ -24,29 +24,9 @@ const pickerDevices = require('../../../utils/picker-devices')
 
 const app = getApp()
 
-// 顶部大图的占位比例（高/宽×100）。3:4 与图库列表的 DEFAULT_RATIO 同源：后端列表/详情都还没下发
-// 图片宽高，只能先占一个常见比例，等 bindload 报回真实尺寸再校正这一张。
-const HERO_PAD_DEFAULT = 133.33
-// 极端比例钳一下：太扁的图（<40）大图会缩成一条、白卡几乎顶到导航栏；太长的图（>240）
-// 再长也没意义 —— 2026-09-01 起真正的上限是 wxss 的 `--hero-max`（一屏 − 底部文字区），
-// 高度封顶后配 `mode="aspectFit"` 把整张图缩进框里，长图不再有下半截落在屏幕外。
-// 这两个钳位因此只剩「别把盒子算成离谱值」的兜底作用，不再是能不能看全图的关键。
-const HERO_PAD_MIN = 40
-const HERO_PAD_MAX = 240
-// 比例未知（缩略图还没加载完就点进来）时，先隐去大图和白卡、只转圈，等比例定下来再一次性亮出来；
-// 最多等这么久，超时就按兜底比例先显示，免得整页一直空着（2026-12-09）。
-const HERO_PENDING_MAX_MS = 3000
 // 导航栏高度的兜底值，与 page-nav 组件自己的默认值一致（含状态栏，px）。
 // 真值由它的 measure 事件回抛；测量到之前先用这个，免得首帧闪一条断层。
 const NAV_HEIGHT_DEFAULT = 64
-
-// 高/宽×100，钳住极端比例（同 onHeroLoad 的口径）
-function heroPadOf(width, height) {
-  return Math.min(
-    HERO_PAD_MAX,
-    Math.max(HERO_PAD_MIN, Number(((height / width) * 100).toFixed(2)))
-  )
-}
 
 Page(fold.adapt(tapGuard.wrap({
   data: {
@@ -59,23 +39,15 @@ Page(fold.adapt(tapGuard.wrap({
       url: '',
       favorited: false
     },
-    // 顶部大图的高度占位（2026-08-13 需求 4）：值是「图片高/宽×100」，wxml 里当 vw 用，
-    // 于是盒子比例＝图片比例，一个像素都裁不掉（超出一屏的部分由 --hero-max 封顶，见 wxss）。
-    // 首屏用 3:4 兜底（与图库列表 DEFAULT_RATIO 同源——后端列表/详情都还没给宽高，
-    // 见 utils/gallery-api.js 文件头的后端缺口清单），bindload 拿到真实尺寸后校正。
-    heroPad: HERO_PAD_DEFAULT,
-    // 2026-12-09（横图点进详情先撑高再缩回、原图加载慢）：
+    // 2026-12-09 起大图固定占首屏 3/4（wxss 的 --hero-h，aspectFill 居中裁切），不再按图片比例算高度。
     //   heroThumb  列表页交过来的缩略图（已在手机上），原图到之前先铺它，上面压一个「加载中」；
-    //   heroSized  大图比例已经定了（列表交来的比例 / 量缩略图 / 原图加载完）——没定之前大图和白卡都隐去，
-    //              只显示转圈，定了才一次性亮出来，所以屏上看不到盒子先按 3:4 撑高再缩回去；
-    //   heroLoaded 原图加载完，盖在上面的缩略图层撤掉；heroFailed 原图加载失败。
+    //   heroLoaded 原图加载完，缩略图层撤掉；heroFailed 原图加载失败（保留缩略图，角标改失败提示）。
     heroThumb: '',
-    heroSized: false,
     heroLoaded: false,
     heroFailed: false,
     // 实测导航栏高度（含状态栏，px），由 page-nav 的 measure 事件回抛。
     // 大图从屏幕顶端起算、滚动区从导航栏下沿起算，.detail-spacer 要拿它抹平这段差值
-    //（同一个值还会以 `--nav-h` 写到根容器上，供 .detail-spacer 的 max-height 用）。
+    //（这个值以 `--nav-h` 写到根容器上，.detail-spacer 的高度 = --hero-h − --nav-h）。
     // 默认值取 page-nav 自己的兜底 64，测量到之前也不会先闪一条断层。
     navHeight: NAV_HEIGHT_DEFAULT,
     projecting: false,
@@ -89,60 +61,12 @@ Page(fold.adapt(tapGuard.wrap({
 
   onLoad(query) {
     this.photoId = (query && query.id) || ''
-    this.applyPreview(galleryApi.previewOf(this.photoId))
+    // 列表 / 收藏页交过来的缩略图（galleryApi.rememberPreview），原图到之前先铺它
+    const preview = galleryApi.previewOf(this.photoId)
+    if (preview && preview.thumbUrl) {
+      this.setData({ heroThumb: preview.thumbUrl })
+    }
     this.loadDetail()
-  },
-
-  onUnload() {
-    this.clearPendingTimer()
-  },
-
-  // 列表 / 收藏页交过来的预览（2026-12-09）：有比例就直接按真实比例占位，首屏即最终版式；
-  // 只有缩略图就先量缩略图；都没有（直接打开）等详情接口给出缩略图或原图加载完。
-  applyPreview(preview) {
-    const ratio = Number(preview && preview.ratio) || 0
-    const thumb = (preview && preview.thumbUrl) || ''
-    if (ratio > 0) {
-      this.setData({ heroThumb: thumb, heroPad: heroPadOf(ratio, 1), heroSized: true })
-      return
-    }
-    if (thumb) {
-      this.setData({ heroThumb: thumb })
-      this.measureThumb(thumb)
-    }
-    this._pendingTimer = setTimeout(() => this.revealHero(), HERO_PENDING_MAX_MS)
-  },
-
-  measureThumb(src) {
-    if (!src || typeof wx.getImageInfo !== 'function') {
-      return
-    }
-    wx.getImageInfo({
-      src,
-      success: (info) => {
-        const width = Number(info && info.width) || 0
-        const height = Number(info && info.height) || 0
-        if (width && height && !this.data.heroSized) {
-          this.clearPendingTimer()
-          this.setData({ heroPad: heroPadOf(width, height), heroSized: true })
-        }
-      }
-    })
-  },
-
-  // 比例迟迟定不下来：按当前比例先显示，别让整页一直空着
-  revealHero() {
-    this._pendingTimer = null
-    if (!this.data.heroSized) {
-      this.setData({ heroSized: true })
-    }
-  },
-
-  clearPendingTimer() {
-    if (this._pendingTimer) {
-      clearTimeout(this._pendingTimer)
-      this._pendingTimer = null
-    }
   },
 
   async loadDetail() {
@@ -154,10 +78,9 @@ Page(fold.adapt(tapGuard.wrap({
     try {
       const photo = await galleryApi.getPhotoDetail(this.photoId)
       this.setData({ photo })
-      // 直接打开（没有列表交来的缩略图）：比例还没定时用详情给的缩略图先量、先铺
-      if (!this.data.heroSized && !this.data.heroThumb && photo.thumbUrl) {
+      // 直接打开（没有列表交来的缩略图）：用详情给的缩略图先铺
+      if (!this.data.heroThumb && photo.thumbUrl) {
         this.setData({ heroThumb: photo.thumbUrl })
-        this.measureThumb(photo.thumbUrl)
       }
     } catch (error) {
       toast.show((error && error.message) || '图片加载失败')
@@ -174,29 +97,16 @@ Page(fold.adapt(tapGuard.wrap({
     }
   },
 
-  // 顶部大图加载完成：用真实宽高校正占位比例（2026-08-13 需求 4）。
-  // 只有这里能拿到尺寸——后端列表/详情都不下发图片宽高。
-  onHeroLoad(event) {
-    const detail = (event && event.detail) || {}
-    const width = Number(detail.width) || 0
-    const height = Number(detail.height) || 0
-    this.clearPendingTimer()
-    // 原图到了：撤掉缩略图层；比例没定的这时一并定下（读不到尺寸就保持兜底比例，别把大图算成 0 高）
-    const patch = { heroLoaded: true, heroSized: true }
-    if (width && height) {
-      // HERO_PAD_MIN / HERO_PAD_MAX 钳位见 heroPadOf
-      const pad = heroPadOf(width, height)
-      if (pad !== this.data.heroPad) {
-        patch.heroPad = pad
-      }
+  // 顶部大图（原图）加载完成：撤掉缩略图层。高度固定（--hero-h），不再按图片尺寸校正。
+  onHeroLoad() {
+    if (!this.data.heroLoaded) {
+      this.setData({ heroLoaded: true })
     }
-    this.setData(patch)
   },
 
   // 原图加载失败：保留缩略图（有的话），角标改成失败提示；投屏时会重新下载原图、失败另有提示
   onHeroError() {
-    this.clearPendingTimer()
-    this.setData({ heroFailed: true, heroSized: true })
+    this.setData({ heroFailed: true })
   },
 
   async onToggleFavorite() {

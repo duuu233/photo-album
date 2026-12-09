@@ -309,8 +309,7 @@ Page(fold.adapt({
     if (!id) {
       return
     }
-    // 把已量到的比例和缩略图交给详情页（2026-12-09）：首屏按真实比例占位、先铺缩略图，
-    // 横图不会先撑高再缩回去（见 gallery-api.js rememberPreview）
+    // 把缩略图交给详情页（2026-12-09）：原图到之前先铺缩略图 +「加载中」（见 gallery-api.js rememberPreview）
     galleryApi.rememberPreview(galleryApi.findInColumns(this.data.columns, id))
     wx.navigateTo({
       url: `/subpackages/gallery/detail/detail?id=${encodeURIComponent(id)}`

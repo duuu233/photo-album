@@ -150,58 +150,50 @@ const ruleBody = (file, selector) => {
       '否则简介长一点就会从按钮底下穿过去'
   )
 
-  // 顶部大图不许裁图（2026-08-13 需求 4）：高度不再写死，按图片真实比例算。
-  // 写死高度 + aspectFill 就是「两个比例对不上 → 放大填满 → 裁掉多出来的」，正是要治的毛病。
+  // ⚠️ 2026-12-09 产品改版，有意改口径：图库里很多图比例不规则，详情改为「图片占首屏约四分之三、
+  // 下面是标题和文字」，图片固定高度、等比铺满、居中裁切（aspectFill）。原来守的两条口径作废：
+  //   · 2026-08-13「不裁图」（高度按图片比例 heroPad、不许写死高度）；
+  //   · 2026-09-01「整张图要看得全」（--hero-max 封顶 + aspectFit）。
+  // 仍然有效、继续守的：大图与留白同源、留白减掉导航高度（2026-08-21 断层）、白卡顶＝图片底（不压图）、
+  // bindload 挂在大图上（现在用来撤掉缩略图层）。几何由 tests/gallery-detail-hero.test.js 按机型算数验证。
+  const heroBody = ruleBody(detailWxss, '.detail-hero')
   assert.ok(
-    !declaration(ruleBody(detailWxss, '.detail-hero'), 'height'),
-    '.detail-hero 不该再有写死的 height：高度要跟着图片真实比例走（内联 {{heroPad}}vw）'
+    /--hero-h:\s*75vh/.test(ruleBody(detailWxss, '.detail-shell')),
+    '大图高度 = 首屏的四分之三（.detail-shell 的 --hero-h: 75vh）'
   )
+  assert.ok(
+    /height:\s*var\(--hero-h\)/.test(heroBody),
+    '.detail-hero 高度取 --hero-h（固定高度，不再按图片比例）'
+  )
+  assert.ok(!/max-height/.test(heroBody), '固定高度后不再有 --hero-max 封顶')
   const heroTag = /<image[^>]*class="detail-hero"[\s\S]*?><\/image>/.exec(detailWxml)
   assert.ok(heroTag, '详情页应有 .detail-hero 大图')
+  assert.ok(!/style=/.test(heroTag[0]), '大图不再有按比例算的内联高度（heroPad）')
   assert.ok(
-    /style="height:\s*\{\{heroPad\}\}vw"/.test(heroTag[0]),
-    '大图高度由 heroPad（高/宽×100）给：盒子比例＝图片比例，才裁不掉东西'
+    /mode="aspectFill"/.test(heroTag[0]),
+    '大图 mode="aspectFill"：固定高度下等比铺满、居中裁切，不拉伸变形'
   )
-  assert.ok(
-    /bindload="onHeroLoad"/.test(heroTag[0]),
-    '必须 bindload 校正比例——后端列表/详情都不下发图片宽高，只有这里拿得到真实尺寸'
-  )
-  // 2026-09-01「整张图要看得全」：高度封顶在 --hero-max（一屏 − 底部文字区），
-  // 盒子被压矮后比例不再等于图片比例，aspectFill 会开始裁两边，所以必须是 aspectFit。
-  assert.ok(
-    /mode="aspectFit"/.test(heroTag[0]),
-    '大图必须 mode="aspectFit"：被 --hero-max 压矮时 aspectFill 会裁掉左右两边'
-  )
-  assert.ok(
-    /max-height:\s*var\(--hero-max\)/.test(ruleBody(detailWxss, '.detail-hero')),
-    '.detail-hero 要封顶在 --hero-max，否则长图的下半截永远落在屏幕外（大图 absolute 不跟着滚）'
-  )
+  assert.ok(/bindload="onHeroLoad"/.test(heroTag[0]), '原图加载完要撤掉缩略图层')
 
-  // 大图与留白必须同源。
-  // ⚠️ 2026-08-21 起表达式要减一个 navHeight：大图是 absolute、从屏幕顶端起算，
-  // 而留白在滚动区里、从导航栏下沿起算，不减这一段白卡会整体下沉、露出一条断层。
-  // ⚠️ 2026-09-01 起**只剩这两项**：原来的第三项 `− 3vh`（白卡圆角压在图上）按产品
-  // 「下面的文字不要挡住图片」去掉，白卡顶＝图片底。
-  // 几何本身由 tests/gallery-detail-hero.test.js 按真实机型算数验证。
+  // 大图与留白必须同源；留白减掉导航高度（2026-08-21：大图从屏幕顶端起算、留白从导航栏下沿起算，
+  // 不减白卡会整体下沉、露出一条断层）；只减这一项（2026-09-01 起白卡顶＝图片底，不压图）。
   const spacerTag = /<view class="detail-spacer"[^>]*>/.exec(detailWxml)
   assert.ok(spacerTag, '详情页应有 .detail-spacer')
+  assert.ok(!/style=/.test(spacerTag[0]), '留白高度写在 wxss，与大图共用 --hero-h')
   assert.ok(
-    /style="height: calc\(\{\{heroPad\}\}vw\s*-\s*\{\{navHeight\}\}px\)"/.test(spacerTag[0]),
-    '留白必须用与大图**同一个** heroPad 算，减去实测 navHeight（两个盒子起点差一个导航高度）后到此为止——'
-      + '再减任何一项都会重新压住图片下沿'
-  )
-  assert.ok(
-    /max-height:\s*calc\(var\(--hero-max\)\s*-\s*var\(--nav-h/.test(
+    /height:\s*calc\(var\(--hero-h\)\s*-\s*var\(--nav-h, 64px\)\)/.test(
       ruleBody(detailWxss, '.detail-spacer')
     ),
-    '留白要与大图同源封顶：长图被 --hero-max 压矮了、留白没跟着压，断层立刻回来'
+    '留白 = --hero-h − 导航高度：与大图同源，再减任何一项都会压住图片下沿、少减则留断层'
+  )
+  assert.ok(
+    /--nav-h:\s*\{\{navHeight\}\}px/.test(detailWxml),
+    '根容器要写 `--nav-h: {{navHeight}}px`，留白才拿得到实测导航高度'
   )
 
   const detailJs = readCode('subpackages/gallery/detail/detail.js')
-  assert.ok(
-    /onHeroLoad\(event\)/.test(detailJs) && /HERO_PAD_MIN|HERO_PAD_MAX/.test(detailJs),
-    'onHeroLoad 要按真实宽高算 heroPad 并钳住极端比例'
-  )
+  assert.ok(/onHeroLoad\(\)/.test(detailJs) && /heroLoaded: true/.test(detailJs), 'onHeroLoad 标记原图已到')
+  assert.ok(!/heroPad|HERO_PAD/.test(detailJs), '不再按图片比例算大图高度')
 }
 
 console.log('gallery layout tests passed')
