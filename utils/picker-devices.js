@@ -12,6 +12,9 @@
 // 2026-11-06 起所有已绑定设备都进列表（原 2026-10-29 离线 / 本地模式 / 状态未知的 WiFi 版不进列表，
 // 那样「离线」永远显示不出来）；选了不可投的 WiFi 版，按「投屏」后照旧由 wifiStatus.ensureOnline 提示并停下。
 //
+// 2026-12-09 起已连接的排前面：蓝牙版已连接、WiFi 版在线（statusTone 不是 off）的先列，其余在后；
+// 两组内部保持后端原顺序（稳定分组，不是按名称重排）。
+//
 // 蓝牙判断由调用方传 findConnectedDeviceId（active-device），本文件不依赖蓝牙模块，便于单测。
 const wifiStatus = require('./wifi-status')
 
@@ -21,6 +24,13 @@ function pickerIdOf(item, index) {
       ? item.id
       : ((item && (item.deviceId || item.deviceNo || item.name)) || index)
   )
+}
+
+// 已连接（蓝牙已连接 / WiFi 在线）的排前面，组内保持原顺序
+function connectedFirst(rows) {
+  const list = rows || []
+  const ready = row => !!row && !!row.statusTone && row.statusTone !== 'off'
+  return list.filter(ready).concat(list.filter(row => !ready(row)))
 }
 
 // bound：getDevices 返回的已绑定设备；options.isWifi(item)、options.findConnectedDeviceId(item) 由调用方给
@@ -46,10 +56,11 @@ function buildPickerDevices(bound, options) {
       statusText: connected ? '已连接' : '未连接',
       statusTone: connected ? 'connected' : 'off'
     })
-  }))
+  })).then(connectedFirst)
 }
 
 module.exports = {
   pickerIdOf,
+  connectedFirst,
   buildPickerDevices
 }

@@ -40,6 +40,67 @@
   background: #dfe3e9;
 }
 
+/* 原图到之前盖在大图上的一层（2026-12-09）：缩略图 + 「加载中」角标。
+   与 .detail-hero 同位置、同封顶（高度同由内联 heroPad 给），写在它后面所以叠在上面；
+   原图 bindload 后整层撤掉。底色与大图相同，缩略图 aspectFit 两侧露出的也是同一种灰。 */
+.detail-hero-cover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  max-height: var(--hero-max);
+  background: #dfe3e9;
+}
+
+.detail-hero-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 角标放在大图下沿居中，不挡画面主体 */
+.detail-hero-loading {
+  position: absolute;
+  bottom: 24rpx;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  padding: 8rpx 22rpx;
+  color: #ffffff;
+  font-size: 22rpx;
+  line-height: 32rpx;
+  background: rgba(30, 29, 27, 0.45);
+  border-radius: 999rpx;
+  transform: translateX(-50%);
+}
+
+.detail-hero-spinner {
+  width: 22rpx;
+  height: 22rpx;
+  margin-right: 10rpx;
+  border: 3rpx solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: pageLoadingSpin 0.8s linear infinite;
+}
+
+/* 比例还没定时：大图、缩略图层与白卡都先隐去（仍在加载），只显示居中的转圈 */
+.detail-shell--pending .detail-hero,
+.detail-shell--pending .detail-hero-cover,
+.detail-shell--pending .detail-body {
+  opacity: 0;
+}
+
+.detail-pending {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+}
+
 /* 滚动内容块：这里**不用** .fold-scroll-body。
    那个类靠 `display: flow-root` 断开外边距合并，但本页要的是「留白 + 白卡吃掉剩余高度」，
    用 flex 列更直接；flex 容器本来就不与子元素合并外边距，flow-root 想防的问题不存在。

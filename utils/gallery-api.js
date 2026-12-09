@@ -102,6 +102,8 @@ function normalizeDetail(data) {
     title: source.title || '',
     desc: source.content || '',
     url: source.img || '',
+    // 详情首屏先铺缩略图用（2026-12-09，见 previewOf）；接口没给就空着
+    thumbUrl: source.imgThumb || '',
     favorited: toNumber(source.isAlreadyCollected, 0) === 1,
     // 「适用设备尺寸」区块 2026-08-12 已按产品要求从详情页去掉，字段仍解出来备用
     sizes: Array.isArray(source.productSizeList)
@@ -271,6 +273,42 @@ function toggleFavorite(id, favorited) {
     })
 }
 
+// ---- 列表 → 详情的预览（2026-12-09）----
+// 列表 / 收藏页已经量到了这张图的真实比例（宽/高，缩略图 bindload 时量的），缩略图也已在手机上；
+// 点进详情时把这两样交过去，详情首屏就按真实比例占位、先铺缩略图，原图到了再换上——
+// 横图不会再先按 3:4 竖图兜底撑高、等原图加载完才缩回去。
+// 只存在本次运行的内存里，按 id 记；比例没量到（缩略图还没加载完就点了）时只记缩略图。
+const previews = {}
+
+function rememberPreview(photo) {
+  const id = photo && photo.id != null ? String(photo.id) : ''
+  if (!id) {
+    return
+  }
+  const ratio = toNumber(photo.ratio, 0)
+  previews[id] = {
+    ratio: ratio > 0 ? ratio : 0,
+    thumbUrl: (photo && photo.thumbUrl) || ''
+  }
+}
+
+function previewOf(id) {
+  return previews[String(id)] || null
+}
+
+/** 瀑布流两列里按 id 找回那一张（列表页 / 收藏页点卡片时用） */
+function findInColumns(columns, id) {
+  const key = String(id)
+  for (const column of columns || []) {
+    for (const photo of column || []) {
+      if (photo && String(photo.id) === key) {
+        return photo
+      }
+    }
+  }
+  return null
+}
+
 module.exports = {
   PAGE_SIZE,
   DEFAULT_RATIO,
@@ -285,5 +323,8 @@ module.exports = {
   toggleFavorite,
   // 归一函数导出供单测直接验字段映射（String→Number、0/1→布尔这类最容易接错的地方）
   normalizePhoto,
-  normalizeDetail
+  normalizeDetail,
+  rememberPreview,
+  previewOf,
+  findInColumns
 }

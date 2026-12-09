@@ -1,7 +1,7 @@
 <!-- 图片详情（设计稿：assets/ai/UI页面/图片详情-{未收藏,已收藏}.png）
      沉浸式：大图铺到状态栏，导航栏透明压在图上（page-nav 的 immersive 属性把标题改白字）。
      折叠屏：根容器锁一屏高，白卡随 .fold-scroll 上滑盖住大图，贴底按钮留在滚动区外并抬到 z-index:2。 -->
-<view class="gallery-shell detail-shell fold-viewport" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
+<view class="gallery-shell detail-shell fold-viewport {{heroSized ? '' : 'detail-shell--pending'}}" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
   <!-- 大图垫在最底层（z-index:0），滚动区透明、白卡滑上来时正好盖住它。
        2026-08-13 需求 4：**不再裁图**。此前是「宽 100% + 写死高 58vh + aspectFill」——
        两个比例对不上时 aspectFill 会按填满去放大再裁掉多出来的部分（横图裁上下、竖图裁左右）。
@@ -21,7 +21,22 @@
     mode="aspectFit"
     style="height: {{heroPad}}vw"
     bindload="onHeroLoad"
+    binderror="onHeroError"
   ></image>
+  <!-- 2026-12-09：原图到之前盖一层——列表交过来的缩略图（已在手机上，立刻能显示）+「加载中」角标；
+       盒子与 .detail-hero 同高同封顶（同一个 heroPad、同一条 --hero-max），原图加载完整层撤掉，版式不动。
+       原图加载失败时保留缩略图，角标改成失败提示。 -->
+  <view wx:if="{{!heroLoaded}}" class="detail-hero-cover" style="height: {{heroPad}}vw">
+    <image wx:if="{{heroThumb}}" class="detail-hero-thumb" src="{{heroThumb}}" mode="aspectFit"></image>
+    <view class="detail-hero-loading">
+      <view wx:if="{{!heroFailed}}" class="detail-hero-spinner"></view>
+      <text>{{heroFailed ? '原图加载失败' : '加载中'}}</text>
+    </view>
+  </view>
+  <!-- 比例还没定（缩略图没加载完就点进来）：大图与白卡先隐去，只转圈，定了一次性亮出来 -->
+  <view wx:if="{{!heroSized}}" class="detail-pending">
+    <view class="page-loading__spinner"></view>
+  </view>
   <!-- bind:measure 取实测导航高度：本页大图是 absolute、从**屏幕顶端**起算，
        而下面的滚动区是 .fold-viewport 的第二个 flex 子项、从**导航栏下沿**起算，
        两者差了一整个 navHeight —— 留白必须把这段减掉，见 .detail-spacer。 -->
