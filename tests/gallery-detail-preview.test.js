@@ -9,6 +9,8 @@
 //   ② 详情先铺缩略图 +「加载中」角标，原图 bindload 后撤掉这一层；不量图、不等、不隐去；
 //   ③ 直接打开（没有列表交来的缩略图）用详情接口的 imgThumb；
 //   ④ 原图加载失败保留缩略图，角标改成失败提示。
+//   第三轮（同日）：横图（宽 > 高）不裁不拉伸——宽满屏、高按自身比例、下沿贴着大图区下沿（白卡上方），
+//   上方留空白；版式依次按列表比例 / 缩略图 bindload / 原图 bindload（以原图为准）定；横图时导航不沉浸。
 const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
@@ -106,11 +108,36 @@ async function main() {
     assert.strictEqual(imageInfoCalls.length, 0, '高度固定，不用量图')
     assert.strictEqual(timers.length, 0, '没有「比例未知先隐去」的等待')
     assert.ok(!('heroPad' in page.data) && !('heroSized' in page.data), '不再按比例定高度、也没有等待态')
+    // 列表比例 4:3 是横图：首屏就摆到下沿（图高 75vw，下沿 = --hero-h）
+    assert.strictEqual(page.data.heroLandscape, true)
+    assert.strictEqual(page.data.heroLandscapeStyle, 'top: calc(var(--hero-h) - 75vw); height: 75vw;')
     await flush()
     assert.strictEqual(page.data.photo.url, 'https://oss/10.jpg')
     assert.strictEqual(page.data.heroThumb, 'thumb-10', '详情回来不覆盖已铺的缩略图')
     page.onHeroLoad({ detail: { width: 1600, height: 1200 } })
     assert.strictEqual(page.data.heroLoaded, true, '原图到了撤掉缩略图层')
+    assert.strictEqual(page.data.heroLandscapeStyle, 'top: calc(var(--hero-h) - 75vw); height: 75vw;', '原图同比例，版式不动')
+  }
+
+  // 横 / 竖判定：竖图与方图不走横图版式；缩略图先定、原图为准；原图到了以后缩略图不再改
+  {
+    galleryApi.rememberPreview({ id: '20', ratio: 0.75, thumbUrl: 'thumb-20' })
+    const portrait = newPage()
+    portrait.onLoad({ id: '20' })
+    assert.strictEqual(portrait.data.heroLandscape, false, '竖图照旧铺满裁切')
+    assert.strictEqual(portrait.data.heroLandscapeStyle, '')
+    portrait.onHeroLoad({ detail: { width: 1000, height: 1000 } })
+    assert.strictEqual(portrait.data.heroLandscape, false, '方图按竖图处理')
+
+    const unknown = newPage()
+    unknown.onLoad({ id: 'no-preview' })
+    assert.strictEqual(unknown.data.heroLandscape, false, '没有比例时先按竖图')
+    unknown.onThumbLoad({ detail: { width: 1920, height: 1080 } })
+    assert.strictEqual(unknown.data.heroLandscapeStyle, 'top: calc(var(--hero-h) - 56.25vw); height: 56.25vw;', '缩略图解码后定为横图')
+    unknown.onHeroLoad({ detail: { width: 900, height: 1200 } })
+    assert.strictEqual(unknown.data.heroLandscape, false, '以原图为准：原图是竖图就回到铺满裁切')
+    unknown.onThumbLoad({ detail: { width: 1920, height: 1080 } })
+    assert.strictEqual(unknown.data.heroLandscape, false, '原图到了以后缩略图不再改版式')
   }
 
   // ③ 直接打开：用详情接口的缩略图；④ 原图失败保留缩略图
@@ -130,9 +157,20 @@ async function main() {
     const wxml = read('subpackages/gallery/detail/detail.wxml')
     const wxss = read('subpackages/gallery/detail/detail.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.ok(/binderror="onHeroError"/.test(wxml))
-    assert.ok(/<view wx:if="\{\{!heroLoaded\}\}" class="detail-hero-cover">/.test(wxml), '缩略图层没有内联高度')
-    assert.ok(/class="detail-hero-thumb" src="\{\{heroThumb\}\}" mode="aspectFill"/.test(wxml), '缩略图同样铺满裁切')
-    assert.ok(wxml.indexOf('class="detail-hero"') < wxml.indexOf('class="detail-hero-cover"'), '缩略图层写在大图后面，叠在上面')
+    assert.ok(
+      /<view wx:if="\{\{!heroLoaded\}\}" class="detail-hero-cover \{\{heroLandscape \? 'detail-hero-cover--landscape' : ''\}\}" style="\{\{heroLandscapeStyle\}\}">/.test(wxml),
+      '缩略图层与大图同一套横 / 竖版式'
+    )
+    assert.ok(
+      /class="detail-hero-thumb" src="\{\{heroThumb\}\}" mode="\{\{heroLandscape \? 'aspectFit' : 'aspectFill'\}\}" bindload="onThumbLoad"/.test(wxml),
+      '缩略图与大图同样的 mode，解码后用来先定横竖'
+    )
+    assert.ok(wxml.indexOf('class="detail-hero ') < wxml.indexOf('class="detail-hero-cover'), '缩略图层写在大图后面，叠在上面')
+    assert.ok(/<page-nav[^>]*immersive="\{\{!heroLandscape\}\}"/.test(wxml), '横图上方是空白，导航不沉浸（深色标题）')
+    assert.ok(
+      /\.detail-hero--landscape,\s*\.detail-hero-cover--landscape\s*\{[^}]*background:\s*transparent/.test(wxss),
+      '横图上方露页面底色当空白，不要灰底'
+    )
     assert.ok(/heroFailed \? '原图加载失败' : '加载中'/.test(wxml))
     assert.ok(!/detail-shell--pending|detail-pending|heroSized/.test(wxml), '不再有「比例未知先隐去」')
     assert.ok(/\.detail-hero-cover\s*\{[^}]*height:\s*var\(--hero-h\)/.test(wxss), '缩略图层与大图同高')

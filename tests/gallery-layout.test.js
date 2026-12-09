@@ -167,12 +167,13 @@ const ruleBody = (file, selector) => {
     '.detail-hero 高度取 --hero-h（固定高度，不再按图片比例）'
   )
   assert.ok(!/max-height/.test(heroBody), '固定高度后不再有 --hero-max 封顶')
-  const heroTag = /<image[^>]*class="detail-hero"[\s\S]*?><\/image>/.exec(detailWxml)
+  const heroTag = /<image[^>]*class="detail-hero[ "][\s\S]*?><\/image>/.exec(detailWxml)
   assert.ok(heroTag, '详情页应有 .detail-hero 大图')
-  assert.ok(!/style=/.test(heroTag[0]), '大图不再有按比例算的内联高度（heroPad）')
+  // 同日第三轮：横图不裁不拉伸、摆到下沿，内联样式只给横图用（heroLandscapeStyle），竖图仍无内联高度
+  assert.ok(/style="\{\{heroLandscapeStyle\}\}"/.test(heroTag[0]), '内联样式只来自横图版式')
   assert.ok(
-    /mode="aspectFill"/.test(heroTag[0]),
-    '大图 mode="aspectFill"：固定高度下等比铺满、居中裁切，不拉伸变形'
+    /mode="\{\{heroLandscape \? 'aspectFit' : 'aspectFill'\}\}"/.test(heroTag[0]),
+    '竖图 aspectFill（固定高度下等比铺满、居中裁切）；横图 aspectFit（不裁不拉伸）'
   )
   assert.ok(/bindload="onHeroLoad"/.test(heroTag[0]), '原图加载完要撤掉缩略图层')
 
@@ -193,7 +194,7 @@ const ruleBody = (file, selector) => {
   )
 
   const detailJs = readCode('subpackages/gallery/detail/detail.js')
-  assert.ok(/onHeroLoad\(\)/.test(detailJs) && /heroLoaded: true/.test(detailJs), 'onHeroLoad 标记原图已到')
+  assert.ok(/onHeroLoad\(event\)/.test(detailJs) && /heroLoaded: true/.test(detailJs), 'onHeroLoad 标记原图已到、按原图定横竖版式')
   assert.ok(!/heroPad|HERO_PAD/.test(detailJs), '不再按图片比例算大图高度')
 }
 

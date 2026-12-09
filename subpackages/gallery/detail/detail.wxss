@@ -41,6 +41,14 @@
   background: #dfe3e9;
 }
 
+/* 横图（2026-12-09 第三轮）：top / height 由内联 heroLandscapeStyle 给——宽满屏、高按自身比例、
+   下沿贴着 --hero-h（白卡上方），mode 为 aspectFit，不裁不拉伸；上方露出页面底色当空白，
+   所以这里不要灰底（缩略图层同理）。 */
+.detail-hero--landscape,
+.detail-hero-cover--landscape {
+  background: transparent;
+}
+
 .detail-hero-thumb {
   display: block;
   width: 100%;

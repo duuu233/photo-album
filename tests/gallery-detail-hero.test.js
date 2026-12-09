@@ -42,10 +42,10 @@ assert.ok(
   /--nav-h:\s*\{\{navHeight\}\}px/.test(wxml),
   '根容器要写 `--nav-h: {{navHeight}}px`，否则留白只能吃 64px 兜底'
 )
-// 2026-12-09：固定高度下等比铺满、居中裁切
+// 2026-12-09：竖图固定高度下等比铺满、居中裁切；第三轮起横图 aspectFit 摆到下沿（几何见 gallery-detail-preview.test.js）
 assert.ok(
-  /class="detail-hero"[\s\S]{0,200}?mode="aspectFill"/.test(wxml),
-  '大图 mode="aspectFill"：固定高度、宽满屏，比例不同的图居中裁切，不拉伸'
+  /class="detail-hero[ "][\s\S]{0,300}?mode="\{\{heroLandscape \? 'aspectFit' : 'aspectFill'\}\}"/.test(wxml),
+  '大图：竖图 aspectFill（固定高度、宽满屏、居中裁切），横图 aspectFit（不裁不拉伸）'
 )
 
 // ---- 取出要一起算的表达式 ----
