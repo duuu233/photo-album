@@ -354,7 +354,8 @@ async function main() {
   }
   {
     // 分批回时边收边显示。频段：10-28 取消只留 2.4G、10-29 恢复、11-05 再次取消；2026-11-30 改为默认只显示 2.4G、
-    // 5G 收在「查看更多」后面（原「5G、2.4G 都列出」断言改写为：默认不含 5G、展开后 5G 接在 2.4G 后面，仍各自按信号排序）。
+    // 5G 收在「查看更多」后面；2026-12-11 改为只显示 2.4G、去掉「查看更多」（原「展开后 5G 接在 2.4G 后面」断言改写为
+    // 「页面上没有展开入口、5G 始终不出现」，2.4G 仍按信号排序）。
     // 2026-11-11 起每批逐条亮出（搜一个显示一个，逐条节奏见下一个用例）：这里每批之后把亮出定时器走完再记录，
     // 守的仍是「每收到一批就刷新列表、不等扫描结束」
     const revealTimers = manualTimers()
@@ -368,11 +369,10 @@ async function main() {
     assert.deepEqual(batched.world.seen, [['starhc520'], ['starhc520', 'tyw-1308', 'EricRachel']], '每收到一批就刷新列表（边扫边显示），默认不含 5G')
     const ssids = () => Array.from(batched.page.data.wifiList, item => item.ssid)
     assert.deepEqual(ssids(), ['starhc520', 'tyw-1308', 'EricRachel'], '默认只列 2.4G（ch 1 / 6 / 13），按信号排序')
-    assert.equal(batched.page.data.moreCount, 2, '收起 2 个 5G（ch 48 / 157），列表末尾出「查看更多」')
     assert.equal(batched.page.data.scanning, false)
-    batched.page.showMoreWifi()
-    assert.deepEqual(ssids(), ['starhc520', 'tyw-1308', 'EricRachel', 'starhc520_5G', '1308_5G'], '查看更多：5G 接在 2.4G 后面，按信号排序')
-    checked('默认只列 2.4G、5G 点查看更多再显示，分批回时边收边显示')
+    assert.equal(batched.page.showMoreWifi, undefined, '没有「查看更多」，5G（ch 48 / 157）不显示')
+    assert.ok(!ssids().some(ssid => /_5G$/.test(ssid)), '扫描结束后也没有 5G')
+    checked('只列 2.4G、5G 不显示，分批回时边收边显示')
   }
   {
     // 2026-11-11 搜一个显示一个（仿搜索设备页）：每批里没显示过的按信号从强到弱逐条亮出；
@@ -421,14 +421,15 @@ async function main() {
     checked('搜一个显示一个：逐条亮出、列表出来后可重新搜索、旧一轮结果作废')
   }
   {
-    // 设备回了空列表时给提示：2026-11-05 再次去掉 2.4G 字样（10-28 去掉、10-29 恢复）
+    // 设备回了空列表时给提示：2026-11-05 再次去掉 2.4G 字样（10-28 去掉、10-29 恢复）；
+    // 2026-12-11 列表改为只显示 2.4G，提示随之写回 2.4G（只扫到 5G 时列表同样为空，不写 2.4G 会让人以为附近没有网络）
     const empty = loadList({ list: [] })
     empty.page.onLoad({})
     await flush()
     await flush()
     assert.deepEqual(Array.from(empty.page.data.wifiList), [])
-    assert.equal(empty.page.data.tip, '设备附近没有搜到WiFi，请重新搜索或手动输入WiFi名称')
-    checked('设备附近没搜到 WiFi 时给提示，提示里不写 2.4G')
+    assert.equal(empty.page.data.tip, '设备附近没有搜到2.4G WiFi，请重新搜索或手动输入WiFi名称')
+    checked('设备附近没搜到 2.4G WiFi 时给提示')
   }
   {
     const { page: list, state: listState, world } = loadList({ list: [
@@ -503,13 +504,16 @@ async function main() {
     // （连同 .wifi-tip 样式），标题回到「设备附近的WiFi」；原「有 2.4G 提示条」两条断言随之改写为「不再出现」
     const listCss = fs.readFileSync(path.join(root, 'subpackages/device/wifi-list/wifi-list.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.ok(/设备附近的WiFi/.test(tpl), '列表标题为「设备附近的WiFi」')
-    // 2026-11-30 产品在手动输入入口下加了一行灰字建议「建议优先连接 2.4GHz Wi-Fi」：原「模板里不出现 2.4G」改为
-    // 「提示条不回来、2.4G 只出现在这一行建议里」，守的仍是 11-05 去掉的「设备仅支持 2.4G WiFi 配网」提示条
-    assert.ok(!/设备仅支持/.test(tpl) && !/wifi-tip/.test(tpl) && !/\.wifi-tip/.test(listCss), '选择WiFi页不再出现「设备仅支持 2.4G」提示条')
-    assert.equal((tpl.match(/2\.4G/g) || []).length, 1, '2.4G 只出现在频段建议这一行')
-    assert.ok(/class="wifi-band-hint">建议优先连接 2\.4GHz Wi-Fi</.test(tpl), '手动输入入口下有频段建议灰字')
-    assert.ok(tpl.indexOf('class="wifi-band-hint"') > tpl.indexOf('class="wifi-manual-hint"') && tpl.indexOf('class="wifi-band-hint"') < tpl.indexOf('wifi-list-panel'), '频段建议紧跟手动输入入口、在列表卡片之上')
-    assert.ok(!/class="wifi-band-hint"[^>]*bindtap/.test(tpl), '频段建议不可点')
+    // 2026-11-30 产品在手动输入入口下加了一行灰字建议「建议优先连接 2.4GHz Wi-Fi」；2026-12-11 列表改为只显示 2.4G，
+    // 这行灰字去掉，顶部恢复 11-05 去掉的提示条（样式同原 .wifi-tip），文案按产品改为「选择2.4GHz Wi-Fi网络为设备配网」。
+    // 原「提示条不回来、2.4G 只出现在频段建议里」各条断言改写为：提示条在页面顶部、手动输入入口之上，2.4G 只出现在提示条里
+    assert.ok(/class="wifi-tip">\s*<view class="wifi-tip__icon">i<\/view>\s*<text>选择2\.4GHz Wi-Fi网络为设备配网<\/text>/.test(tpl), '选择WiFi页顶部有 2.4G 提示条')
+    assert.ok(tpl.indexOf('class="wifi-tip"') < tpl.indexOf('class="wifi-manual-hint"') && tpl.indexOf('class="wifi-tip"') < tpl.indexOf('wifi-list-panel'), '提示条在手动输入入口与列表卡片之上')
+    assert.ok(!/class="wifi-tip"[^>]*bindtap/.test(tpl), '提示条不可点')
+    assert.ok(/\.wifi-tip\s*\{[^}]*color:\s*#ff6421/.test(listCss) && /\.wifi-tip__icon\s*\{[^}]*border-radius:\s*50%/.test(listCss), '提示条样式同原提示条（橙字 + 圆形 i 图标）')
+    assert.ok(!/设备仅支持/.test(tpl), '不用原文案「设备仅支持 2.4G WiFi 配网」')
+    assert.equal((tpl.match(/2\.4G/g) || []).length, 1, '2.4G 只出现在提示条这一行')
+    assert.ok(!/wifi-band-hint|建议优先连接/.test(tpl) && !/\.wifi-band-hint/.test(listCss), '「建议优先连接 2.4GHz Wi-Fi」灰字去掉')
     const configTpl = fs.readFileSync(path.join(root, 'subpackages/device/wifi-config/wifi-config.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
     const configCss = fs.readFileSync(path.join(root, 'subpackages/device/wifi-config/wifi-config.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.ok(!/2\.4G/.test(configTpl) && !/wifi-tip/.test(configTpl) && !/\.wifi-tip/.test(configCss), '账号密码页不再出现 2.4G 提示')

@@ -12,12 +12,12 @@ const phoneWifi = require('../../../utils/phone-wifi')
 //
 //   · 列表来自**设备扫描**（BluFi 0x09，设备回 0x11 或自定义文本，见 utils/blufi.js），不用手机扫：iOS 微信拿不到
 //     附近列表、手机扫到的也不一定是设备那边收得到的；本设备是双频芯片，按设备回的信道分频段
-//     （频段过滤 10-28 取消、10-29 恢复、11-05 再次取消）。2026-11-30 起默认只显示 2.4G，5G 收起：
-//     列表末尾「查看更多」点开后接在 2.4G 后面显示（不加标识，同日去掉「5G」标签）；没带信道的（乐鑫标准格式）分不出频段，照常显示；
-//     页面顶部手动输入入口下加灰字「建议优先连接 2.4GHz Wi-Fi」；
+//     （频段过滤 10-28 取消、10-29 恢复、11-05 再次取消；11-30 改为默认只显示 2.4G、「查看更多」展开 5G）。
+//     2026-12-11 起只显示 2.4G，只在 5G 信道扫到的不显示（去掉「查看更多」）；没带信道的（乐鑫标准格式）分不出频段，照常显示；
+//     页面顶部恢复 2.4G 提示条「选择2.4GHz Wi-Fi网络为设备配网」，11-30 加的灰字「建议优先连接 2.4GHz Wi-Fi」去掉；
 //   · 双频合一（2026-11-30）：同一个名称设备既在 2.4G 信道又在 5G 信道扫到，就是路由器 2.4G / 5G 合用一个名称，
 //     名称后标「双频」，算 2.4G 照常显示，信号按 2.4G 那路；设备只扫到其中一路时分辨不出；
-//   · 手机当前连接的 WiFi（2026-11-30，utils/phone-wifi）：在列表里就置顶（5G 的在 5G 部分置顶）并标「当前连接」，
+//   · 手机当前连接的 WiFi（2026-11-30，utils/phone-wifi）：在列表里就置顶并标「当前连接」（连的是只有 5G 的就不在列表里），
 //     取不到不影响列表；
 //   · 搜一个显示一个（2026-11-11，仿搜索设备页）：设备每回一批，没显示过的按信号从强到弱逐条亮出（间隔 REVEAL_INTERVAL_MS）；
 //     头部「正在搜索网络...」只在一条都还没有时显示，列表出来后头部即换成「重新搜索」（可随时重搜，旧一轮结果作废）；
@@ -45,9 +45,9 @@ function bandOf(channel) {
 }
 
 // 设备回的列表整理成页面数据（2026-11-30 起带频段）：去掉名称为空的隐藏网络，同名合成一行：
-//   band：'24' 只在 2.4G、'5' 只在 5G、'dual' 两段都有（双频合一）、'' 分不出；
+//   band：'24' 只在 2.4G、'dual' 两段都有（双频合一）、'' 分不出；只在 5G 的（'5'）不显示（2026-12-11）；
 //   rssi：同名同频段取信号强的；双频合一取 2.4G 那路；current：是否手机当前连接的 WiFi。
-// 排序：非 5G 在前、5G 在后（5G 默认收起）；各自部分里手机当前连接的置顶，其余信号强的在前。
+// 排序：手机当前连接的置顶，其余信号强的在前。
 function toWifiList(list, phoneSsid) {
   const groups = {}
   ;(list || []).forEach(item => {
@@ -71,11 +71,8 @@ function toWifiList(list, phoneSsid) {
       const rssi = band === '5' ? group['5'] : band === '' ? group[''] : group['24']
       return { ssid, rssi, level: signal.rssiToLevel(rssi), band, current: !!phoneSsid && ssid === phoneSsid }
     })
-    .sort((a, b) => (a.band === '5') - (b.band === '5') || b.current - a.current || b.rssi - a.rssi)
-}
-
-function countFolded(all) {
-  return (all || []).filter(item => item.band === '5').length
+    .filter(item => item.band !== '5')
+    .sort((a, b) => b.current - a.current || b.rssi - a.rssi)
 }
 
 Page(fold.adapt({
@@ -86,8 +83,6 @@ Page(fold.adapt({
     deviceName: '',
     spec: '',
     wifiList: [],
-    moreCount: 0, // 收起的 5G 条数，> 0 且未展开时列表末尾显示「查看更多」
-    showMore: false, // 已点「查看更多」：本轮搜索 5G 一起显示，重新搜索时收起
     phoneSsid: '', // 手机当前连接的 WiFi 名称，取不到为空
     scanning: true,
     phase: 'connecting', // connecting 连接设备中 / scanning 设备扫描中
@@ -147,8 +142,7 @@ Page(fold.adapt({
     }
     // ① 蓝牙连接设备（从搜索页进来时已连上，这里直接复用；断了就重连）
     this.rawList = null
-    this.wifiAll = []
-    this.setData({ scanning: true, phase: 'connecting', tip: '', wifiList: [], moreCount: 0, showMore: false })
+    this.setData({ scanning: true, phase: 'connecting', tip: '', wifiList: [] })
     try {
       await bluetooth.openAdapter()
       await bluetooth.whenScanStopped()
@@ -209,11 +203,11 @@ Page(fold.adapt({
     this.resetReveal()
     this.setData({ scanning: false })
     const all = this.applyList(list)
-    console.log('[WiFi列表] 设备返回', list.length, '条（', batches, '批），整理后', all.length, '个网络（5G', countFolded(all), '个），含收尾等待共', Date.now() - startedAt, 'ms')
-    this.setData({ tip: all.length ? '' : '设备附近没有搜到WiFi，请重新搜索或手动输入WiFi名称' })
+    console.log('[WiFi列表] 设备返回', list.length, '条（', batches, '批），整理后', all.length, '个网络（只在 5G 的不显示），含收尾等待共', Date.now() - startedAt, 'ms')
+    this.setData({ tip: all.length ? '' : '设备附近没有搜到2.4G WiFi，请重新搜索或手动输入WiFi名称' })
   },
 
-  // 设备回的累计列表（或手机 WiFi 名称、展开状态变了）重新整理后上屏：扫描中交给逐条亮出，扫描结束后整表刷新
+  // 设备回的累计列表（或手机 WiFi 名称变了）重新整理后上屏：扫描中交给逐条亮出，扫描结束后整表刷新
   applyList(raw) {
     this.rawList = raw
     const all = toWifiList(raw, this.data.phoneSsid)
@@ -221,39 +215,14 @@ Page(fold.adapt({
       this.reveal(all)
       return all
     }
-    this.wifiAll = all
-    this.setData({ wifiList: this.visibleOf(all), moreCount: countFolded(all) })
+    this.setData({ wifiList: all })
     return all
   },
 
-  // 当前该显示的：未展开时去掉 5G
-  visibleOf(all) {
-    return this.data.showMore ? all : all.filter(item => item.band !== '5')
-  },
-
-  // 查看更多：收起的 5G 接在后面显示（扫描中一次亮出已收到的，之后新来的照常逐条亮出）
-  showMoreWifi() {
-    if (this.data.showMore) {
-      return
-    }
-    this.setData({ showMore: true })
-    if (this.data.scanning) {
-      ;(this.wifiAll || []).forEach(item => {
-        if (item.band === '5') {
-          this.revealShown[item.ssid] = true
-        }
-      })
-    }
-    if (this.rawList) {
-      this.applyList(this.rawList)
-    }
-  },
-
-  // 搜一个显示一个：all 是最新整理好的完整列表（去重、分频段、排序），只逐条亮出当前该显示的部分（未展开时不含 5G）。
+  // 搜一个显示一个：all 是最新整理好的列表（去重、只留 2.4G 与分不出频段的、排序）。
   // 已亮出的跟着刷新信号与位置，没亮出的立即亮一条（定时器空闲时），其余每隔 REVEAL_INTERVAL_MS 按顺序再亮一条
   reveal(all) {
-    this.wifiAll = all
-    this.revealAll = this.visibleOf(all)
+    this.revealAll = all
     this.revealShown = this.revealShown || {}
     if (this.revealPending) {
       this.renderRevealed()
@@ -284,8 +253,7 @@ Page(fold.adapt({
       return
     }
     this.setData({
-      wifiList: (this.revealAll || []).filter(item => this.revealShown[item.ssid]),
-      moreCount: countFolded(this.wifiAll)
+      wifiList: (this.revealAll || []).filter(item => this.revealShown[item.ssid])
     })
   },
 

@@ -1,8 +1,8 @@
 // 选择 WiFi 页频段与记住密码（2026-11-30）：
-//   ① 默认只列 2.4G（和没带信道、分不出频段的），5G 收起，列表末尾「查看更多」点开后接在后面（同日去掉「5G」标签，不加标识）；
-//      扫描中点开：已收到的 5G 一次亮出，之后来的照常逐条亮出；重新搜索时收起；
+//   ① 只列 2.4G（和没带信道、分不出频段的）。11-30 起 5G 收在「查看更多」后面；2026-12-11 产品要求只显示 2.4G，
+//      只在 5G 的一律不显示、去掉「查看更多」——原「查看更多后 5G 接在后面」各条断言改写为「5G 始终不出现」；
 //   ② 双频合一：同名设备既在 2.4G 信道又在 5G 信道扫到 → band 'dual'（标「双频」），算 2.4G、信号取 2.4G 那路；
-//   ③ 手机当前连接的 WiFi（utils/phone-wifi）：在列表里就置顶并标「当前连接」（5G 的在 5G 部分置顶），晚到也会重排；
+//   ③ 手机当前连接的 WiFi（utils/phone-wifi）：在列表里就置顶并标「当前连接」（只有 5G 的不在列表里），晚到也会重排；
 //      取名称失败时用 partialInfo 再取一次，仍失败返回空串；
 //   ④ 记住密码（utils/wifi-passwords）：配网成功才记，账号密码页名称对上就带出；名称不自动填（同日一度手动输入时
 //      预填手机 WiFi，产品要求去掉）；自动带出的密码随名称变化，用户自己输入的不动。
@@ -83,7 +83,7 @@ function loadList({ timers, rounds, phone }) {
 const rows = page => Array.from(page.data.wifiList, item => `${item.ssid}|${item.band}${item.current ? '|当前' : ''}`)
 
 async function main() {
-  // ── ①② 频段、双频合一、查看更多（扫描结束后点开） ──
+  // ── ①② 频段、双频合一（只列 2.4G） ──
   {
     const rounds = []
     const { page } = loadList({ rounds })
@@ -105,17 +105,14 @@ async function main() {
     const home = Array.from(page.data.wifiList).find(item => item.ssid === 'Home')
     assert.equal(home.rssi, -58, '双频合一的信号取 2.4G 那路')
     assert.equal(home.level, 3)
-    assert.equal(page.data.moreCount, 2, '收起 2 个 5G')
-    assert.equal(page.data.showMore, false)
-    page.showMoreWifi()
-    assert.equal(page.data.showMore, true)
-    assert.deepEqual(rows(page), ['Office|24', 'Home|dual', 'Legacy|', 'Cafe_5G|5', 'Far_5G|5'], '查看更多：5G 接在后面、按信号排序')
-    page.showMoreWifi()
-    assert.equal(page.data.wifiList.length, 5, '重复点不重复加')
-    checked('默认只列 2.4G，双频合一算 2.4G（信号取 2.4G 那路），查看更多后 5G 接在后面')
+    // 2026-12-11 去掉「查看更多」：原「收起 2 个 5G、点开后接在后面」改为页面上没有展开入口、5G 不出现
+    assert.equal(page.showMoreWifi, undefined, '没有「查看更多」')
+    assert.equal(page.data.moreCount, undefined)
+    assert.ok(!rows(page).some(row => row.endsWith('|5')), '只在 5G 的不显示')
+    checked('只列 2.4G 与分不出频段的，双频合一算 2.4G（信号取 2.4G 那路），5G 不显示')
   }
 
-  // ── ① 扫描中点开查看更多；重新搜索收起；只有 5G 时 2.4G 部分为空 ──
+  // ── ① 扫描中 5G 不进逐条亮出；只有 5G 时列表为空、提示没有 2.4G ──
   {
     const timers = manualTimers()
     const rounds = []
@@ -126,33 +123,30 @@ async function main() {
     const batch1 = [{ ssid: 'A', rssi: -30, channel: 1 }, { ssid: 'B_5G', rssi: -35, channel: 44 }, { ssid: 'C', rssi: -60, channel: 6 }]
     rounds[0].onBatch(batch1, batch1)
     assert.deepEqual(rows(page), ['A|24'], '先亮一条 2.4G，5G 不进逐条亮出')
-    assert.equal(page.data.moreCount, 1, '扫描中就出「查看更多」')
-    page.showMoreWifi()
-    assert.deepEqual(rows(page), ['A|24', 'B_5G|5'], '扫描中点开：已收到的 5G 一次亮出，未亮完的 2.4G 照常排队')
     timers.drain()
-    assert.deepEqual(rows(page), ['A|24', 'C|24', 'B_5G|5'])
+    assert.deepEqual(rows(page), ['A|24', 'C|24'], '亮完只有 2.4G')
     const batch2 = [{ ssid: 'D_5G', rssi: -40, channel: 149 }]
     const all = batch1.concat(batch2)
     rounds[0].onBatch(all, batch2)
-    assert.deepEqual(rows(page), ['A|24', 'C|24', 'B_5G|5', 'D_5G|5'], '展开后新来的 5G 照常亮出')
+    timers.drain()
+    assert.deepEqual(rows(page), ['A|24', 'C|24'], '后来的 5G 也不亮出')
     rounds[0].resolve(all)
     await flush()
-    assert.deepEqual(rows(page), ['A|24', 'C|24', 'B_5G|5', 'D_5G|5'], '扫描结束保持展开')
+    assert.deepEqual(rows(page), ['A|24', 'C|24'], '扫描结束仍只有 2.4G')
+    assert.equal(page.data.tip, '')
     page.rescan()
-    assert.equal(page.data.showMore, false, '重新搜索收起 5G')
-    assert.equal(page.data.moreCount, 0)
     await flush()
     await flush()
     const only5 = [{ ssid: 'E_5G', rssi: -50, channel: 36 }]
     rounds[1].resolve(only5)
     await flush()
-    assert.deepEqual(rows(page), [], '只扫到 5G：默认列表为空')
-    assert.equal(page.data.moreCount, 1, '靠「查看更多」看 5G')
-    assert.equal(page.data.tip, '', '扫到了网络，不出「没有搜到」提示')
-    checked('扫描中可点查看更多，重新搜索收起；只扫到 5G 时靠查看更多显示')
+    // 原「只扫到 5G：靠查看更多看 5G、不出提示」改为：列表为空，提示附近没有 2.4G
+    assert.deepEqual(rows(page), [], '只扫到 5G：列表为空')
+    assert.equal(page.data.tip, '设备附近没有搜到2.4G WiFi，请重新搜索或手动输入WiFi名称', '提示附近没有 2.4G')
+    checked('扫描中 5G 不亮出、之后来的也不出；只扫到 5G 时列表为空并提示没有 2.4G')
   }
 
-  // ── ③ 手机当前连接：置顶并标注；晚到也重排；5G 的只在 5G 部分置顶 ──
+  // ── ③ 手机当前连接：置顶并标注；晚到也重排；连的是只有 5G 的不显示 ──
   {
     let answer
     const phone = new Promise(resolve => { answer = resolve })
@@ -181,10 +175,8 @@ async function main() {
     await flush()
     rounds5[0].resolve([{ ssid: 'Net', rssi: -50, channel: 6 }, { ssid: 'Other_5G', rssi: -40, channel: 36 }, { ssid: 'Net_5G', rssi: -70, channel: 149 }])
     await flush()
-    assert.deepEqual(rows(five.page), ['Net|24'], '手机连的是单独的 5G 名称：默认不提到 2.4G 部分')
-    five.page.showMoreWifi()
-    assert.deepEqual(rows(five.page), ['Net|24', 'Net_5G|5|当前', 'Other_5G|5'], '展开后在 5G 部分置顶')
-    checked('手机当前连接的 WiFi 置顶并标注（晚到也重排），5G 的只在 5G 部分置顶')
+    assert.deepEqual(rows(five.page), ['Net|24'], '手机连的是单独的 5G 名称：不显示，也不提到前面')
+    checked('手机当前连接的 WiFi 置顶并标注（晚到也重排），只有 5G 的不显示')
   }
 
   // ── 模板与样式 ──
@@ -195,12 +187,13 @@ async function main() {
     // 2026-11-30 同日产品要求去掉 5G 标识（原断言「展开的 5G 标「5G」」改为不出现）
     assert.ok(!/item\.band === '5'/.test(tpl) && !/>5G</.test(tpl), '展开的 5G 不加标识')
     assert.ok(/wx:if="\{\{item\.current\}\}" class="wifi-item__tag wifi-item__tag--current">当前连接</.test(tpl), '手机当前连接标「当前连接」')
-    assert.ok(/wx:if="\{\{moreCount && !showMore\}\}" class="wifi-more"[^>]*bindtap="showMoreWifi"[\s\S]*?查看更多/.test(tpl), '有收起的 5G 且未展开时显示「查看更多」')
-    assert.ok(tpl.indexOf('class="wifi-more"') > tpl.indexOf('class="wifi-item"') && tpl.indexOf('class="wifi-more"') < tpl.indexOf('class="wifi-manual-text"'), '「查看更多」在列表末尾、手动输入之上')
+    // 2026-12-11 去掉「查看更多」（原两条「有收起的 5G 时列表末尾显示查看更多」改为不再出现，连同样式）
+    assert.ok(!/查看更多/.test(tpl) && !/wifi-more/.test(tpl) && !/showMoreWifi/.test(tpl), '没有「查看更多」')
+    assert.ok(!/\.wifi-more/.test(css), '「查看更多」样式一并去掉')
     assert.ok(/\.wifi-item__main\s*\{[^}]*flex:\s*1[^}]*min-width:\s*0/.test(css), '名称 + 标签占满中间，可收缩')
     assert.ok(/\.wifi-item__name\s*\{[^}]*text-overflow:\s*ellipsis/.test(css), '名称过长省略号')
     assert.ok(/\.wifi-item__tag\s*\{[^}]*flex-shrink:\s*0/.test(css), '标签不被挤掉')
-    checked('模板：双频 / 当前连接标签（5G 不加标识），列表末尾「查看更多」')
+    checked('模板：双频 / 当前连接标签（5G 不加标识），没有「查看更多」')
   }
 
   // ── ③ utils/phone-wifi ──
