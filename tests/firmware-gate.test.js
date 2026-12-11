@@ -54,7 +54,7 @@ async function main() {
     const device = Object.assign({ id: '9', updateType: 2 }, PKG)
     reset()
     assert.equal(await gate.prompt(device, { mode: 'remind', version: '0.6.2' }, { liveId: 'ble-1' }), true, '取消：留在详情页')
-    assert.equal(modals[0].title, '固件升级')
+    assert.equal(modals[0].title, '版本升级', '2026-12-11「固件升级」统一改名「版本升级」')
     assert.equal(modals[0].confirmText, '立即升级')
     assert.equal(modals[0].cancelText, '取消')
     assert.ok(modals[0].content.indexOf('0.6.2') > -1)

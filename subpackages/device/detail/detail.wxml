@@ -11,54 +11,67 @@
   <!-- 设备存在：渲染详情内容与相关弹窗 -->
   <block wx:if="{{device}}">
     <view class="mock-content detail-content">
-      <view class="device-summary glass-panel">
-        <!-- 2026-07-19 产品要求：设备图与首页设备卡同图（原来是 mine-icon03）；不分连接状态。
-             2026-10-22 起按机型区分（EB-169 圆屏 / EC-370 / 其余默认 home-device-thumb），取 device.thumb，见 utils/device-thumb.js。该图四角透明自带圆角，故 .summary-icon 不再加底色。
-             ⚠️ 2026-08-21 前它叫 home-icon02.png，首页改版的新素材占了这个名字，故文件更名、图没换。 -->
-        <view class="summary-icon">
-          <image
-            class="summary-icon__img"
-            src="{{device.thumb || '/assets/images/home-device-thumb.png'}}"
-            mode="aspectFit" />
-        </view>
-        <view class="summary-copy">
-          <view class="summary-name-row">
-            <view class="summary-title">{{device.name}}</view>
-            <view
-              class="edit-name-btn"
-              hover-class="none"
-              catchtap="renameDevice"
-              aria-label="编辑设备名称"
-            >
-              <image
-                class="edit-name-icon"
-                src="/assets/images/edit-icon01.png"
-                mode="aspectFit" />
+      <!-- 2026-12-11 详情页改版（产品要求）：
+           ① 顶部设备卡下面接一行「设备连接状态 | 已连接 / 未连接」，与设备卡同一张卡片；
+           ② 「投屏」「连接 / 断开」拆成两颗独立按钮，不再连在一起；
+           ③ 下面依次三张带标题的卡片：显示与播放设置（轮播设置单独放这里）、设备信息（设备ID / 屏幕尺寸 / 照片存储）、
+              设备管理（版本升级 / 一键清空 / 解除绑定）；
+           ④ 最底部「删除设备」是一颗正常大小、淡红底的按钮。 -->
+      <view class="device-summary-card glass-panel">
+        <view class="device-summary">
+          <!-- 2026-07-19 产品要求：设备图与首页设备卡同图（原来是 mine-icon03）；不分连接状态。
+               2026-10-22 起按机型区分（EB-169 圆屏 / EC-370 / 其余默认 home-device-thumb），取 device.thumb，见 utils/device-thumb.js。该图四角透明自带圆角，故 .summary-icon 不再加底色。
+               ⚠️ 2026-08-21 前它叫 home-icon02.png，首页改版的新素材占了这个名字，故文件更名、图没换。 -->
+          <view class="summary-icon">
+            <image
+              class="summary-icon__img"
+              src="{{device.thumb || '/assets/images/home-device-thumb.png'}}"
+              mode="aspectFit" />
+          </view>
+          <view class="summary-copy">
+            <view class="summary-name-row">
+              <view class="summary-title">{{device.name}}</view>
+              <view
+                class="edit-name-btn"
+                hover-class="none"
+                catchtap="renameDevice"
+                aria-label="编辑设备名称"
+              >
+                <image
+                  class="edit-name-icon"
+                  src="/assets/images/edit-icon01.png"
+                  mode="aspectFit" />
+              </view>
+            </view>
+            <!-- 仅在已连接设备后才展示电量图标与数值（连接状态挪到下面「设备连接状态」一行） -->
+            <view wx:if="{{device.connected}}" class="summary-meta">
+              <view class="battery-meta">
+                <image
+                  class="battery-level-icon"
+                  src="{{batteryIcon}}"
+                  mode="aspectFit" />
+                <text>{{batteryText}}</text>
+              </view>
             </view>
           </view>
-          <view class="summary-meta">
-            <view class="connection {{device.connected ? 'is-connected' : ''}}">
-              <image
-                class="meta-bt-icon"
-                src="{{device.connected ? '/assets/images/bluetooth-icon.png' : '/assets/images/bluetooth-icon-not.png'}}"
-                mode="aspectFit" />
-              <text>{{device.connected ? '已连接' : '未连接'}}</text>
-            </view>
-            <!-- 仅在已连接设备后才展示电量图标与数值 -->
-            <view wx:if="{{device.connected}}" class="battery-meta">
-              <image
-                class="battery-level-icon"
-                src="{{batteryIcon}}"
-                mode="aspectFit" />
-              <text>{{batteryText}}</text>
-            </view>
+        </view>
+        <view class="thin-divider summary-divider">
+        </view>
+        <view class="summary-status-row">
+          <text class="summary-status-label">设备连接状态</text>
+          <view class="connection {{device.connected ? 'is-connected' : ''}}">
+            <image
+              class="meta-bt-icon"
+              src="{{device.connected ? '/assets/images/bluetooth-icon.png' : '/assets/images/bluetooth-icon-not.png'}}"
+              mode="aspectFit" />
+            <text>{{device.connected ? '已连接' : '未连接'}}</text>
           </view>
         </view>
       </view>
-      <!-- 顶部「投屏 / 连接」操作，样式同「我的设备」的轮播设置和连接模块 -->
-      <view class="device-actions glass-panel">
+      <!-- 「投屏」「连接 / 断开」两颗独立按钮（2026-12-11 起不再拼成一条） -->
+      <view class="device-actions">
         <view
-          class="device-action projection-action"
+          class="device-action projection-action glass-panel"
           hover-class="none"
           catchtap="startProjection"
         >
@@ -68,10 +81,8 @@
             mode="aspectFit" />
           <text>投屏</text>
         </view>
-        <view class="device-action-divider">
-        </view>
         <view
-          class="device-action connection-action {{device.connected ? 'disconnect' : 'connect'}}"
+          class="device-action connection-action glass-panel {{device.connected ? 'disconnect' : 'connect'}}"
           hover-class="none"
           catchtap="toggleConnection"
         >
@@ -82,7 +93,9 @@
           <text>{{device.connected ? '断开' : '连接'}}</text>
         </view>
       </view>
-      <view class="detail-list glass-panel">
+      <!-- 显示与播放设置：轮播设置单独一张卡（原来混在设备信息里，不好找） -->
+      <view class="detail-list detail-card glass-panel">
+        <view class="detail-card__title">显示与播放设置</view>
         <view
           class="detail-row"
           hover-class="none"
@@ -101,8 +114,10 @@
             </view>
           </view>
         </view>
-        <view class="thin-divider">
-        </view>
+      </view>
+      <!-- 设备信息：只展示、不可点 -->
+      <view class="detail-list detail-card glass-panel">
+        <view class="detail-card__title">设备信息</view>
         <view class="detail-row">
           <view class="row-left">
             <image
@@ -113,10 +128,10 @@
           </view>
           <view class="row-value">{{deviceCode}}</view>
         </view>
-        <view class="thin-divider">
-        </view>
         <!-- 屏幕尺寸：后台产品配置的尺寸型号 sizeModel（如 3.6寸），没配整行（连同分隔线）不展示 -->
         <block wx:if="{{sizeModelText}}">
+          <view class="thin-divider">
+          </view>
           <view class="detail-row">
             <view class="row-left">
               <image
@@ -127,24 +142,26 @@
             </view>
             <view class="row-value">{{sizeModelText}}</view>
           </view>
-          <view class="thin-divider">
-          </view>
         </block>
+        <view class="thin-divider">
+        </view>
         <view class="detail-row">
           <view class="row-left">
             <image
               class="row-icon"
               src="/assets/images/device-detail-icon03.png"
               mode="aspectFit" />
-            <!-- 2026-08-02：行名回到「最大照片数量」，已用/上限全部挪进右侧值里，
-                 形如 8/51（见 detail.js memoryText） -->
-            <text>最大照片数量</text>
+            <!-- 2026-08-02：已用/上限全部挪进右侧值里，形如 8/51（见 detail.js memoryText）；
+                 2026-12-11 行名「最大照片数量」改为「照片存储」 -->
+            <text>照片存储</text>
           </view>
           <view class="row-value">{{memoryText}}</view>
         </view>
-        <view class="thin-divider">
-        </view>
-        <!-- 固件升级入口（规格书 v1.5 §6.3.2~§6.3.4 OTA/DFU）：点击走「检测版本 → 二次确认 → 进升级页」。
+      </view>
+      <!-- 设备管理：版本升级、一键清空、解除绑定 -->
+      <view class="detail-list detail-card glass-panel">
+        <view class="detail-card__title">设备管理</view>
+        <!-- 版本升级入口（2026-12-11 由「固件升级」改名；规格书 v1.5 §6.3.2~§6.3.4 OTA/DFU）：点击走「检测版本 → 二次确认 → 进升级页」。
              2026-08-11 删除「长按进本地固件测试」与下方的「OTA测试升级」行，只留真实升级这一条路。 -->
         <view
           class="detail-row"
@@ -156,7 +173,7 @@
               class="row-icon"
               src="/assets/images/device-detail-icon04.png"
               mode="aspectFit" />
-            <text>固件升级</text>
+            <text>版本升级</text>
           </view>
           <view class="row-right">
             <!-- 2026-08-20：右侧回到「只显示设备当前在跑的固件版本号」（调试台 0x03 那个值），
@@ -170,8 +187,9 @@
             </view>
           </view>
         </view>
-      </view>
-      <view class="detail-list action-list glass-panel">
+        <view class="thin-divider">
+        </view>
+        <!-- 一键清空 / 解除绑定：右侧说明文案 2026-12-11 去掉，只留箭头 -->
         <view
           class="detail-row action-row clear-row"
           hover-class="none"
@@ -185,7 +203,6 @@
             <text>一键清空</text>
           </view>
           <view class="row-right">
-            <text>空电子纸设备及小程序/APP内的照片</text>
             <view class="ui-chevron">
             </view>
           </view>
@@ -205,16 +222,13 @@
             <text>解除绑定</text>
           </view>
           <view class="row-right">
-            <text>解除绑定电子纸设备，保留照片</text>
             <view class="ui-chevron">
             </view>
           </view>
         </view>
       </view>
-      <!-- 「删除设备」是最重的破坏性操作（一键清空 + 断开连接 + 解除绑定）。
-           2026-08-01 产品要求：从卡片行改成页面最底部的独立入口；同日二次调整——去掉描边、
-           字号字重与上面各行 label 拉平、再往下移，避免像主按钮一样引导用户去删除
-           （见 detail.wxss .outline-delete-device）。 -->
+      <!-- 「删除设备」是最重的破坏性操作（一键清空 + 断开连接 + 解除绑定），放在页面最底部。
+           2026-12-11 产品要求：改成一颗正常大小的按钮，带淡淡的红色底（见 detail.wxss .outline-delete-device）。 -->
       <view
         class="outline-delete-device"
         hover-class="none"

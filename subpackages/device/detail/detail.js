@@ -1004,7 +1004,7 @@ Page(fold.adapt(tapGuard.wrap({
     // 已是最新：弹提示框，不进入固件升级详情页
     if (state === 'latest') {
       wx.showModal({
-        title: '固件升级',
+        title: '版本升级',
         content: '当前固件已是最新版本',
         showCancel: false,
         confirmText: '知道了'
@@ -1015,7 +1015,7 @@ Page(fold.adapt(tapGuard.wrap({
     // 版本确实不同，但包信息无效（缺版本号/下载地址/非 .bin）：如实提示，不进入
     if (state === 'invalid') {
       wx.showModal({
-        title: '固件升级',
+        title: '版本升级',
         content: reason,
         showCancel: false,
         confirmText: '知道了'
@@ -1025,7 +1025,7 @@ Page(fold.adapt(tapGuard.wrap({
 
     // 有新版本：二次确认；「立刻更新」→ 确保已连接后进入升级页自动开始下载
     wx.showModal({
-      title: '固件升级',
+      title: '版本升级',
       content: `检测到新版本：${textValue(latest.newVersionNo)}，是否升级`,
       cancelText: '稍后',
       confirmText: '立刻更新',

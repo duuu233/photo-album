@@ -262,8 +262,26 @@ assert.ok(
     })
     return out
   }
+  // 2026-12-11 有意用法：投屏结果页「继续投屏」弹层新增「官方图库」选项，借首页宫格官方图库那一对图
+  //（线稿 home-icon05 + 箭头徽标 home-icon15）。只放行这两个文件里的这两张，其余照旧不许写死；
+  // 放行的两张也要求确实是官方图库那一对（不是别的格子的图被误用）。
+  const galleryOptionPages = {
+    [path.join(root, 'subpackages/projection/result/result.wxml')]: true,
+    [path.join(root, 'subpackages/projection/wifi-result/wifi-result.wxml')]: true
+  }
+  Object.keys(galleryOptionPages).forEach(file => {
+    const text = fs.readFileSync(file, 'utf8')
+    const used = (text.match(/src="\/assets\/images\/home-icon\d\d\.png"/g) || []).sort()
+    assert.deepEqual(
+      used,
+      ['src="/assets/images/home-icon05.png"', 'src="/assets/images/home-icon15.png"'],
+      `${file} 只该用官方图库那一对图（结果页弹层的官方图库选项）`
+    )
+    assert.ok(/bindtap="chooseGallery"/.test(text), `${file} 用这对图的理由是官方图库选项，选项得在`)
+  })
   const offenders = walk(root)
     .filter(file => !file.includes(`${path.sep}docs${path.sep}`))
+    .filter(file => !galleryOptionPages[file])
     .filter(file =>
       /src="\/assets\/images\/home-icon\d\d\.png"/.test(fs.readFileSync(file, 'utf8'))
     )

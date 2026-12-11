@@ -1,6 +1,6 @@
 {
   "navigationStyle": "custom",
-  "navigationBarTitleText": "固件升级",
+  "navigationBarTitleText": "版本升级",
   "usingComponents": {
     "page-nav": "/components/page-nav/page-nav"
   },

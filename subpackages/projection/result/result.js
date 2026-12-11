@@ -1324,7 +1324,7 @@ Page(fold.adapt(tapGuard.wrap({
     }
   },
 
-  // 「继续投屏」：不跳首页，在当前结果页弹出「拍照/相册」二选一弹层，选图后走投屏预览页。
+  // 「继续投屏」：不跳首页，在当前结果页弹出「拍照 / 相册 / 官方图库」弹层，选图后走投屏预览页。
   continueProjection() {
     this.setData({ showMediaSheet: true, mediaSheetClosing: false })
   },
@@ -1348,6 +1348,13 @@ Page(fold.adapt(tapGuard.wrap({
   // 选「相册」：从相册选图后继续投屏
   chooseAlbum() {
     return this.pickAndContinue(() => media.chooseFromAlbum())
+  },
+
+  // 选「官方图库」（2026-12-11）：去官方图库挑图，图库详情的「投屏」自己选设备、连接后进预览。
+  // 结果页是流程终点，用 redirectTo（与选图后跳预览一致），不留在返回栈里
+  chooseGallery() {
+    this.setData({ showMediaSheet: false, mediaSheetClosing: false })
+    wx.redirectTo({ url: '/subpackages/gallery/list/list' })
   },
 
   // 选图(拍照/相册)后继续投屏：复用本次投屏的设备，确保已连接后写 pendingProjection 跳投屏预览页。
@@ -1404,4 +1411,4 @@ Page(fold.adapt(tapGuard.wrap({
   },
 
   noop() {}
-}, { continueProjection: 'projection', retry: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' })))
+}, { continueProjection: 'projection', retry: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' })))

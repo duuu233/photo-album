@@ -429,7 +429,7 @@ Page(fold.adapt({
       this.setScreen({
         phase: 'verifying',
         title: this.texts.doneTitle,
-        hint: status === 'SUCCESS' ? (this._otaType === fpgaFirmware.OTA_TYPE_FPGA ? '设备已重启，优雅刷新固件安装成功' : '设备已重启，固件升级成功') : `${wifiOta.WAIT_REBOOT_TEXT}，结果将通过消息中心通知您`,
+        hint: status === 'SUCCESS' ? (this._otaType === fpgaFirmware.OTA_TYPE_FPGA ? '设备已重启，优雅刷新固件安装成功' : '设备已重启，版本升级成功') : `${wifiOta.WAIT_REBOOT_TEXT}，结果将通过消息中心通知您`,
         art: OTA_ART.success,
         showSteps: true,
         showVersions: false,

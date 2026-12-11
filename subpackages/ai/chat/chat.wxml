@@ -53,8 +53,9 @@
       enable-passive
     >
       <view wx:if="{{!historyLoading && !messages.length}}" class="welcome">
+        <!-- 星宝形象（2026-12-11 换成产品给的 AI-LOGO，原橙色星星 ai-welcome-star.png 已删；图放 AI 分包内，不占主包） -->
         <view class="welcome-mark">
-          <image src="/assets/images/ai-welcome-star.png" mode="aspectFit"></image>
+          <image src="/subpackages/ai/images/ai-logo.png" mode="aspectFit"></image>
         </view>
         <view class="welcome-title">
           <text>您好！我是星宝</text>

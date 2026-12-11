@@ -8,7 +8,9 @@ Page(fold.adapt({
     statusBarHeight: 20,
     // 正文来自法务给的整篇文档（见 agreement-content.js 文件头），页面只负责渲染。
     // wx:key 需要稳定值，区块本身没有 id，进 data 前按下标补一个。
-    docMeta: content.meta,
+    // 页首「更新日期 / 生效日期 / 版本」原是一整句居中，窄屏折行会把日期拦腰截断（2026-12-11 产品反馈「日期超出内容框」），
+    // 改为每项一行：只在两项之间换行，文字一字不改（模板用 <text> 渲染换行）
+    docMeta: content.meta.replace(/\s+(?=生效日期|版本)/g, '\n'),
     blocks: content.blocks.map((item, index) =>
       Object.assign({ key: 'b' + index }, item)
     )

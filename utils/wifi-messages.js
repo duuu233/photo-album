@@ -17,8 +17,8 @@ const TYPE_TEXT = {
   PLAY_STORAGE_ERROR: '投屏失败：设备存储异常',
   PLAY_FAILED: '投屏失败',
   // 2026-11-02（docs/前端对接文档20261031.md 第四节）：只在设备重启后服务端确认版本时发；payload { version, baseVersion, reason? }
-  OTA_SUCCESS: '固件升级成功',
-  OTA_FAILED: '固件升级失败',
+  OTA_SUCCESS: '版本升级成功',
+  OTA_FAILED: '版本升级失败',
   // 2026-11-05（docs/wifi/前端对接文档20261105.md 10.2）：到点该推轮播但设备不在线 / 下发失败；category BUSINESS
   CAROUSEL_NOT_SENT: '轮播未发送成功',
   EXCEPTION_UP_PARSE: '设备上报数据解析失败',

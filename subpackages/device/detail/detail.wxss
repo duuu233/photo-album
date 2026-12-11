@@ -5,6 +5,11 @@
   margin-top: 58rpx;
 }
 
+/* 顶部设备卡（2026-12-11）：设备图 + 名称 + 电量，下面接一行「设备连接状态」，同一张卡片 */
+.device-summary-card {
+  overflow: hidden;
+}
+
 .device-summary {
   display: flex;
   align-items: center;
@@ -12,21 +17,36 @@
   padding: 26rpx 40rpx;
 }
 
-/* 顶部「投屏 / 连接」操作模块，样式对齐「我的设备」列表卡片的轮播设置和连接 */
+.summary-divider {
+  margin: 0 40rpx;
+}
+
+.summary-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22rpx;
+  min-height: 96rpx;
+  padding: 0 40rpx;
+}
+
+.summary-status-label {
+  color: #33373d;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.summary-status-row .connection {
+  font-size: 26rpx;
+  line-height: 1;
+}
+
+/* 「投屏」「连接 / 断开」两颗独立按钮（2026-12-11 起拆开，不再是一条中间带竖线的胶囊） */
 .device-actions {
   display: grid;
-  grid-template-columns: 1fr 1rpx 1fr;
-  align-items: center;
-  height: 84rpx;
-  /* border: 1px solid rgba(255, 255, 255, 0.31); */
-  border-radius: 28rpx;
-  /* background: linear-gradient(
-    88deg,
-    rgba(255, 255, 255, 0.38) 2.41%,
-    rgba(255, 255, 255, 0.55) 96.27%
-  );
-  box-shadow: 0 4px 12.1px 0 rgba(44, 63, 97, 0.03); */
-  backdrop-filter: blur(7.95px);
+  grid-template-columns: 1fr 1fr;
+  gap: 24rpx;
 }
 
 .device-action {
@@ -34,15 +54,10 @@
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  min-height: 84rpx;
+  min-height: 88rpx;
   color: #777e88;
   font-size: 28rpx;
   font-weight: 500;
-}
-
-.device-action-divider {
-  height: 38rpx;
-  background: #dadddf;
 }
 
 .projection-action {
@@ -159,6 +174,19 @@
   padding: 0 38rpx;
 }
 
+/* 带标题的分组卡（2026-12-11）：显示与播放设置 / 设备信息 / 设备管理 */
+.detail-card__title {
+  padding-top: 30rpx;
+  color: #2a2d32;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.detail-card .detail-row {
+  min-height: 108rpx;
+}
+
 .detail-row {
   display: flex;
   align-items: center;
@@ -230,24 +258,19 @@
   background: #ff3b30;
 }
 
-.action-list {
-  margin-top: 2rpx;
-}
-
-/* 「删除设备」底部入口（2026-08-01）：跟在内容流末尾，不用 position:absolute
-   （设置页「退出登录」那颗是钉在固定页面上的）——详情页内容是可滚动的长列表，钉住会盖住底部行。
-   2026-08-01 二次调整（产品要求「不要引导用户去删除」）：字号/字重与上方各行 label 一致（28rpx/500），
-   去掉描边（有框就像一颗主按钮），并再往下拉开距离——只保留「有这个功能」的存在感。
-   仍保留 112rpx 高度：那是点击热区，不是视觉块。 */
+/* 「删除设备」底部按钮：跟在内容流末尾，不用 position:absolute（详情页内容可滚动，钉住会盖住底部行）。
+   2026-08-01 曾为「不要引导用户去删除」去掉描边、只留文字；
+   2026-12-11 产品要求改成一颗正常大小的按钮：淡红底、红字，高度与上面的操作按钮一致。 */
 .outline-delete-device {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 112rpx;
+  height: 88rpx;
   /* 底部安全区已由 .mock-content 的 padding-bottom 负责，这里只加与上方卡片的间距 */
-  margin: 64rpx 0 0;
+  margin: 24rpx 0 0;
   color: #ff3045;
-  background: transparent;
+  background: rgba(255, 48, 69, 0.08);
+  border-radius: 28rpx;
   font-size: 28rpx;
   font-weight: 500;
 }

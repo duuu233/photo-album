@@ -22,7 +22,7 @@ const stateDialog = require('../../../utils/wifi-state-dialog')
 // 竖向 180° 的机型（如 IJ_101）存进去，「我的上传」和轮播选图就是倒的；与蓝牙版结果页（uploadOriginalForRecord）同口径，
 // 改存进预览页前的原图（_origSrc），长边缩到设备长边。见 saveAlbumRecord / recordImageFile。
 // 结束后两个按钮，与蓝牙版结果页一致（2026-11-05，docs/wifi/前端对接文档20261105.md 第一节第 10 项）：
-//   全部成功 →「继续投屏」（当前页弹拍照 / 相册，选图后同一台设备进预览页）+「返回首页」；
+//   全部成功 →「继续投屏」（当前页弹拍照 / 相册 / 官方图库，选图后同一台设备进预览页；官方图库在图库里自己选设备）+「返回首页」；
 //   有失败 →「重试未成功的」+「返回首页」。
 // 同时加入轮播（2026-10-27 追加内容第二节）：预览页勾了「同时加入轮播」时 pendingProjection.addToCarousel=true，
 // 每张（含只上传的）都带 addToCarousel=true；有任何一张成功投出但 carouselUpdated=false，结束后在结果下方追加
@@ -33,23 +33,9 @@ const stateDialog = require('../../../utils/wifi-state-dialog')
 // 「重试未成功的」复用；新进入本页（含继续投屏重定向回来）是新操作，键全部重新生成。
 // type 同日改取产品屏幕方向 screenType（api.resolveScreenType），同样只查一次。
 // 本页记设备信息（尺寸 / 旋转字段，排查横竖向用）与每张图上传前的像素尺寸、文件大小；接口过程由 projectOne 自己打。
-// 投屏步骤（2026-11-12）：进度条下方四步，对应进度文案「准备投屏 → 图片上传中 → 图片处理中 → 已发送，屏幕即将刷新」，
-// 样式与交互同配网状态页（未开始白圈序号、进行中转圈、通过打勾、失败在当时那一步打叉、后续不再执行）。
-// 准备投屏 = 取产品屏幕方向 / 渲染模式；多张时步骤跟着正在投的那一张走（每张从「图片上传中」重新开始），
-// 结束后全部成功四步全勾，有失败按最后一张失败的那一步打叉。
+// 2026-11-12 加的四步步骤卡（准备投屏 → 图片上传中 → 图片处理中 → 已发送）2026-12-11 按产品要求去掉，
+// 版式改成与蓝牙版结果页一致：大号百分比 + 进度条 + 两条文字备注；阶段文案仍显示在标题上（stageText）。
 const CAROUSEL_FAILED_TIP = '未成功加入轮播，请前往轮播设置添加'
-
-const CAST_STEP_TEXTS = ['准备投屏', '图片上传中', '图片处理中', '已发送，屏幕即将刷新']
-const CAST_STEP_OF = { UPLOADING: 1, PROCESSING: 2 }
-
-// current：当前那一步（0~3）；state：running（当前步转圈）/ done（当前步及之前全勾）/ fail（当前步打叉）
-function castSteps(current, state) {
-  return CAST_STEP_TEXTS.map((text, index) => ({
-    key: index,
-    text,
-    status: index < current ? 'done' : index > current ? 'pending' : state === 'running' ? 'loading' : state
-  }))
-}
 
 // 开发版 / 体验版才记每张图的像素与大小（要多读一次文件）
 function isDevBuild() {
@@ -213,8 +199,7 @@ Page(fold.adapt(tapGuard.wrap({
     carouselTip: '',
     canContinue: false,
     showMediaSheet: false,
-    mediaSheetClosing: false,
-    steps: castSteps(0, 'running')
+    mediaSheetClosing: false
   },
 
   onLoad() {
@@ -233,7 +218,6 @@ Page(fold.adapt(tapGuard.wrap({
     this.verbose = isDevBuild()
     if (!this.device || !this.images.length) {
       this.appendLog(`投屏信息已失效：${this.device ? '' : '没有设备'}${this.images.length ? '' : ' 没有图片'}`)
-      this.setStep(0, 'fail')
       this.setData({ phase: 'done', stageText: '投屏信息已失效，请返回重新选择' })
       return
     }
@@ -250,16 +234,6 @@ Page(fold.adapt(tapGuard.wrap({
   // 投屏日志只打控制台（2026-11-12 去掉页面日志面板）；开发版 / 体验版左下角「日志」浮窗能看到
   appendLog(text) {
     console.log('[WiFi投屏]', text)
-  },
-
-  // 步骤卡（见文件头）：只在变化时刷新，上传 / 处理进度回调很密
-  setStep(current, state) {
-    if (this.unloaded || (this._step === current && this._stepState === state)) {
-      return
-    }
-    this._step = current
-    this._stepState = state
-    this.setData({ steps: castSteps(current, state) })
   },
 
   onUnload() {
@@ -302,7 +276,6 @@ Page(fold.adapt(tapGuard.wrap({
   // 按顺序投 indexes 里的这些张：本轮最后一张刷屏，前面的只上传
   async run(indexes) {
     this.setData({ phase: 'running', retryable: false, carouselTip: '' })
-    this.setStep(0, 'running')
     if (wx.setKeepScreenOn) {
       wx.setKeepScreenOn({ keepScreenOn: true })
     }
@@ -331,7 +304,6 @@ Page(fold.adapt(tapGuard.wrap({
       const index = indexes[n]
       const refresh = n === indexes.length - 1
       this.setData({ current: index, progress: 0, stageText: '图片上传中', listAnchor: `wifi-row-${index}` })
-      this.setStep(CAST_STEP_OF.UPLOADING, 'running')
       this.setItem(index, { status: 'running', text: itemStageText('图片上传中') })
       let result
       let filePath = ''
@@ -358,13 +330,9 @@ Page(fold.adapt(tapGuard.wrap({
           refresh,
           addToCarousel: this.addToCarousel,
           isCancelled: () => this.unloaded,
-          onStage: ({ stage, text, progress }) => {
+          onStage: ({ text, progress }) => {
             if (!this.unloaded) {
               this.setData({ stageText: text, progress })
-              // 上传中 / 处理中推进步骤；成功 / 失败等接口返回后再定（见下方）
-              if (CAST_STEP_OF[stage] !== undefined) {
-                this.setStep(CAST_STEP_OF[stage], 'running')
-              }
               // 这一张还在进行中时，列表文案跟着阶段变（上传中 / 处理中）
               if (this.data.items[index] && this.data.items[index].status === 'running' && this.data.items[index].text !== itemStageText(text)) {
                 this.setItem(index, { text: itemStageText(text) })
@@ -383,9 +351,6 @@ Page(fold.adapt(tapGuard.wrap({
         blockedState = result.blockedState
       }
       let text = result.message || result.text || ''
-      // 步骤：发出去了第 4 步打勾（写相册记录不另占一步）；失败在当时那一步打叉，记下来供结束时用
-      const failStep = isSent(result.status) ? -1 : Math.max(CAST_STEP_OF.UPLOADING, this._step || 0)
-      this.setStep(isSent(result.status) ? 3 : failStep, isSent(result.status) ? 'done' : 'fail')
       // 写相册记录时不改阶段文案：100% 只显示「已发送，屏幕即将刷新」（2026-10-29），过程只进日志
       if (isSent(result.status)) {
         const saved = await this.saveAlbumRecord(this.images[index], filePath, result.binUrl)
@@ -397,14 +362,11 @@ Page(fold.adapt(tapGuard.wrap({
         }
       }
       // carouselFailed：这张投出去了但没加进轮播（只认 carouselUpdated=false）
-      this.setItem(index, { status: result.status, text, failStep, carouselFailed: isSent(result.status) && result.carouselUpdated === false })
+      this.setItem(index, { status: result.status, text, carouselFailed: isSent(result.status) && result.carouselUpdated === false })
       this.setData({ stageText: text })
     }
     const successCount = this.data.items.filter(item => isSent(item.status)).length
     const total = this.data.items.length
-    const failedItems = this.data.items.filter(item => !isSent(item.status))
-    const lastFailed = failedItems[failedItems.length - 1]
-    this.setStep(lastFailed ? Math.max(CAST_STEP_OF.UPLOADING, lastFailed.failStep || 0) : 3, lastFailed ? 'fail' : 'done')
     this.setData({
       phase: 'done',
       successCount,
@@ -436,7 +398,7 @@ Page(fold.adapt(tapGuard.wrap({
     wx.switchTab({ url: '/pages/home/home' })
   },
 
-  // 「继续投屏」：不跳首页，在当前页弹出「拍照 / 相册」二选一弹层（与蓝牙版结果页「继续投屏」同一做法）。
+  // 「继续投屏」：不跳首页，在当前页弹出「拍照 / 相册 / 官方图库」弹层（与蓝牙版结果页「继续投屏」同一做法）。
   // 2026-11-14：点击要在线（现查一次），不在线提示不弹
   async continueProjection() {
     if (!this.device || !(await wifiStatus.requireOnline(this.device, '', { fresh: true }))) {
@@ -465,6 +427,12 @@ Page(fold.adapt(tapGuard.wrap({
     return this.pickAndContinue(() => media.chooseFromAlbum())
   },
 
+  // 选「官方图库」（2026-12-11，同蓝牙版结果页）：去官方图库挑图，图库详情的「投屏」自己选设备。结果页是流程终点，用 redirectTo
+  chooseGallery() {
+    this.setData({ showMediaSheet: false, mediaSheetClosing: false })
+    wx.redirectTo({ url: '/subpackages/gallery/list/list' })
+  },
+
   // 选图后用本次投屏的同一台设备进预览页构图；预览页认出 WiFi 版，导出后再回到本页。
   // 结果页是流程终点，用 redirectTo（与蓝牙版一致），不留在返回栈里。用户取消选择不报错、保留弹层
   async pickAndContinue(pickImages) {
@@ -487,4 +455,4 @@ Page(fold.adapt(tapGuard.wrap({
   },
 
   noop() {}
-}, { retryFailed: 'projection', continueProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' })))
+}, { retryFailed: 'projection', continueProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' })))

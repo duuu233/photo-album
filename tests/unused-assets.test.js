@@ -70,7 +70,7 @@ const parked = [
   ['assets/images/home-icon12.png', 'pages/home/home.js', '首页宫格「相册投屏」的箭头徽标，同上'],
   ['assets/images/home-icon13.png', 'pages/home/home.js', '首页宫格「我的上传」的箭头徽标，同上'],
   ['assets/images/home-icon14.png', 'pages/home/home.js', '首页宫格「AI创作」的箭头徽标，同上'],
-  ['assets/images/home-icon15.png', 'pages/home/home.js', '首页宫格「官方图库」的箭头徽标，同上'],
+  // home-icon15（官方图库箭头徽标）2026-12-11 起用在投屏结果页「继续投屏」弹层的官方图库选项上，已是活引用，移出白名单
   ['assets/images/home-icon16.png', 'pages/home/home.js', '首页宫格「我的设备」的箭头徽标，同上']
 ]
 parked.forEach(([file, owner, why]) => {

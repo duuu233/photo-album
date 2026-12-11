@@ -89,9 +89,9 @@
             <view class="ui-chevron"></view>
           </view>
         </view>
-        <!-- 固件升级（2026-11-02）：右侧当前固件版本；有新版本亮红点，进行中显示「升级中」 -->
+        <!-- 版本升级（2026-11-02；2026-12-11 由「固件升级」改名）：右侧当前固件版本；有新版本亮红点，进行中显示「升级中」 -->
         <view class="wifi-detail-entry ota-entry" hover-class="none" bindtap="openOta">
-          <text class="wifi-detail-entry__label">固件升级</text>
+          <text class="wifi-detail-entry__label">版本升级</text>
           <view class="wifi-detail-entry__right">
             <text class="wifi-detail-entry__value">{{otaText}}</text>
             <view wx:if="{{otaHasUpdate}}" class="wifi-detail-dot"></view>
@@ -114,7 +114,7 @@
 
       <!-- 一键清空 + 解除绑定（2026-11-09）：布局样式同蓝牙版详情 .action-list（图标 + 橙 / 红字，中间细分隔线）。
            2026-11-14 产品要求：两行随页面一起显示、不等身份查询；一键清空仅所有者能用（会删掉这台设备全部云端照片），
-           接收者点了无反应（clearCopies 里判 isOwner） -->
+           接收者点了无反应（clearCopies 里判 isOwner）。2026-12-11 两行右侧说明文案去掉，只留箭头 -->
       <view class="detail-list action-list glass-panel">
         <view class="detail-row action-row clear-row" hover-class="none" bindtap="clearCopies">
           <view class="row-left">
@@ -122,7 +122,6 @@
             <text>一键清空</text>
           </view>
           <view class="row-right">
-            <text>清空电子纸设备及小程序/APP内的照片</text>
             <view class="ui-chevron"></view>
           </view>
         </view>
@@ -133,7 +132,6 @@
             <text>解除绑定</text>
           </view>
           <view class="row-right">
-            <text>解除绑定电子纸设备，保留照片</text>
             <view class="ui-chevron"></view>
           </view>
         </view>

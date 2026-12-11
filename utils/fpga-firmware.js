@@ -62,7 +62,7 @@ function limitText(language) {
 // 安装页文字（与固件升级页同一套版式，只换文字）
 const TEXTS = {
   main: {
-    nav: '固件升级',
+    nav: '版本升级',
     checkingTitle: '检测版本中',
     checkingHint: '正在检查固件版本，请稍候…',
     runningTitle: '设备正在升级',
@@ -71,7 +71,7 @@ const TEXTS = {
     doneStep: '升级完成',
     failTitle: '升级失败',
     timeoutTitle: '升级超时',
-    confirmTitle: '固件升级',
+    confirmTitle: '版本升级',
     confirmText: '立即升级',
     retryText: '重新升级',
     sending: '下发中',

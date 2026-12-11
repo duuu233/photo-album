@@ -58,13 +58,6 @@ Page(fold.adapt(tapGuard.wrap({
     showMediaSheet: false, // 「拍照/相册」选择弹层是否展示（点某台设备的「投屏」后弹出）
     mediaSheetClosing: false, // 选择弹层是否正在播放退场动画
     reorderingDeviceId: '',
-    // WiFi 版 / 蓝牙版各几台（2026-10-27 起）：2026-11-06 改 Tab 后用于「共 N 台设备」与当前 Tab 是否空态；卡片仍按 devices 渲染
-    wifiCount: 0,
-    bleCount: 0,
-    // 当前 Tab（2026-11-06）：'wifi' / 'ble'。用户点过之前每次加载按 defaultDeviceTab 选，点过之后保持不变
-    deviceTab: 'wifi',
-    // 是否显示 Tab 切换（2026-12-04）：列表里同时有 WiFi 版和蓝牙版才显示；只有一类时直接显示那一类，都没有显示空态
-    showDeviceTabs: false,
     renameVisible: false,
     renameDeviceId: '',
     renameValue: '',
@@ -74,59 +67,12 @@ Page(fold.adapt(tapGuard.wrap({
 
   noop() {},
 
-  // 默认 Tab（2026-11-06）：选相框模式只能选蓝牙版，优先蓝牙版；普通模式 WiFi 版在前（同原分组顺序）。
-  // 优先的那类没有设备而另一类有，就落到有设备的那一类；两类都没有落在优先那类（显示空态 + 添加）
-  defaultDeviceTab(wifiCount, bleCount) {
-    const preferred = this.data.selectMode ? 'ble' : 'wifi'
-    const preferredCount = preferred === 'wifi' ? wifiCount : bleCount
-    const otherCount = preferred === 'wifi' ? bleCount : wifiCount
-    if (!preferredCount && otherCount) {
-      return preferred === 'wifi' ? 'ble' : 'wifi'
-    }
-    return preferred
-  },
-
-  // 加载后显示哪一类（2026-12-04）：两类都有（显示 Tab）时按用户选过的、没选过按默认规则；
-  // 只有一类时就是那一类（不显示 Tab，用户选过 / 首页带进来的另一类也不停在看不到切换入口的空 Tab）；
-  // 两类都没有按用户选过的 / 默认规则，只决定空态
-  resolveDeviceTab(wifiCount, bleCount) {
-    if (wifiCount && !bleCount) {
-      return 'wifi'
-    }
-    if (bleCount && !wifiCount) {
-      return 'ble'
-    }
-    return this.chosenDeviceTab || this.defaultDeviceTab(wifiCount, bleCount)
-  },
-
-  // 点 Tab：本地按 isWifi 过滤，不重新请求；切过去回到页面顶部（与投屏记录页一样点击即切）
-  switchDeviceTab(e) {
-    const tab = e.currentTarget.dataset.tab
-    if (tab !== 'wifi' && tab !== 'ble') {
-      return
-    }
-    this.chosenDeviceTab = tab
-    if (tab === this.data.deviceTab) {
-      return
-    }
-    this.setData({ deviceTab: tab })
-    if (wx.pageScrollTo) {
-      wx.pageScrollTo({ scrollTop: 0, duration: 0 })
-    }
-  },
-
   onLoad(options) {
     this.setSystemMetrics()
-    // select=1 表示“选择设备”模式（从投屏等场景进入，点选即切换并返回）；否则为普通管理列表
+    // select=1 表示“选择设备”模式（从投屏等场景进入，点选即切换并返回）；否则为普通管理列表。
+    // 2026-12-11 去掉 WiFi版 / 蓝牙版 Tab，首页原来带的 tab 参数不再认（首页设备卡改为直接进设备详情）
     const selectMode = options.select === '1'
-    // 首页设备卡进来带 tab（2026-11-12）：点的是 WiFi 版卡就默认 WiFi版 Tab，蓝牙版同理；
-    // 按「用户选过」处理（chosenDeviceTab），两类都有时列表加载后不再被默认规则改掉；只有一类时以实际有的为准（2026-12-04）。
-    // 选相框模式不认（只能选蓝牙版，仍按默认规则）
-    const tab = !selectMode && (options.tab === 'wifi' || options.tab === 'ble') ? options.tab : ''
-    if (tab) {
-      this.chosenDeviceTab = tab
-    }
-    this.setData(tab ? { selectMode, deviceTab: tab } : { selectMode })
+    this.setData({ selectMode })
   },
 
   onShow() {
@@ -222,33 +168,29 @@ Page(fold.adapt(tapGuard.wrap({
       })
     }))
 
-    const sortedDevices = this.sortDevices(devices)
     const previousById = {}
     ;(this.data.devices || []).forEach(item => {
       previousById[String(item.id)] = item
     })
-    const nextDevices = sortedDevices.map(item => Object.assign({}, item, {
+    // WiFi 版只按接口下发的 versionType（2=wifi版）认，其余按蓝牙版，蓝牙版字段与行为不变（与首页同一判断 isWifiDevice）。
+    // 先认类型、带上上次的 WiFi 状态再排序：在线（WiFi 版）要参与排序
+    // listOrder：接口原顺序，排序时同组内按它排——WiFi 状态晚回来重排、重拉列表，顺序都一样，不会跳
+    const typedDevices = devices.map((item, listOrder) => {
+      const isWifi = broadcastMatch.isWifiDevice(item)
+      return isWifi
+        ? Object.assign({}, item, { isWifi: true, listOrder }, previousWifiFields(previousById[String(item.id)]))
+        : Object.assign({}, item, { isWifi: false, listOrder })
+    })
+    const nextDevices = this.sortDevices(typedDevices).map(item => Object.assign({}, item, {
       memoryPercent: memoryPercent(item),
       // 先展示最近缓存；下面 refreshConnectedBattery 仅在 15 秒过期后读 0x04。
       batteryIcon: batteryUtil.batteryIconOf(item),
       batteryText: batteryUtil.batteryText(item)
     })).map((item, index, list) => Object.assign({}, item, {
       canDeleteHint: !item.connected && index === list.length - 1
-    })).map(item => {
-      // WiFi 版只按接口下发的 versionType（2=wifi版）认，其余按蓝牙版，蓝牙版字段与行为不变（与首页同一判断 isWifiDevice）
-      const isWifi = broadcastMatch.isWifiDevice(item)
-      return isWifi
-        ? Object.assign({}, item, { isWifi: true }, previousWifiFields(previousById[String(item.id)]))
-        : Object.assign({}, item, { isWifi: false })
-    })
-    const wifiCount = nextDevices.filter(item => item.isWifi).length
-    const bleCount = nextDevices.length - wifiCount
+    }))
     this.setData({
       devices: nextDevices,
-      wifiCount,
-      bleCount,
-      showDeviceTabs: wifiCount > 0 && bleCount > 0,
-      deviceTab: this.resolveDeviceTab(wifiCount, bleCount),
       selectedId: selected ? selected.id : '',
       loading: false,
       loadError: false
@@ -276,10 +218,11 @@ Page(fold.adapt(tapGuard.wrap({
           if (seqs[key] !== seq) {
             return
           }
+          // 状态回来后重排：在线的 WiFi 版挪到上面（2026-12-11 不分 WiFi版 / 蓝牙版，在线的在上）
           this.setData({
-            devices: (this.data.devices || []).map(item =>
+            devices: this.sortDevices((this.data.devices || []).map(item =>
               String(item.id) === key && item.isWifi ? Object.assign({}, item, fields) : item
-            )
+            ))
           })
         })
     }))
@@ -335,17 +278,20 @@ Page(fold.adapt(tapGuard.wrap({
     this.setData({ showMediaSheet: true, mediaSheetClosing: false })
   },
 
-  // 产品排序：真实连接中的设备永远置顶，其次是刚绑定的设备，其余保持接口原有顺序。
-  // 连接态只认 active-device 校验后的 live session，不能用后端 connected 字段。
+  // 产品排序：在线的设备在上面（2026-12-11 两类一个列表后加上 WiFi 版）——蓝牙版正连着的那台永远第一
+  //（单连接，最多一台；2026-11-02 起连上即排到第一张并滚回顶部），其次是在线的 WiFi 版，
+  // 再其次是刚绑定的设备，其余保持接口原有顺序（listOrder，见 loadDevices；没有时按传入顺序）。
+  // 蓝牙连接态只认 active-device 校验后的 live session，不能用后端 connected 字段；WiFi 版在线取 IoT 状态（wifiStatus）。
   sortDevices(devices) {
     const recentId = String(wx.getStorageSync(RECENTLY_BOUND_DEVICE_KEY) || '')
+    const onlineRank = item => (item.isWifi ? (item.wifiStatus === 'online' ? 1 : 0) : (item.connected ? 2 : 0))
     return (devices || [])
-      .map((item, index) => ({ item, index }))
+      .map((item, index) => ({ item, index: typeof item.listOrder === 'number' ? item.listOrder : index }))
       .sort((a, b) => {
-        const aConnected = a.item.connected ? 1 : 0
-        const bConnected = b.item.connected ? 1 : 0
-        if (aConnected !== bConnected) {
-          return bConnected - aConnected
+        const aOnline = onlineRank(a.item)
+        const bOnline = onlineRank(b.item)
+        if (aOnline !== bOnline) {
+          return bOnline - aOnline
         }
         const aRecent = recentId && String(a.item.id) === recentId ? 1 : 0
         const bRecent = recentId && String(b.item.id) === recentId ? 1 : 0

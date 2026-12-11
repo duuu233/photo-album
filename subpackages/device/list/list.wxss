@@ -1,68 +1,19 @@
-/* 顶部添加按钮：单独一行，右对齐到与下方卡片相同的内容边缘（2026-11-06 起常驻，Tab 在它下一行） */
+/* 顶部添加按钮：单独一行，右对齐到与下方卡片相同的内容边缘（2026-11-06 起常驻；2026-12-11 去掉 Tab 后下面直接是设备数） */
 .device-toolbar {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 24rpx;
 }
 
-/* ── WiFi版 / 蓝牙版 Tab（2026-11-06）：样式与交互照投屏记录页 .record-tabs，
-   白色胶囊底 + 橙色滑动指示器，切到蓝牙版时指示器平移一格；单独一行占满宽度 ── */
-.device-tabs {
-  position: relative;
-  display: flex;
-  height: 82rpx;
-  padding: 8rpx;
-  background: rgba(255, 255, 255, 0.84);
-  border-radius: 999rpx;
-  box-shadow: 0 16rpx 38rpx rgba(126, 150, 184, 0.08);
-}
-
-.device-tabs__indicator {
-  position: absolute;
-  top: 8rpx;
-  bottom: 8rpx;
-  left: 8rpx;
-  z-index: 0;
-  width: calc(50% - 8rpx);
-  border-radius: 999rpx;
-  background-color: #ff6a20;
-  box-shadow: 0 10rpx 24rpx rgba(255, 106, 32, 0.32);
-  transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.device-tabs--ble .device-tabs__indicator {
-  transform: translateX(100%);
-}
-
-.device-tab {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: 66rpx;
-  color: #858b94;
-  background: transparent;
-  border-radius: 999rpx;
-  font-size: 28rpx;
-  font-weight: 500;
-  transition: color 0.32s ease;
-}
-
-.device-tab.is-active {
-  color: #ffffff;
-}
-
-/* 与投屏记录页 .record-count 同款：Tab 下方「共 N 台设备」 */
+/* 与投屏记录页 .record-count 同款：添加按钮下方「共 N 台设备」 */
 .device-count {
-  margin: 36rpx 0 18rpx;
+  margin: 8rpx 0 18rpx;
   color: #777e88;
   font-size: 24rpx;
   line-height: 1;
 }
 
-/* ── 当前 Tab 没有设备：默认设备图 + 右下角加号，整块点击进搜索设备页 ── */
+/* ── 没有设备：默认设备图 + 右下角加号，整块点击进搜索设备页 ── */
 .empty-tab {
   display: flex;
   flex-direction: column;

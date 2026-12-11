@@ -60,7 +60,7 @@
           >
             <image
               class="avatar-img"
-              src="{{avatarUrl || '/assets/images/mine-header.jpg'}}"
+              src="{{avatarUrl || '/assets/images/default-avatar.png'}}"
               mode="aspectFill" />
           </button>
           <view
@@ -94,8 +94,8 @@
             wx:for="{{deviceList}}"
             wx:key="id"
           >
-            <!-- data-tab（2026-11-12）：点哪类设备的卡，设备列表就默认停在哪个 Tab（WiFi版 / 蓝牙版） -->
-            <view class="device-carousel" data-tab="{{item.isWifi ? 'wifi' : 'ble'}}" bindtap="goDeviceList">
+            <!-- 2026-12-11：点设备卡直接进这台设备的详情（WiFi 版进 WiFi 详情），不再经设备列表 -->
+            <view class="device-carousel" data-id="{{item.id}}" data-wifi="{{item.isWifi ? '1' : ''}}" bindtap="goDeviceDetail">
               <!-- 玻璃背景层（融入自设计稿）：渐变 + 阴影 + 圆角 + 毛玻璃，作为最顶层 view 垫在整张背景图之下 -->
               <view class="carousel-glass">
               </view>
@@ -137,7 +137,7 @@
                       <text>{{item.batteryText}}</text>
                     </view>
                   </view>
-                  <!-- 未连接时展示「连接蓝牙」按钮；catchtap 阻止冒泡到卡片的进入设备列表 -->
+                  <!-- 未连接时展示「连接蓝牙」按钮；catchtap 阻止冒泡到卡片的进入设备详情 -->
                   <view
                     wx:if="{{!item.connected}}"
                     class="device-connect-btn"

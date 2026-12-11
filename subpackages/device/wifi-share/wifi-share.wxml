@@ -21,7 +21,7 @@
 
   <view wx:else class="mock-content share-content">
     <view wx:if="{{owner}}" class="share-owner">
-      <image class="share-avatar" src="{{owner.avatar || '/assets/images/mine-header.jpg'}}" mode="aspectFill"></image>
+      <image class="share-avatar" src="{{owner.avatar || '/assets/images/default-avatar.png'}}" mode="aspectFill"></image>
       <view class="share-copy">
         <text class="share-name">{{owner.name}}</text>
       </view>
@@ -32,7 +32,7 @@
       <view class="share-list__title">已分享</view>
       <view wx:if="{{!members.length}}" class="share-empty">暂未分享给其他人</view>
       <view wx:for="{{members}}" wx:key="id" class="share-member">
-        <image class="share-avatar" src="{{item.avatar || '/assets/images/mine-header.jpg'}}" mode="aspectFill"></image>
+        <image class="share-avatar" src="{{item.avatar || '/assets/images/default-avatar.png'}}" mode="aspectFill"></image>
         <view class="share-copy">
           <text class="share-name">{{item.name}}</text>
           <text class="share-time">加入时间 {{item.joinedAt || '--'}}</text>

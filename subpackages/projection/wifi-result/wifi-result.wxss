@@ -1,44 +1,38 @@
 /* WiFi 版投屏结果：主按钮橙色渐变（与配网状态页一致），次按钮白底（2026-11-05 起与蓝牙版结果页同为两个按钮） */
 .wifi-result-content {
-  padding-bottom: calc(320rpx + var(--safe-bottom));
+  padding: 0 0 calc(320rpx + var(--safe-bottom));
 }
 
-.wifi-result-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 32rpx;
-  padding: 40rpx 36rpx 36rpx;
-}
-
-/* 状态图标（2026-10-29，原为投屏图片）：尺寸同蓝牙版结果页 .result-art */
-.wifi-result-art {
-  display: block;
-  width: 260rpx;
-  height: 220rpx;
-  margin: 16rpx auto 8rpx;
-}
-
-.wifi-result-device {
-  margin-top: 24rpx;
-  color: #8b9098;
-  font-size: 24rpx;
-}
-
-.wifi-result-stage {
-  margin-top: 20rpx;
-  color: #2a2d32;
-  font-size: 34rpx;
-  font-weight: 700;
+/* ── 2026-12-11 起与蓝牙版结果页同一版式（产品要求「图标大小、进度条大小、位置一模一样」）：
+   下面 result-* / progress-* 各条照抄 subpackages/projection/result/result.wxss 的同名规则，改一边要同步另一边
+   （同分包不同页面的 wxss 不共享；整份 @import 会把蓝牙版其余规则一起带进来）。
+   原卡片式布局（.wifi-result-card / -art / -device / -stage / -progress / -note）与四步步骤卡（.cast-steps）已删 ── */
+.result-body {
+  position: relative;
+  z-index: 1;
+  padding: 48rpx 56rpx 40rpx;
   text-align: center;
 }
 
-.wifi-result-stage.is-success {
-  color: #ff5a1e;
+.result-art {
+  display: block;
+  width: 260rpx;
+  height: 220rpx;
+  margin: 40rpx auto 48rpx;
 }
 
-.wifi-result-stage.is-failed {
-  color: #e5533d;
+.result-title {
+  color: #2a2d32;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.result-desc {
+  margin-top: 22rpx;
+  color: #828a95;
+  font-size: 26rpx;
+  line-height: 1.5;
 }
 
 /* 勾了「同时加入轮播」但没加进去：结果下方追加一行 */
@@ -50,137 +44,93 @@
   text-align: center;
 }
 
-.wifi-result-progress {
+.progress-percent {
+  margin-top: 56rpx;
+  color: #ff6421;
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.progress-percent__sign {
+  margin-left: 4rpx;
+  font-size: 36rpx;
+  font-weight: 600;
+}
+
+.progress-wrap {
   display: flex;
   align-items: center;
-  width: 100%;
+  gap: 20rpx;
   margin-top: 28rpx;
 }
 
-.wifi-result-progress__bar {
+.progress-bar {
   flex: 1;
-  height: 16rpx;
+  height: 18rpx;
   overflow: hidden;
-  background: rgba(255, 98, 31, 0.12);
+  background: #e6ebf2;
   border-radius: 999rpx;
 }
 
-.wifi-result-progress__fill {
+/* 与蓝牙版唯一的不同：WiFi 版进度是上传回调 / 处理阶段按时间爬升给的整数，间隔不固定，用 0.2s 过渡（原 WiFi 版的值）补平 */
+.progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ff8338, #ff621f);
+  background: linear-gradient(90deg, #ff8a45, #ff6421);
   border-radius: 999rpx;
   transition: width 0.2s linear;
 }
 
-.wifi-result-progress__num {
-  width: 88rpx;
-  color: #ff621f;
-  font-size: 24rpx;
-  text-align: right;
+.progress-count {
+  flex: 0 0 auto;
+  color: #828a95;
+  font-size: 26rpx;
 }
 
-.wifi-result-note {
-  margin-top: 20rpx;
-  color: #9ba2ad;
-  font-size: 22rpx;
-  text-align: center;
+/* 进度条下方的投屏注意事项（序号列表，同蓝牙版） */
+.progress-tips {
+  margin-top: 44rpx;
+  padding: 30rpx 32rpx;
+  text-align: left;
 }
 
-/* 投屏步骤（2026-11-12）：与配网状态页 .provision-steps 同一套尺寸、颜色与转圈（不同分包不能互相 @import，照搬一份） */
-.cast-steps {
-  margin-top: 24rpx;
-  padding: 16rpx 36rpx;
-}
-
-.cast-step {
+.progress-tip-item {
   display: flex;
-  align-items: center;
-  height: 96rpx;
+  align-items: flex-start;
 }
 
-.cast-step + .cast-step {
-  border-top: 1rpx solid rgba(42, 43, 43, 0.06);
+.progress-tip-item + .progress-tip-item {
+  margin-top: 20rpx;
 }
 
-.step-icon {
+.progress-tip-index {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 40rpx;
-  width: 40rpx;
-  height: 40rpx;
-  margin-right: 24rpx;
-  box-sizing: border-box;
+  width: 32rpx;
+  height: 32rpx;
+  margin: 3rpx 16rpx 0 0;
+  color: #ff6421;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1;
+  background: rgba(255, 100, 33, 0.12);
   border-radius: 50%;
 }
 
-/* 未开始：白底灰边圆圈，圈里是序号 1~4 */
-.cast-step.is-pending .step-icon {
-  background: #ffffff;
-  border: 3rpx solid #c8cdd5;
-}
-
-.step-icon__no {
-  color: #8b9098;
+.progress-tip-text {
+  flex: 1;
+  color: #828a95;
   font-size: 24rpx;
-  font-weight: 700;
-  line-height: 1;
+  line-height: 1.5;
 }
 
-/* 执行中：橙色转圈 */
-.step-icon__spinner {
-  width: 40rpx;
-  height: 40rpx;
-  box-sizing: border-box;
-  border: 4rpx solid rgba(255, 98, 31, 0.18);
-  border-top-color: #ff621f;
-  border-radius: 50%;
-  animation: castStepSpin 0.8s linear infinite;
-}
-
-/* 通过：橙色实心勾；失败：红色实心叉 */
-.cast-step.is-done .step-icon {
-  background: linear-gradient(135deg, #ff8338, #ff621f);
-}
-
-.cast-step.is-fail .step-icon {
-  background: #e5533d;
-}
-
-.step-icon__mark {
-  color: #ffffff;
-  font-size: 26rpx;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.step-text {
-  color: #8b9098;
-  font-size: 28rpx;
-}
-
-.cast-step.is-loading .step-text,
-.cast-step.is-done .step-text {
-  color: #2a2d32;
-}
-
-.cast-step.is-loading .step-text {
-  font-weight: 700;
-}
-
-.cast-step.is-fail .step-text {
-  color: #e5533d;
-}
-
-@keyframes castStepSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* 逐张列表：位置同蓝牙版 .batch-list */
 .wifi-result-list {
-  margin-top: 24rpx;
+  margin-top: 32rpx;
   padding: 8rpx 32rpx;
+  text-align: left;
 }
 
 /* 最多露 4 行（行高 96rpx，border-box 含分隔线），多出的在框内上下滑动 */
@@ -293,7 +243,7 @@
 }
 
 .media-sheet {
-  height: 706rpx;
+  height: 854rpx;
   padding: 42rpx 48rpx 0;
 }
 
@@ -353,6 +303,27 @@
 .round-arrow {
   width: 118rpx;
   height: 118rpx;
+}
+
+/* 官方图库选项的图：没有现成的小图卡，用首页六宫格的官方图库线稿图标，垫一块浅橙底做成同款图卡 */
+.gallery-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff3e6;
+  border-radius: 24rpx;
+}
+
+.gallery-art__icon {
+  width: 56rpx;
+  height: 56rpx;
+}
+
+/* 首页官方图库的橙色箭头徽标（home-icon15）圆底占比比另两张大，缩到圆底与它们一样大并居中对齐 */
+.round-arrow--gallery {
+  width: 88rpx;
+  height: 88rpx;
+  margin-right: 15rpx;
 }
 
 .cancel-action {

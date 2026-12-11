@@ -12,6 +12,9 @@
 //      当前 Tab 没设备显示默认设备图 + 加号，整块点击进搜索设备页（goBind → bind）；
 //      2026-12-04：同时有 WiFi 版和蓝牙版才显示 Tab（showDeviceTabs），只有一类时不显示 Tab、直接列出那一类，
 //      空态只在一台都没有时出现，标题「暂无设备」；
+//      2026-12-11 有意改动（产品要求「不需要区分 WiFi版 和 蓝牙版，在线设备在上面」）：Tab 整个去掉，所有设备一个列表，
+//      在线的排在上面（蓝牙版已连接、WiFi 版在线，WiFi 状态回来后重排）；原 Tab 各条判据挪到「一个列表 + 在线在上」上；
+//      首页设备卡改为直接进设备详情（不再带 tab 进列表），对应用例改钉首页跳详情；
 //   ⑤ 状态推送（2026-10-27，utils/wifi-watch）：只订阅 WiFi 版（去冒号），收到 device.status 只重查那一台，
 //      长连接重连成功全部重查，onHide 退订并不再响应；已被别处订阅的不重复订阅、不替它退订。
 const assert = require('node:assert/strict')
@@ -58,7 +61,8 @@ function loadListPage(options = {}) {
       reconcileConnectionFlags: list => list,
       devicesMatch: () => false,
       inheritStableIdentity: item => item,
-      findConnectedDeviceId: () => ''
+      // 蓝牙版已连接（2026-12-11 排序用例）：options.connectedIds 里的记录按已连接处理
+      findConnectedDeviceId: item => ((options.connectedIds || []).includes(item.id) ? `ble-${item.id}` : '')
     },
     'tap-guard': require('../utils/tap-guard'),
     'fold-adapt': { adapt: value => value },
@@ -139,8 +143,7 @@ async function main() {
     await flush()
     assert.equal(page.data.devices.find(item => item.id === '7').isWifi, true, '没有 broadcastId 也按 versionType 认 WiFi 版')
     assert.equal(page.data.devices.find(item => item.id === '8').isWifi, false)
-    assert.equal(page.data.wifiCount, 1)
-    assert.equal(page.data.deviceTab, 'wifi')
+    assert.equal(page.data.devices.length, 2, '两类同在一个列表（2026-12-11 去掉 Tab）')
     checked('按接口 versionType 认 WiFi 版')
   }
   {
@@ -153,8 +156,8 @@ async function main() {
     await page.loadDevices()
     await flush()
     const byId = id => page.data.devices.find(item => item.id === id)
-    assert.equal(page.data.wifiCount, 2)
-    assert.equal(page.data.bleCount, 1)
+    assert.equal(page.data.devices.filter(item => item.isWifi).length, 2)
+    assert.equal(page.data.devices.filter(item => !item.isWifi).length, 1)
     assert.equal(byId('1').isWifi, true)
     assert.equal(byId('2').isWifi, false)
     assert.equal(byId('3').isWifi, true)
@@ -251,113 +254,78 @@ async function main() {
     const { page, state } = loadListPage({ devices: [{ id: '9', name: '蓝牙', broadcastId: 'EB-169', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:09' }] })
     await page.loadDevices()
     assert.deepEqual(state.subs, [], '纯蓝牙版用户不订阅、不建长连接')
-    assert.equal(page.data.wifiCount, 0, '没有 WiFi 版')
-    assert.equal(page.data.bleCount, 1)
-    // 2026-11-06：原「不出 WiFi 版标题」改为 Tab 后，判据挪到默认 Tab——没有 WiFi 版就直接落在蓝牙版，不让用户先看空态
-    assert.equal(page.data.deviceTab, 'ble', '只有蓝牙版时默认落在蓝牙版 Tab')
-    assert.equal(page.data.showDeviceTabs, false, '只有蓝牙版：不显示 Tab 切换（2026-12-04）')
-    checked('只有蓝牙版时默认蓝牙版 Tab')
+    // 2026-12-11：原「只有蓝牙版时默认落在蓝牙版 Tab」随 Tab 去掉，判据挪到「直接列出、不出空态」
+    assert.equal(page.data.devices.length, 1, '只有蓝牙版：直接列出')
+    assert.equal(page.data.devices[0].isWifi, false)
+    assert.equal(page.data.deviceTab, undefined, '不再有 Tab 状态')
+    checked('只有蓝牙版时直接列出')
   }
   {
-    // Tab（2026-11-06）：默认 WiFi 版在前；点过之后重新加载保持；两类都没有落在 WiFi 版（空态）；选相框模式优先蓝牙版
-    const { page, state } = loadListPage()
+    // 2026-12-11：不分 WiFi版 / 蓝牙版，一个列表，在线的在上面（原 2026-11-06 起的 Tab 各条撤掉）。
+    // 正连着的蓝牙版永远第一（2026-11-02 起的规则），其次在线的 WiFi 版（状态回来后挪上去），其余保持接口原顺序
+    const { page, state } = loadListPage({
+      devices: [
+        { id: '1', name: 'WiFi离线', versionType: 2, productDeviceId: 'E3:48:C2:1E:D4:28', deviceNo: 'E3:48:C2:1E:D4:28' },
+        { id: '2', name: '蓝牙未连', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:01' },
+        { id: '3', name: 'WiFi在线', versionType: 2, productDeviceId: 'D0:CF:13:F0:2F:F8', deviceNo: 'D0:CF:13:F0:2F:F8' },
+        { id: '4', name: '蓝牙已连', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:04' }
+      ],
+      connectedIds: ['4'],
+      info: { 'D0:CF:13:F0:2F:F8': { online: true, shadow: { battery: 50 } } }
+    })
+    state.hang = true
     await page.loadDevices()
-    assert.equal(page.data.showDeviceTabs, true, '两类都有：显示 Tab 切换（2026-12-04）')
-    assert.equal(page.data.deviceTab, 'wifi', '两类都有：默认 WiFi 版')
-    page.switchDeviceTab({ currentTarget: { dataset: { tab: 'ble' } } })
-    assert.equal(page.data.deviceTab, 'ble', '点蓝牙版切过去')
+    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '1', '2', '3'], '进页：已连接的蓝牙版在最上，其余保持原顺序')
+    state.hang = false
     await page.loadDevices()
-    assert.equal(page.data.deviceTab, 'ble', '用户点过 Tab，onShow 重拉列表不重置')
-    page.switchDeviceTab({ currentTarget: { dataset: { tab: 'x' } } })
-    assert.equal(page.data.deviceTab, 'ble', '非法 Tab 不理')
-    assert.deepEqual(state.navs, [], '切 Tab 不跳页')
+    await flush()
+    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '3', '1', '2'], 'WiFi 状态回来：在线的 WiFi 版挪到上面（正连着的蓝牙版仍第一）')
+    await page.loadDevices()
+    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '3', '1', '2'], '重拉列表沿用上次的 WiFi 状态，顺序不跳')
+    assert.equal(page.switchDeviceTab, undefined, '没有 Tab 切换了')
+    assert.equal(page.data.showDeviceTabs, undefined)
     const empty = loadListPage({ devices: [] })
     await empty.page.loadDevices()
-    assert.equal(empty.page.data.deviceTab, 'wifi', '没有设备：落在 WiFi 版，显示空态')
-    assert.equal(empty.page.data.showDeviceTabs, false, '没有设备：不显示 Tab 切换')
+    assert.equal(empty.page.data.devices.length, 0, '没有设备：显示空态')
     empty.page.goBind()
     assert.deepEqual(empty.state.navs, ['/subpackages/device/bind/bind'], '空态点击进搜索设备页')
-    const wifiOnly = loadListPage({ devices: [{ id: '1', name: 'WiFi', broadcastId: 'IJ_*', versionType: 2, productDeviceId: 'E3:48:C2:1E:D4:28' }] })
-    await wifiOnly.page.loadDevices()
-    assert.equal(wifiOnly.page.data.deviceTab, 'wifi')
-    assert.equal(wifiOnly.page.data.showDeviceTabs, false, '只有 WiFi 版：不显示 Tab 切换')
-    const select = loadListPage()
-    select.page.data.selectMode = true
-    await select.page.loadDevices()
-    assert.equal(select.page.data.deviceTab, 'ble', '选相框模式（只能选蓝牙版）优先蓝牙版')
-    // 2026-12-04：选过的 Tab 在只剩一类时让位给实际有的那一类，又有两类时回到选过的
-    const mixed = [
-      { id: '1', name: 'WiFi', broadcastId: 'IJ_*', versionType: 2, productDeviceId: 'E3:48:C2:1E:D4:28' },
-      { id: '2', name: '蓝牙', broadcastId: 'EF6-370', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:01' }
-    ]
-    const changing = loadListPage({ devices: mixed })
-    await changing.page.loadDevices()
-    changing.page.switchDeviceTab({ currentTarget: { dataset: { tab: 'ble' } } })
-    mixed.splice(1, 1) // 蓝牙版被删光
-    await changing.page.loadDevices()
-    assert.equal(changing.page.data.showDeviceTabs, false, '只剩 WiFi 版：Tab 隐藏')
-    assert.equal(changing.page.data.deviceTab, 'wifi', '只剩 WiFi 版：直接显示 WiFi 版，不停在看不到切换入口的空 Tab')
-    mixed.push({ id: '3', name: '蓝牙2', broadcastId: 'EF6-370', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:03' })
-    await changing.page.loadDevices()
-    assert.equal(changing.page.data.showDeviceTabs, true, '又有两类：Tab 回来')
-    assert.equal(changing.page.data.deviceTab, 'ble', '又有两类：回到用户选过的蓝牙版')
-    checked('Tab：默认 / 切换 / 重载保持 / 空态 / 选相框模式 / 只有一类时不显示')
+    const tabbed = loadListPage()
+    tabbed.page.onLoad({ tab: 'ble' })
+    await tabbed.page.loadDevices()
+    assert.equal(tabbed.page.data.devices.length, 3, '旧入口带 tab 也照样列出全部设备')
+    checked('一个列表：在线的在上（蓝牙已连接 / WiFi 在线），不再有 Tab')
   }
   {
-    // 首页设备卡带 tab 进来（2026-11-12）：点 WiFi 版卡默认 WiFi版 Tab，蓝牙版卡默认蓝牙版 Tab，重拉列表不被默认规则改掉
-    const ble = loadListPage()
-    ble.page.onLoad({ tab: 'ble' })
-    await ble.page.loadDevices()
-    assert.equal(ble.page.data.deviceTab, 'ble', '两类都有，从蓝牙版卡进来停在蓝牙版')
-    await ble.page.loadDevices()
-    assert.equal(ble.page.data.deviceTab, 'ble', '重拉列表保持')
-    const wifi = loadListPage({ devices: [{ id: '9', name: '蓝牙', broadcastId: 'EB-169', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:09' }] })
-    wifi.page.onLoad({ tab: 'wifi' })
-    await wifi.page.loadDevices()
-    // 2026-12-04 有意改口径：只有一类时不显示 Tab，原「停在指定的空 Tab」会让用户看不到已有的蓝牙版、也没有切换入口，
-    // 改为以实际有的那一类为准；「两类都有时停在指定 Tab」的判据见上面蓝牙版一条
-    assert.equal(wifi.page.data.deviceTab, 'ble', '指定了 WiFi版但只有蓝牙版：直接显示蓝牙版')
-    assert.equal(wifi.page.data.showDeviceTabs, false)
-    const none = loadListPage({ devices: [{ id: '9', name: '蓝牙', broadcastId: 'EB-169', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:09' }] })
-    none.page.onLoad({})
-    await none.page.loadDevices()
-    assert.equal(none.page.data.deviceTab, 'ble', '不带 tab（六宫格「我的设备」）仍按默认规则')
-    const bad = loadListPage()
-    bad.page.onLoad({ tab: 'x' })
-    await bad.page.loadDevices()
-    assert.equal(bad.page.data.deviceTab, 'wifi', '非法 tab 不认')
-    const select = loadListPage()
-    select.page.onLoad({ select: '1', tab: 'wifi' })
-    await select.page.loadDevices()
-    assert.equal(select.page.data.deviceTab, 'ble', '选相框模式不认 tab')
+    // 首页设备卡（2026-12-11）：直接进这台设备的详情（WiFi 版进 WiFi 详情），不再进设备列表；六宫格「我的设备」仍进列表、不带 tab
     const homeTpl = fs.readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8')
     const homeJs = fs.readFileSync(path.join(root, 'pages/home/home.js'), 'utf8')
-    assert.ok(/class="device-carousel" data-tab="\{\{item\.isWifi \? 'wifi' : 'ble'\}\}" bindtap="goDeviceList"/.test(homeTpl), '首页设备卡带 data-tab')
-    assert.ok(homeJs.includes('`/subpackages/device/list/list?tab=${tab}`'), '首页按卡片类型带 tab 跳设备列表')
-    checked('首页设备卡带 tab：列表默认停在对应 Tab')
+    assert.ok(/class="device-carousel" data-id="\{\{item\.id\}\}" data-wifi="\{\{item\.isWifi \? '1' : ''\}\}" bindtap="goDeviceDetail"/.test(homeTpl), '首页设备卡点了进详情')
+    const detailFn = homeJs.slice(homeJs.indexOf('  goDeviceDetail(event) {'), homeJs.indexOf('  // 六大入口的统一点击分发'))
+    assert.ok(detailFn.includes('`/subpackages/device/wifi-detail/wifi-detail?id=${id}`') && detailFn.includes('`/subpackages/device/detail/detail?id=${id}`'), 'WiFi 版进 WiFi 详情、蓝牙版进蓝牙详情')
+    assert.ok(/this\.navigatingDeviceList/.test(detailFn), '与进设备列表共用防连点锁')
+    assert.ok(!/list\?tab=/.test(homeJs), '不再带 tab 进设备列表')
+    checked('首页设备卡直接进设备详情')
   }
   {
     const tpl = fs.readFileSync(path.join(root, 'subpackages/device/list/list.wxml'), 'utf8')
-    // 2026-11-06：分组标题改 Tab，「按数量显示」挪到当前 Tab 有无设备决定列表 / 空态，「WiFi 版在前」挪到 Tab 顺序
-    assert.equal(tpl.indexOf('device-group-title'), -1, '分组标题已删（改 Tab）')
-    assert.ok(/data-tab="wifi" bindtap="switchDeviceTab">WiFi版<\/view>/.test(tpl) && /data-tab="ble" bindtap="switchDeviceTab">蓝牙版<\/view>/.test(tpl), '两个 Tab')
-    assert.ok(tpl.indexOf('data-tab="wifi"') < tpl.indexOf('data-tab="ble"'), 'WiFi版 Tab 在前')
-    assert.ok(/class="device-tabs device-tabs--\{\{deviceTab\}\}"/.test(tpl) && /class="device-tabs__indicator"/.test(tpl), '滑动指示器按当前 Tab 定位')
-    assert.ok(/wx:if="\{\{showDeviceTabs\}\}" class="device-tabs /.test(tpl), '两类都有才显示 Tab（2026-12-04）')
-    // 同日追加：添加按钮单独一行在上，Tab 在下一行（不与加号同行）
+    // 2026-12-11：Tab 去掉，所有设备一个列表；原「Tab / 指示器 / 当前 Tab 有设备才出列表」各条挪到一个列表上
+    assert.equal(tpl.indexOf('device-group-title'), -1, '分组标题已删')
+    assert.equal(tpl.indexOf('device-tabs'), -1, 'Tab 已删（2026-12-11）')
+    assert.equal(tpl.indexOf('switchDeviceTab'), -1)
     const toolbarAt = tpl.indexOf('<view class="device-toolbar">')
-    assert.ok(toolbarAt > -1 && toolbarAt < tpl.indexOf('class="device-tabs '), '添加按钮一行在 Tab 上方')
-    assert.ok(tpl.slice(toolbarAt, tpl.indexOf('class="device-tabs ')).indexOf('bindtap="goBind"') > -1, '添加按钮仍进搜索设备页')
-    assert.equal(tpl.indexOf('device-tab-bar'), -1, '不再把 Tab 和加号放同一行')
-    assert.ok(/wx:if="\{\{deviceTab === 'wifi' \? wifiCount : bleCount\}\}" class="device-list"/.test(tpl), '当前 Tab 有设备才出列表')
+    assert.ok(toolbarAt > -1 && toolbarAt < tpl.indexOf('class="device-list"'), '添加按钮一行在列表上方')
+    assert.ok(tpl.slice(toolbarAt, tpl.indexOf('class="device-list"')).indexOf('bindtap="goBind"') > -1, '添加按钮仍进搜索设备页')
+    assert.ok(/wx:if="\{\{devices\.length\}\}" class="device-list"/.test(tpl), '有设备才出列表')
+    assert.ok(/共 \{\{devices\.length\}\} 台设备/.test(tpl), '设备数是全部设备')
     const emptyTab = tpl.slice(tpl.indexOf('class="empty-tab glass-panel"'))
     assert.ok(/^class="empty-tab glass-panel"[^>]*bindtap="goBind"/.test(emptyTab), '空态整块点击进搜索设备页')
     assert.ok(/empty_device_art\.png/.test(emptyTab) && /home-add-icon\.png/.test(emptyTab), '空态：默认设备图 + 加号')
     assert.ok(/wx:else class="empty-tab glass-panel"/.test(tpl), '空态是列表的 wx:else')
-    assert.ok(/<view class="empty-tab__title">暂无设备<\/view>/.test(tpl), '空态只在一台都没有时出现，标题「暂无设备」（2026-12-04）')
+    assert.ok(/<view class="empty-tab__title">暂无设备<\/view>/.test(tpl), '空态标题「暂无设备」')
+    const list = tpl.slice(tpl.indexOf('class="device-list"'), tpl.indexOf('class="empty-tab glass-panel"'))
+    assert.equal((list.match(/wx:for="\{\{devices\}\}"/g) || []).length, 1, '两类卡片在同一个循环里渲染')
     const bleStart = tpl.indexOf('wx:if="{{!item.isWifi}}"')
     const wifiCard = tpl.slice(tpl.indexOf('wx:if="{{item.isWifi}}"'), bleStart)
-    assert.ok(tpl.lastIndexOf("deviceTab === 'wifi'}}", tpl.indexOf('wx:if="{{item.isWifi}}"')) > -1, 'WiFi 卡只在 WiFi版 Tab 下渲染')
     assert.ok(/catchtap="startWifiProjection"/.test(wifiCard) && /catchtap="openWifiSlideshow"/.test(wifiCard), 'WiFi 卡：投屏 + 轮播设置')
     assert.ok(/<text>轮播设置<\/text>/.test(wifiCard) && wifiCard.indexOf('刷新状态</text>') === -1, '按钮文案改为轮播设置')
     assert.equal(wifiCard.indexOf('toggleConnection'), -1, 'WiFi 卡没有蓝牙连接 / 断开')
@@ -366,10 +334,9 @@ async function main() {
     const json = JSON.parse(fs.readFileSync(path.join(root, 'subpackages/device/list/list.json'), 'utf8'))
     assert.equal(json.usingComponents['signal-bars'], '/components/signal-bars/signal-bars')
     const css = fs.readFileSync(path.join(root, 'subpackages/device/list/list.wxss'), 'utf8')
-    assert.ok(/\.device-tabs--ble \.device-tabs__indicator \{[^}]*translateX\(100%\)/.test(css), '切到蓝牙版指示器平移一格')
-    assert.ok(/\.device-tab\.is-active \{[^}]*color: #ffffff/.test(css), '选中 Tab 白字')
+    assert.equal(/\.device-tab/.test(css), false, 'Tab 样式一并删掉')
     assert.ok(/\.empty-tab__plus \{[^}]*position: absolute/.test(css), '加号压在设备图右下')
-    checked('模板：Tab、空态、WiFi 卡按钮、蓝牙卡按钮不变')
+    checked('模板：一个列表、空态、WiFi 卡按钮、蓝牙卡按钮不变')
   }
   console.log(`device-list-wifi-group: ${checks} groups passed`)
 }

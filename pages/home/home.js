@@ -57,7 +57,8 @@ const SCENE_ALIASES = {
 }
 
 // 未设置头像时的兜底图：与「我的」页保持一致
-const DEFAULT_AVATAR = '/assets/images/mine-header.jpg'
+// 用户没有头像时的默认头像（2026-12-11 换成产品给的星宝默认头像，原为灰色人像 mine-header.jpg）
+const DEFAULT_AVATAR = '/assets/images/default-avatar.png'
 
 // 未绑定设备时的占位卡片。电量置未知：这是一张假设备卡，给它一个像模像样的 30% 会和真实设备
 // 的电量混为一谈——历史上正是这个 30 通过 normalizeDevice 的兜底泄漏成了所有真实设备的默认电量。
@@ -933,21 +934,41 @@ Page(tapGuard.wrap({
     })
   },
 
-  // 点击设备轮播卡片：进入设备列表页。
-  // 轮播卡片面积大易被快速连点，连点会触发两次 navigateTo，
+  // 进入设备列表页（六宫格「我的设备」）。
+  // 卡片面积大易被快速连点，连点会触发两次 navigateTo，
   // 第二次路由找不到首次正在切换的 webview 即报 “routeDone with a webviewId X is not found”，
-  // 故加锁：路由完成（complete）前忽略后续点击。
-  // 2026-11-12：从设备卡进来带 tab（卡片 data-tab，WiFi 版 wifi / 蓝牙版 ble），列表默认停在该类 Tab；
-  // 六宫格「我的设备」也走这里但不带事件，仍按列表页默认规则选 Tab。
-  goDeviceList(event) {
+  // 故加锁：路由完成（complete）前忽略后续点击。设备卡进详情（goDeviceDetail）共用同一把锁。
+  // 2026-12-11 列表不再分 WiFi版 / 蓝牙版 Tab，不再带 tab 参数。
+  goDeviceList() {
+    if (this.navigatingDeviceList) {
+      return
+    }
+    this.navigatingDeviceList = true
+    wx.navigateTo({
+      url: '/subpackages/device/list/list',
+      complete: () => {
+        this.navigatingDeviceList = false
+      }
+    })
+  },
+
+  // 点击设备轮播卡片：直接进这台设备的详情页（2026-12-11 产品要求，原来先进设备列表）。
+  // WiFi 版进 WiFi 详情、蓝牙版进蓝牙详情（与设备列表点卡片同一判断）；拿不到设备 id 时退回设备列表。
+  goDeviceDetail(event) {
     if (this.navigatingDeviceList) {
       return
     }
     const dataset = (event && event.currentTarget && event.currentTarget.dataset) || {}
-    const tab = dataset.tab === 'wifi' || dataset.tab === 'ble' ? dataset.tab : ''
+    const id = dataset.id
+    if (id === undefined || id === null || id === '') {
+      this.goDeviceList()
+      return
+    }
     this.navigatingDeviceList = true
     wx.navigateTo({
-      url: tab ? `/subpackages/device/list/list?tab=${tab}` : '/subpackages/device/list/list',
+      url: dataset.wifi
+        ? `/subpackages/device/wifi-detail/wifi-detail?id=${id}`
+        : `/subpackages/device/detail/detail?id=${id}`,
       complete: () => {
         this.navigatingDeviceList = false
       }

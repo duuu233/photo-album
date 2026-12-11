@@ -15,7 +15,7 @@
 const REMIND = 'remind'
 
 const TEXT = {
-  title: '固件升级',
+  title: '版本升级',
   confirm: '立即升级',
   cancel: '取消'
 }

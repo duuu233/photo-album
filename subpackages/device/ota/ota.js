@@ -431,7 +431,7 @@ Page(fold.adapt({
       }, viewData, willAutoStart ? {
         screenStatus: 'progress',
         statusTitle: '准备升级',
-        statusDesc: '正在准备固件升级，请保持电子纸设备已开机并靠近手机…',
+        statusDesc: '正在准备版本升级，请保持电子纸设备已开机并靠近手机…',
         artImage: artFor('progress'),
         progressPercent: 0,
         showPrimary: false
@@ -605,8 +605,8 @@ Page(fold.adapt({
       header: '固件传输中',
       transferring: '固件传输中',
       retry: '固件传输中',
-      verifying: '固件升级中',
-      done: '固件升级中'
+      verifying: '版本升级中',
+      done: '版本升级中'
     }
     const statusTitle = STAGE_TITLE[phase] || this.data.statusTitle
     // 协议层给的说明文案（形如「传输中：1234/56789 字节（12/345 包）」「握手中（MTU 247）」）。
@@ -861,7 +861,7 @@ Page(fold.adapt({
       const aborted = this._abortUpgrade || (error && error.message === 'OTA_ABORTED')
       const message = aborted
         ? '升级已中断：升级过程中手机切到后台或页面离开。请保持屏幕常亮后重试。'
-        : (error.message || '固件升级失败')
+        : (error.message || '版本升级失败')
       // 还没碰过设备就失败了（升级包下载/读取/校验阶段，见 ota-ble.upgradeFirmware 的 deviceUntouched）：
       // 链路与设备都完好，ota-ble 也没有断链。此时再做记录级复位，就会把用户已经连着的那条连接
       // 标记成未连接、并删掉直连缓存 —— 下次连接白花一整轮扫描。一次网络失败不该有这种代价。

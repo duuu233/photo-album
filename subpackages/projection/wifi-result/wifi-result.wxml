@@ -7,43 +7,47 @@
   <page-nav title="投屏"></page-nav>
 
   <view class="mock-content wifi-result-content">
-    <view class="wifi-result-card glass-panel">
-      <!-- 2026-10-29：中间不再放投屏图片，改为状态图标（与蓝牙版结果页同一组：进行中 / 成功 / 失败） -->
-      <image class="wifi-result-art" src="{{phase !== 'done' ? '/assets/images/upload-icon01.png' : (total > 0 && successCount === total ? '/assets/images/upload-icon03.png' : '/assets/images/upload-icon02.png')}}" mode="aspectFit"></image>
-      <view class="wifi-result-device">{{deviceName}}<text wx:if="{{total > 1}}">　第 {{current + 1}} / {{total}} 张</text></view>
-      <view class="wifi-result-stage {{phase === 'done' && successCount === total ? 'is-success' : ''}} {{phase === 'done' && successCount < total ? 'is-failed' : ''}}">{{stageText}}</view>
+    <!-- 2026-12-11 版式与蓝牙版结果页统一（产品要求）：状态图标、标题、说明、大号百分比与进度条的尺寸和位置照蓝牙版 result 页，
+         样式类名也用同一套（result-* / progress-*，见 wifi-result.wxss）；原「准备投屏 → 图片上传中 → 图片处理中 → 已发送」
+         四步步骤卡去掉，投屏中改为下方两条文字备注（同蓝牙版 progress-tips） -->
+    <view class="result-body">
+      <!-- 状态图标（2026-10-29 起与蓝牙版结果页同一组：进行中 / 成功 / 失败） -->
+      <image class="result-art" src="{{phase !== 'done' ? '/assets/images/upload-icon01.png' : (total > 0 && successCount === total ? '/assets/images/upload-icon03.png' : '/assets/images/upload-icon02.png')}}" mode="aspectFit"></image>
+      <view class="result-title">{{stageText}}</view>
+      <view class="result-desc">{{deviceName}}</view>
       <view wx:if="{{phase === 'done' && carouselTip}}" class="wifi-result-carousel">{{carouselTip}}</view>
-      <view wx:if="{{phase === 'running'}}" class="wifi-result-progress">
-        <view class="wifi-result-progress__bar"><view class="wifi-result-progress__fill" style="width: {{progress}}%;"></view></view>
-        <text class="wifi-result-progress__num">{{progress}}%</text>
-      </view>
-      <view class="wifi-result-note">进度含图片上传与处理；发送后设备会自行下载并刷新屏幕，多张时只在最后一张刷屏</view>
-    </view>
 
-    <!-- 投屏步骤（2026-11-12）：准备投屏 → 图片上传中 → 图片处理中 → 已发送，屏幕即将刷新，对应上方进度文案；
-         样式与交互同配网状态页：未开始白圈序号、进行中转圈、通过打勾、失败在当前步打叉。
-         只有单张投屏显示（2026-11-13）；批量投屏照原样只显示进度卡与逐张列表 -->
-    <view wx:if="{{total <= 1}}" class="cast-steps glass-panel">
-      <view wx:for="{{steps}}" wx:key="key" class="cast-step is-{{item.status}}">
-        <view class="step-icon">
-          <view wx:if="{{item.status === 'loading'}}" class="step-icon__spinner"></view>
-          <text wx:elif="{{item.status === 'done'}}" class="step-icon__mark">✓</text>
-          <text wx:elif="{{item.status === 'fail'}}" class="step-icon__mark">×</text>
-          <text wx:else class="step-icon__no">{{index + 1}}</text>
+      <block wx:if="{{phase === 'running'}}">
+        <view class="progress-percent">{{progress}}<text class="progress-percent__sign">%</text></view>
+        <view class="progress-wrap">
+          <view class="progress-bar">
+            <view class="progress-fill" style="width: {{progress}}%;"></view>
+          </view>
+          <text class="progress-count">{{current + 1}}/{{total}}</text>
         </view>
-        <text class="step-text">{{item.text}}</text>
-      </view>
-    </view>
+      </block>
 
-    <!-- 逐张列表最多露 4 行，多出的上下滑动查看；投到第几张就滚到那一行（listAnchor） -->
-    <view wx:if="{{total > 1}}" class="wifi-result-list glass-panel">
-      <scroll-view scroll-y scroll-with-animation class="wifi-result-list__scroll" scroll-into-view="{{listAnchor}}">
-        <view wx:for="{{items}}" wx:key="key" id="wifi-row-{{index}}" class="wifi-result-row is-{{item.status}}">
-          <image class="wifi-result-row__thumb" src="{{item.src}}" mode="aspectFill"></image>
-          <text class="wifi-result-row__no">第 {{index + 1}} 张</text>
-          <text class="wifi-result-row__text">{{item.text}}</text>
+      <!-- 逐张列表最多露 4 行，多出的上下滑动查看；投到第几张就滚到那一行（listAnchor） -->
+      <view wx:if="{{total > 1}}" class="wifi-result-list glass-panel">
+        <scroll-view scroll-y scroll-with-animation class="wifi-result-list__scroll" scroll-into-view="{{listAnchor}}">
+          <view wx:for="{{items}}" wx:key="key" id="wifi-row-{{index}}" class="wifi-result-row is-{{item.status}}">
+            <image class="wifi-result-row__thumb" src="{{item.src}}" mode="aspectFill"></image>
+            <text class="wifi-result-row__no">第 {{index + 1}} 张</text>
+            <text class="wifi-result-row__text">{{item.text}}</text>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view wx:if="{{phase === 'running'}}" class="progress-tips glass-panel">
+        <view class="progress-tip-item">
+          <text class="progress-tip-index">1</text>
+          <text class="progress-tip-text">投屏过程请保持手机亮屏，电子纸设备网络正常</text>
         </view>
-      </scroll-view>
+        <view class="progress-tip-item">
+          <text class="progress-tip-index">2</text>
+          <text class="progress-tip-text">图片在我的上传中可继续操作</text>
+        </view>
+      </view>
     </view>
   </view>
 
@@ -54,7 +58,7 @@
     <view class="wifi-result-secondary" hover-class="none" bindtap="backHome">返回首页</view>
   </view>
 
-  <!-- 「拍照 / 相册」选择弹层（与蓝牙版结果页同款）。点遮罩关闭；弹层内部 catchtap="noop" 阻止冒泡 -->
+  <!-- 「拍照 / 相册 / 官方图库」选择弹层（与蓝牙版结果页同款）。点遮罩关闭；弹层内部 catchtap="noop" 阻止冒泡 -->
   <view class="media-mask" wx:if="{{showMediaSheet}}" catchtouchmove="noop" bindtap="hideMediaSheet">
     <view class="bottom-sheet media-sheet {{mediaSheetClosing ? 'pop-closing-sheet' : ''}}" catchtap="noop">
       <view class="media-sheet-title">选择投屏方式</view>
@@ -77,6 +81,20 @@
           </view>
         </view>
         <image class="round-arrow" src="/assets/images/home-album-card-right-icon.png" mode="aspectFit" />
+      </view>
+      <!-- 官方图库（2026-12-11 产品要求）：投屏完成后「继续投屏」也能直接去官方图库挑图；
+           图库详情的「投屏」自己选设备、连接后进预览，与首页六宫格「官方图库」同一条路 -->
+      <view class="media-option" hover-class="none" bindtap="chooseGallery">
+        <view class="media-option-left">
+          <view class="media-art mini gallery-art">
+            <image class="gallery-art__icon" src="/assets/images/home-icon05.png" mode="aspectFit" />
+          </view>
+          <view class="media-option-copy">
+            <view>官方图库</view>
+            <text>从官方图库选择图片</text>
+          </view>
+        </view>
+        <image class="round-arrow round-arrow--gallery" src="/assets/images/home-icon15.png" mode="aspectFit" />
       </view>
       <view class="cancel-action" hover-class="none" bindtap="hideMediaSheet">取消</view>
     </view>

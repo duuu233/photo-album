@@ -318,7 +318,7 @@
 }
 
 .media-sheet {
-  height: 706rpx;
+  height: 854rpx;
   padding: 42rpx 48rpx 0;
 }
 
@@ -378,6 +378,27 @@
 .round-arrow {
   width: 118rpx;
   height: 118rpx;
+}
+
+/* 官方图库选项的图：没有现成的小图卡，用首页六宫格的官方图库线稿图标，垫一块浅橙底做成同款图卡 */
+.gallery-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff3e6;
+  border-radius: 24rpx;
+}
+
+.gallery-art__icon {
+  width: 56rpx;
+  height: 56rpx;
+}
+
+/* 首页官方图库的橙色箭头徽标（home-icon15）圆底占比比另两张大，缩到圆底与它们一样大并居中对齐 */
+.round-arrow--gallery {
+  width: 88rpx;
+  height: 88rpx;
+  margin-right: 15rpx;
 }
 
 .cancel-action {

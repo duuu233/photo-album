@@ -294,7 +294,7 @@ async function main() {
     const main = loadPage({ info: { status: 'ONLINE', online: true, firmwareVersion: '0.6.1' } })
     main.page.onLoad({ id: '9' })
     await flush()
-    assert.equal(main.page.data.navTitle, '固件升级')
+    assert.equal(main.page.data.navTitle, '版本升级', '2026-12-11「固件升级」统一改名「版本升级」')
     assert.equal(main.page.data.confirmText, '立即升级')
     assert.equal(main.page.data.showCurrent, true, '普通固件升级照常显示当前版本')
     assert.equal(main.page.data.showArt, true, '普通固件升级照常显示顶部图标')
@@ -488,7 +488,7 @@ async function main() {
   }
   {
     const m = require('../utils/wifi-messages')
-    assert.equal(m.toItem({ id: 1, type: 'OTA_SUCCESS', payload: { version: '0.6.2', baseVersion: '0.6.1' } }).title, '固件升级成功')
+    assert.equal(m.toItem({ id: 1, type: 'OTA_SUCCESS', payload: { version: '0.6.2', baseVersion: '0.6.1' } }).title, '版本升级成功', '2026-12-11 改名')
     assert.equal(m.toItem({ id: 1, type: 'OTA_SUCCESS', payload: { version: '0.6.2', baseVersion: '0.6.1' } }).detail, '0.6.1 → 0.6.2')
     assert.equal(m.toItem({ id: 2, type: 'OTA_FAILED', payload: { version: '0.6.2', baseVersion: '0.6.1', reason: 'timeout' } }).detail, '0.6.1 → 0.6.2，升级超时')
     assert.equal(m.toItem({ id: 3, type: 'OTA_SUCCESS', payload: { version: '0.6.2', reason: 'corrected' } }).detail, '目标版本 0.6.2', 'corrected 按升级成功展示')
@@ -499,7 +499,7 @@ async function main() {
     const device = app.subpackages.find(item => item.root === 'subpackages/device')
     assert.ok(device.pages.indexOf('wifi-ota/wifi-ota') > -1, '页面已注册')
     const tpl = read('subpackages/device/wifi-detail/wifi-detail.wxml')
-    assert.ok(/bindtap="openOta"[\s\S]*?固件升级/.test(tpl), '详情页有固件升级入口')
+    assert.ok(/bindtap="openOta"[\s\S]*?版本升级/.test(tpl), '详情页有版本升级入口（2026-12-11 由「固件升级」改名）')
     assert.ok(/wx:if="\{\{otaHasUpdate\}\}"/.test(tpl), '有新版本红点')
     const api = read('utils/iot-api.js')
     assert.ok(api.indexOf("'/api/device/ota'") > -1 && api.indexOf("'/api/device/ota/status'") > -1, '接口路径')

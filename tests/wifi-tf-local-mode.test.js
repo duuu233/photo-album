@@ -339,7 +339,8 @@ async function main() {
     assert.ok(/wifiStatus\.ensureOnline/.test(read('subpackages/ai/chat/chat.js')) && /wifiStatus\.ensureOnline/.test(read('subpackages/gallery/detail/detail.js')), '不可投的 WiFi 版选了仍拦下')
     const resultTpl = read('subpackages/projection/wifi-result/wifi-result.wxml')
     assert.equal(resultTpl.indexOf('src="{{items[current].src}}"'), -1, '投屏进度页中间不再放投屏图片')
-    assert.ok(/class="wifi-result-art"[^>]*upload-icon01\.png/.test(resultTpl), '改为状态图标')
+    // 2026-12-11 版式改成与蓝牙版结果页一致，状态图标的类名随之由 wifi-result-art 改为 result-art（判据不变）
+    assert.ok(/class="result-art"[^>]*upload-icon01\.png/.test(resultTpl), '改为状态图标')
     checked('模板与入口')
   }
   console.log(`wifi-tf-local-mode: ${checks} groups passed`)

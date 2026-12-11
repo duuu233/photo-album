@@ -7,8 +7,8 @@
   <scroll-view class="article-scroll" scroll-y>
     <view class="glass-card article-card">
       <view class="article-title">《BoltStar 隐私政策》</view>
-      <!-- 日期与版本号照抄文档页首那一行（法务口径，端上不另拼） -->
-      <view class="article-meta">{{docMeta}}</view>
+      <!-- 日期与版本号照抄文档页首那一行（法务口径，端上不另拼）；2026-12-11 起每项一行（换行在 privacy.js 里插） -->
+      <view class="article-meta"><text>{{docMeta}}</text></view>
 
       <block wx:for="{{blocks}}" wx:key="key">
         <view wx:if="{{item.type === 'h2'}}" class="article-section-title">{{item.text}}</view>

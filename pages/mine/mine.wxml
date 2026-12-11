@@ -42,7 +42,7 @@
         <image
           wx:else
           class="profile-avatar"
-          src="/assets/images/mine-header.jpg"
+          src="/assets/images/default-avatar.png"
           mode="aspectFill" />
         <view class="profile-copy">
           <text class="profile-name" decode="{{true}}">{{nickName}}</text>

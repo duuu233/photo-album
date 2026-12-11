@@ -22,12 +22,8 @@
       <view class="empty-device__btn" hover-class="none" bindtap="retryLoad">重新加载</view>
     </view>
 
-    <!-- WiFi 版 / 蓝牙版改为 Tab 切换（2026-11-06，样式与交互同投屏记录页 record-tabs：胶囊底 + 滑动橙色指示器，点击即切）。
-         取代 2026-10-27 的上下分组标题；两个 Tab 都遍历同一份 devices（各自按 isWifi 过滤），本地切换不重新请求，
-         连接 / 投屏 / 改名等原有逻辑都按 devices 找设备，不受 Tab 影响。添加按钮常驻（原只在有设备时显示），
-         同日按用户要求放回 Tab 上方单独一行（右对齐），Tab 在下一行占满宽度。
-         当前 Tab 没有设备时显示默认设备图 + 加号，整块点击进搜索设备页（goBind）。
-         2026-12-04：列表里同时有 WiFi 版和蓝牙版才显示 Tab（showDeviceTabs）；只有一类时不显示 Tab，直接列出那一类。 -->
+    <!-- 2026-12-11 起不再区分 WiFi版 / 蓝牙版（去掉 2026-11-06 的 Tab）：所有设备一个列表，在线的排在上面
+         （蓝牙版已连接、WiFi 版在线，见 list.js sortDevices）。添加按钮常驻、单独一行；没有设备显示默认设备图 + 加号，整块点击进搜索设备页（goBind）。 -->
     <block wx:else>
     <view class="device-toolbar">
       <view class="device-add-btn" hover-class="device-add-btn--hover" aria-label="添加设备" bindtap="goBind">
@@ -35,16 +31,9 @@
       </view>
     </view>
 
-    <view wx:if="{{showDeviceTabs}}" class="device-tabs device-tabs--{{deviceTab}}">
-      <view class="device-tabs__indicator"></view>
-      <view class="device-tab {{deviceTab === 'wifi' ? 'is-active' : ''}}" hover-class="none" data-tab="wifi" bindtap="switchDeviceTab">WiFi版</view>
-      <view class="device-tab {{deviceTab === 'ble' ? 'is-active' : ''}}" hover-class="none" data-tab="ble" bindtap="switchDeviceTab">蓝牙版</view>
-    </view>
+    <view wx:if="{{devices.length}}" class="device-count">共 {{devices.length}} 台设备</view>
 
-    <view wx:if="{{deviceTab === 'wifi' ? wifiCount : bleCount}}" class="device-count">共 {{deviceTab === 'wifi' ? wifiCount : bleCount}} 台设备</view>
-
-    <view wx:if="{{deviceTab === 'wifi' ? wifiCount : bleCount}}" class="device-list">
-      <block wx:if="{{deviceTab === 'wifi'}}">
+    <view wx:if="{{devices.length}}" class="device-list">
       <block wx:for="{{devices}}" wx:key="id" wx:for-index="index">
         <!-- WiFi 版卡片（2026-10-27）：不走蓝牙，状态来自 IoT 设备信息（在线 / 信号 / 电量）；
              按钮：投屏、轮播设置（V1.4 更新说明 1.5：原「刷新状态」改为「轮播设置」，状态只在进页时查一次，本页没有下拉刷新）。设备图、改名同蓝牙版。 -->
@@ -61,7 +50,7 @@
                   <image class="edit-name-icon" src="/assets/images/edit-icon01.png" mode="aspectFit"></image>
                 </view>
               </view>
-              <!-- 设备ID 前加尺寸（2026-10-27）：只显示后台产品配置的 sizeModel，不带 WiFi版 / 蓝牙版（Tab 已区分），没配 --寸 -->
+              <!-- 设备ID 前加尺寸（2026-10-27）：只显示后台产品配置的 sizeModel，没配 --寸；WiFi版 / 蓝牙版看状态行的图标 -->
               <view class="device-id"><text>{{item.sizeModel || '--寸'}}</text><text wx:if="{{item.productDeviceId}}"> · 设备ID {{item.productDeviceId}}</text></view>
               <view class="device-meta">
                 <view class="wifi-state is-{{item.wifiStatus}}">
@@ -98,11 +87,6 @@
             </view>
           </view>
         </view>
-      </block>
-      </block>
-
-      <block wx:else>
-      <block wx:for="{{devices}}" wx:key="id" wx:for-index="index">
         <view class="device-card glass-panel {{item.connected ? '' : 'is-offline'}} {{reorderingDeviceId === '' + item.id ? 'device-card--promoted' : ''}}" wx:if="{{!item.isWifi}}" data-id="{{item.id}}" bindtap="selectDevice">
           <view class="device-card__main">
             <!-- 2026-07-19 产品要求：设备图与首页设备卡同图（首页/列表/详情等六处同口径），不区分连接状态；
@@ -155,11 +139,9 @@
           </view>
         </view>
       </block>
-      </block>
     </view>
 
-    <!-- 没有设备：默认设备图 + 右下角加号，整块可点，进搜索设备页。
-         2026-12-04 起只有一类时直接显示那一类，空态只在一台设备都没有时出现（此时不显示 Tab），标题改为「暂无设备」 -->
+    <!-- 没有设备：默认设备图 + 右下角加号，整块可点，进搜索设备页，标题「暂无设备」 -->
     <view wx:else class="empty-tab glass-panel" hover-class="empty-tab--hover" aria-label="添加设备" bindtap="goBind">
       <view class="empty-tab__art">
         <image class="empty-tab__img" src="/assets/images/empty_device_art.png" mode="aspectFit"></image>
