@@ -408,9 +408,9 @@ Page(fold.adapt({
     }
     this.setData({ scanning: true, devices: [] })
     try {
+      // 拿不到位置的原因已在 getCurrentLocation 里如实提示过（2026-12-12）
       const location = await permission.getCurrentLocation()
       if (!location) {
-        toast.warn({ title: '请先授权定位', icon: 'none' })
         return
       }
       await bluetooth.openAdapter()
@@ -437,10 +437,8 @@ Page(fold.adapt({
         bluetooth.showEmptyResultGuide() // 鸿蒙兼容兜底：搜不到时给鸿蒙用户排查引导
       }
     } catch (error) {
-      // 系统级「附近设备」权限被拒：弹引导去系统设置
-      if (error.code === 'PERMISSION_DENIED') {
-        bluetooth.showPermissionGuide()
-      } else {
+      // 系统「附近设备」权限 / 小程序蓝牙授权 / 隐私保护指引：弹对应引导，其余如实 toast
+      if (!bluetooth.showErrorGuide(error)) {
         toast.warn({ title: error.message || '扫描失败', icon: 'none' })
       }
     } finally {

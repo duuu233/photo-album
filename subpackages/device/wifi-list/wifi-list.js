@@ -151,6 +151,8 @@ Page(fold.adapt({
       console.warn('[WiFi列表] 蓝牙连接设备失败', error && error.message)
       if (current()) {
         this.setData({ scanning: false, tip: '连接设备失败，请将手机靠近设备后重新搜索' })
+        // 蓝牙被隐私保护 / 权限拦截时弹对应引导（2026-12-12），否则用户只看到「靠近设备」会白试
+        bluetooth.showErrorGuide(error)
       }
       return
     }

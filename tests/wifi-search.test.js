@@ -310,7 +310,7 @@ async function main() {
 
   // ── ④ WiFi 列表页 → 账号密码页 ──
   const loadList = options => {
-    const world = { closed: 0, scans: 0, connects: [] }
+    const world = { closed: 0, scans: 0, connects: [], guides: [] }
     const session = {
       async scanWifi(timeout, onBatch) {
         world.scans++
@@ -339,7 +339,8 @@ async function main() {
     const loaded = loadPage('subpackages/device/wifi-list/wifi-list.js', () => ({
       system: { getLayoutMetrics: () => ({ statusBarHeight: 20, safeBottom: 0 }) },
       'fold-adapt': { adapt: value => value },
-      bluetooth: { async openAdapter() {}, async whenScanStopped() {} },
+      // showErrorGuide（2026-12-12）：连设备失败时列表页先问一下有没有隐私 / 权限引导可弹；这里记下调用，普通失败不弹
+      bluetooth: { async openAdapter() {}, async whenScanStopped() {}, showErrorGuide: error => { world.guides.push(error && error.code); return false } },
       blufi: {
         async connect(id) { world.connects.push(id); if (options.connectError) throw new Error('fail'); return session },
         is24GChannel: require('../utils/blufi').is24GChannel
@@ -469,6 +470,7 @@ async function main() {
     await flush()
     assert.equal(failed.page.data.scanning, false)
     assert.ok(/连接设备失败/.test(failed.page.data.tip))
+    assert.equal(failed.world.guides.length, 1, '连设备失败时问一次隐私 / 权限引导（2026-12-12），普通失败照旧只给提示语')
     const silent = loadList({ list: null })
     silent.page.onLoad({})
     await flush()

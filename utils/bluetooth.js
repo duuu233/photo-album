@@ -2,6 +2,8 @@ const protocol = require('./frame-protocol')
 const api = require('./api')
 const broadcastMatch = require('./broadcast-match')
 const signal = require('./signal')
+const privacy = require('./privacy')
+const rtlog = require('./realtime-log')
 
 // 共享扫描会话：硬件扫描全局只有一路（activeScan），并发的 discoverDevices 调用作为「订阅者」
 // 挂到同一会话上，各自带自己的 onUpdate/until/timeout，各自命中/到点各自 resolve；
@@ -141,7 +143,8 @@ function isMiniProgramBluetoothDenied(errMsg) {
   )
 }
 
-// openBluetoothAdapter 失败原因归一化：区分「小程序蓝牙授权没开」「蓝牙没开」「系统权限没给」「其它」。
+// openBluetoothAdapter 失败原因归一化：区分「隐私保护拦截」「小程序蓝牙授权没开」「蓝牙没开」「系统权限没给」「其它」。
+// - PRIVACY_NOT_AGREED / PRIVACY_NOT_DECLARED（2026-12-12）：被微信隐私保护拦截（见 utils/privacy.js），去设置页开蓝牙权限也没用。
 // - MP_BLUETOOTH_DENIED：小程序自身的蓝牙授权被拒。这是可以用 wx.openSetting 拉起小程序设置页
 //   自助修复的一类，单独打标记（2026-08-01 新增，此前会被下面的 permission denied 分支误判成
 //   「微信缺少附近设备权限」，把用户引到系统设置里白转一圈）。
@@ -150,6 +153,15 @@ function isMiniProgramBluetoothDenied(errMsg) {
 function describeAdapterError(error) {
   const errMsg = ((error && error.errMsg) || '').toLowerCase()
   const errCode = error && error.errCode
+
+  // 隐私保护拦截必须最先判（2026-12-12 紧急修复）：用户没同意隐私保护指引时微信回
+  // 「openBluetoothAdapter:fail privacy permission is not authorized」（errno 104），原文含 authorized，
+  // 以前被下面「小程序蓝牙授权被拒」的 authorize 子串吃掉，弹「去设置打开本小程序的蓝牙权限」——
+  // 设置里蓝牙本来就开着，用户怎么点都过不去（反馈「授权了也还是提示没有权限」）。
+  const privacyCode = privacy.privacyCodeOf(error)
+  if (privacyCode) {
+    return { code: privacyCode, message: privacy.messageOf(privacyCode) }
+  }
 
   // 小程序蓝牙授权被拒：必须排在下面两条之前——微信有时同时带 10001 和 auth deny，
   // 先判 10001 会把它归成「手机蓝牙没开」，用户去开手机蓝牙也修不好。
@@ -184,6 +196,8 @@ function openAdapter() {
     wx.openBluetoothAdapter({
       success: resolve,
       fail(error) {
+        // 原始报错留痕（正式版没有本地日志，现场只能靠实时日志看到微信给的原文 / errno）
+        rtlog.warn('蓝牙', 'openBluetoothAdapter 失败', error)
         const detail = describeAdapterError(error)
         const err = new Error(detail.message)
         err.code = detail.code // 供页面层判断是否要弹「去系统设置」引导
@@ -222,6 +236,25 @@ function showBluetoothSwitchGuide() {
       }
     }
   })
+}
+
+// 搜索 / 连接失败里「能给出引导」的几类统一在这里弹（2026-12-12 收口，加上隐私保护拦截）：
+// 系统「附近设备」权限、小程序蓝牙授权、隐私保护指引未同意 / 未声明。返回 true 表示已提示，调用方不要再 toast。
+function showErrorGuide(error) {
+  const code = error && error.code
+  if (code === 'PERMISSION_DENIED') {
+    showPermissionGuide()
+    return true
+  }
+  if (code === 'MP_BLUETOOTH_DENIED') {
+    showBluetoothSwitchGuide()
+    return true
+  }
+  if (privacy.isPrivacyCode(code)) {
+    privacy.showGuide(code)
+    return true
+  }
+  return false
 }
 
 // 鸿蒙兼容兜底：适配器已打开但一台设备都没搜到时，鸿蒙存在「权限全开仍搜不到」的已知问题，
@@ -572,6 +605,7 @@ async function discoverDevices(options) {
         // 起扫失败与 openBluetoothAdapter 失败是同一批原因（蓝牙关了 / 小程序蓝牙授权被拒 /
         // 系统「附近设备」权限没给），走同一套归一化，别把 "startBluetoothDevicesDiscovery:fail
         // auth deny" 这种英文原文直接抛到 toast 上（2026-08-01）。
+        rtlog.warn('蓝牙', 'startBluetoothDevicesDiscovery 失败', error)
         const detail = describeAdapterError(error)
         const scanError = new Error(
           detail.code === 'UNKNOWN' ? error.errMsg || '蓝牙搜索失败' : detail.message
@@ -616,6 +650,7 @@ module.exports = {
   resetScanState,
   showPermissionGuide,
   showBluetoothSwitchGuide,
+  showErrorGuide,
   showEmptyResultGuide,
   BLUETOOTH_SWITCH_MESSAGE
 }

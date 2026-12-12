@@ -67,6 +67,10 @@
 - AI 普通请求超时 15 秒，聊天和生图超时 600 秒（10 分钟）且不自动重试。
 - `app.json` 预加载 device、projection、AI 三个分包；设置和相册分包按需加载。
 
+## 隐私保护与权限提示（2026-12-12，`main`）
+
+位置信息、蓝牙都是微信隐私接口。被隐私保护拦截（errno 104 没同意当前版本的隐私保护指引 / 112 后台指引没声明）时，去设置页开权限修不好，必须单独识别：`utils/privacy.js`（`privacyCodeOf` / `ensureAgreed` 拉起微信隐私同意弹窗 / `showGuide`）。`bluetooth.describeAdapterError` 最先判隐私（原文「privacy permission is not authorized」含 authorized，曾被「小程序蓝牙授权被拒」的子串匹配吃掉）；搜索 / 连接失败的引导统一走 `bluetooth.showErrorGuide`。`permission.getCurrentLocation` 先确认隐私已同意，取不到位置时**自己按真实原因提示**（隐私 / 手机定位没开 / 超时 / 其它）后返回 null，调用方只中止、不再叠「请先授权定位」；连接链路用 `error.handled` 标记已提示过。权限 / 蓝牙 / 隐私失败的原始报错经 `utils/realtime-log.js` 写进实时日志（正式版唯一能看到原文的地方）。见 `docs/changes/2026-12-12-权限提示与隐私保护拦截.md`。
+
 ## WiFi 版对接（2026-10-26 起，`main-wifi` 分支）
 
 WiFi 版设备走独立的 XT IoT 服务（`iot.boltfox.cn`），按 `docs/wifi/对接开发进度.md` 分 STEP 推进。已完成 STEP 0/1：IoT 客户端 `utils/iot-errors.js` / `iot-request.js` / `iot-ws.js` / `iot-api.js` 与老服务 `request.js` 分开（返回 `{code,msg,data}`，401 重登、**503 不登出**）；WebSocket 单例按需连接，退出登录时关闭。搜索设备页传 `includeWifi` 同搜两类设备：后台广播 ID 带 `*` 为 WiFi 模板（`IJ_*` 取中间 12 位 deviceId，见 `utils/broadcast-match.js`），广播名合内置 `IJ_*` 的一律是 WiFi 版，其余扫描入口不收 WiFi 设备；WiFi 设备按 `api.getProductByDevice` 查规格，尺寸直接显示 `sizeModel`（没配 `--寸`），查不到 / 空壳记录 / 失败为「未知设备」，点行或按钮都弹窗禁止连接。STEP 2 配网：`utils/blufi.js`（乐鑫 BluFi，服务 FFFF，未加密，通知经 `ble-notify-hub` 登记）+ `utils/wifi-provision.js`（四步，2026-10-27 按 `docs/wifi/设备入网流程.md`：手机网络 → 蓝牙依次下发 WiFi / `mqtt_config` / 国家码 `01` 并让设备连接后释放蓝牙 → `api.bindWifiDevice` 绑定（deviceId 带冒号；设备ID 显示带冒号，传给后端查询的不带冒号）→ 带 `since` 轮询在线；msgid 16 位、回执 5 秒），信号强弱统一用 `components/signal-bars` 信号格（仿 iPhone，`utils/signal.js` 按 RSSI 给 0~4 格）。页面流程：搜索页 → WiFi 列表页（蓝牙连设备、由设备经 BluFi 0x09/0x11 扫描附近 WiFi，不用手机扫；会话保留给配网复用）→ WiFi 账号密码页 → 配网状态页，交接放内存、WiFi 密码不进路由；`mqtt_config` 的参数配网第 2 步现调 IoT `GET /api/device/provisioning/mqtt` 取（2026-10-27 起，凭据不再写在 `config`；取不到 / 不完整则停在第 2 步、不动设备；响应不缓存、发完即置空，带密码的蓝牙帧不出原始字节，密码不进任何日志）；日志里 MQTT 密码与承载帧打码。详见 `docs/changes/2026-10-26-WiFi版联调基础与搜索.md`、`docs/changes/2026-10-26-WiFi版配网STEP2.md`、`docs/changes/2026-10-27-WiFi版配网按入网流程补齐.md`。

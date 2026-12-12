@@ -685,7 +685,12 @@ async function scanMatchConnect(device, match, onConnectStart) {
 
   const location = await permission.getCurrentLocation()
   if (!location) {
-    throw new Error('请先授权定位后再连接')
+    // 原因（隐私保护指引没同意 / 没授权位置 / 手机定位服务没开 / 定位超时）已在 getCurrentLocation 里如实提示过
+    //（2026-12-12），这里只中止。handled 让 showConnectError 不再叠一条笼统的「请先授权定位后再连接」。
+    const error = new Error('未获取到位置，无法搜索设备')
+    error.code = 'LOCATION_UNAVAILABLE'
+    error.handled = true
+    throw error
   }
   // 扫描前先把「微信这一侧」的连接状态清干净。设备是单连接，被一条我们自己留下的连接占着时
   // 它**不再广播**，接下来扫多久都是「未搜索到该电子纸设备」——此前只能靠杀掉小程序恢复。
@@ -957,15 +962,16 @@ async function connectBoundDevice(device, options = {}) {
 
 // 连接失败的标准 UI 提示（与 connectBoundDevice 配套）：系统级「附近设备」权限被拒 → 弹系统设置引导；
 // 其余原因 → toast 原始报错（带来源前缀，如「设备-…timeout」）。三处「连接蓝牙」按钮 catch 统一复用它。
+// 2026-12-12：已就地提示过原因的（error.handled，如定位失败）不再提示；隐私保护拦截弹隐私引导（bluetooth.showErrorGuide）。
 function showConnectError(error) {
-  if (error && error.code === 'PERMISSION_DENIED') {
-    bluetooth.showPermissionGuide()
-  } else if (error && error.code === 'MP_BLUETOOTH_DENIED') {
-    // 小程序自身的蓝牙授权被拒：可用 wx.openSetting 自助修复，给「去设置」引导而不是干巴巴一条 toast
-    bluetooth.showBluetoothSwitchGuide()
-  } else {
-    toast.warn({ title: friendlyConnectMessage((error && error.message) || ''), icon: 'none' })
+  if (error && error.handled) {
+    return
   }
+  // 系统「附近设备」权限 / 小程序蓝牙授权（可用 wx.openSetting 自助修复）/ 隐私保护指引：各给各的引导
+  if (bluetooth.showErrorGuide(error)) {
+    return
+  }
+  toast.warn({ title: friendlyConnectMessage((error && error.message) || ''), icon: 'none' })
 }
 
 // 连接/搜索失败的原始报错对用户毫无信息量：「设备-createBLEConnection:fail connect time out」
@@ -1038,7 +1044,10 @@ async function ensureActiveDeviceConnection() {
     const deviceId = await ensureDeviceConnected(device)
     return applyConnectedIdentity(device, deviceId)
   } catch (error) {
-    promptSwitchDevice('无法连接当前电子纸设备，请前往首页切换电子纸设备或绑定新电子纸设备')
+    // 定位 / 隐私等原因已就地提示过（error.handled，2026-12-12）就不再叠「去首页切换设备」——那不是换设备能解决的
+    if (!(error && error.handled)) {
+      promptSwitchDevice('无法连接当前电子纸设备，请前往首页切换电子纸设备或绑定新电子纸设备')
+    }
     throw error
   }
 }

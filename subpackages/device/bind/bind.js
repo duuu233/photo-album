@@ -192,13 +192,10 @@ Page(fold.adapt({
     })
 
     try {
-      // 微信要求搜索蓝牙前需有定位权限
+      // 微信要求搜索蓝牙前需有定位权限。拿不到时原因（隐私保护指引没同意 / 没授权 / 手机定位没开 / 超时）
+      // 已在 getCurrentLocation 里如实提示过（2026-12-12），这里只中止，不再叠一条「请先授权定位」
       const location = await permission.getCurrentLocation()
       if (!location) {
-        toast.warn({
-          title: '请先授权定位',
-          icon: 'none'
-        })
         return
       }
 
@@ -232,13 +229,9 @@ Page(fold.adapt({
       if (seq !== this.scanSeq) {
         return // 已取消，不再提示错误
       }
-      // 系统级「附近设备」权限被拒：弹引导去系统设置，而非一句模糊的 toast
-      if (error.code === 'PERMISSION_DENIED') {
-        bluetooth.showPermissionGuide()
-      } else if (error.code === 'MP_BLUETOOTH_DENIED') {
-        // 小程序自身的蓝牙授权没开：可用 wx.openSetting 一键修好，给「去设置」引导（2026-08-01）
-        bluetooth.showBluetoothSwitchGuide()
-      } else {
+      // 系统级「附近设备」权限 / 小程序蓝牙授权（2026-08-01）/ 隐私保护指引（2026-12-12）：
+      // 各弹各的引导（bluetooth.showErrorGuide），而非一句模糊的 toast
+      if (!bluetooth.showErrorGuide(error)) {
         toast.warn({
           // 搜索/连接超时统一走中文可操作文案，不把 "operate time out" 这类英文原文抛给用户
           title: activeDevice.friendlyConnectMessage(error.message || '电子纸设备搜索失败'),
