@@ -127,12 +127,12 @@ async function main() {
     reset({ networkType: 'none' })
     assert.equal(await permission.ensureScanReady(), true, '第 4 层：没网也照常搜（现场复现的情况二）')
     assert.equal(log.getLocation, 0, '没网不去取坐标（安卓会直接报错）')
-    assert.deepEqual(log.toasts, ['手机网络不通，已授权但无法查询到位置坐标，可继续搜索设备'])
+    assert.deepEqual(log.toasts, ['当前手机网络不通，请检查网络连接或关闭 VPN'])
     assert.deepEqual(log.modals, [])
 
     reset({ locationError: { errMsg: 'getLocation:fail:ERROR_NETWORK' } })
     assert.equal(await permission.ensureScanReady(), true, '有网络类型但查不到坐标：不拦')
-    assert.deepEqual(log.toasts, ['手机网络不通，已授权但无法查询到位置坐标，可继续搜索设备'])
+    assert.deepEqual(log.toasts, ['当前手机网络不通，请检查网络连接或关闭 VPN'])
     assert.ok(log.rt.some(line => line.includes('ERROR_NETWORK')), '原始报错写进实时日志')
 
     reset({ locationError: { errMsg: 'getLocation:fail timeout' } })

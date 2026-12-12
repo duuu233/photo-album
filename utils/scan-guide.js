@@ -152,9 +152,10 @@ function showMiniProgramLocationDenied() {
   return showMiniProgramDenied('小程序没有位置授权', '位置信息')
 }
 
-// ── 第 4 层：网络不通，已授权但查不到坐标（不拦）──
+// ── 第 4 层：网络不通，已授权但查不到坐标（不拦，照常搜索）──
+// 文案按产品口径（2026-12-12）：只说网络问题和怎么处理——VPN 也会让定位查询失败
 function showNoLocationFix() {
-  toast.show({ title: '手机网络不通，已授权但无法查询到位置坐标，可继续搜索设备', icon: 'none', duration: 3000 })
+  toast.show({ title: '当前手机网络不通，请检查网络连接或关闭 VPN', icon: 'none', duration: 3000 })
 }
 
 // 开蓝牙失败报「不可用」（errCode 10001）时，按第 1 / 2 层能读到的状态说清楚是哪一层；都读不到按第 1 层说
