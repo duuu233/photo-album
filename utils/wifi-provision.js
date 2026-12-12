@@ -152,9 +152,7 @@ async function run(job, hooks) {
       await bluetooth.whenScanStopped()
       session = await blufi.connect(job.bleDeviceId)
     } catch (error) {
-      // 被隐私保护拦截（PRIVACY_*，2026-12-12）时如实说原因，靠近设备也解决不了
-      const privacyBlocked = /^PRIVACY_/.test((error && error.code) || '')
-      throw provisionError(1, privacyBlocked ? error.message : '连接设备失败，请将手机靠近设备后重试', error)
+      throw provisionError(1, '连接设备失败，请将手机靠近设备后重试', error)
     }
     checkCancel(1)
     try {

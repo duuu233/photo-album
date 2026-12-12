@@ -2,7 +2,7 @@ const protocol = require('./frame-protocol')
 const api = require('./api')
 const broadcastMatch = require('./broadcast-match')
 const signal = require('./signal')
-const privacy = require('./privacy')
+const guide = require('./scan-guide')
 const rtlog = require('./realtime-log')
 
 // 共享扫描会话：硬件扫描全局只有一路（activeScan），并发的 discoverDevices 调用作为「订阅者」
@@ -104,26 +104,9 @@ function canUseBluetooth() {
   return Boolean(wx.openBluetoothAdapter && wx.startBluetoothDevicesDiscovery && wx.onBluetoothDeviceFound)
 }
 
-// 是否运行在鸿蒙系统(含纯血鸿蒙 HarmonyOS NEXT，如 Mate 系列)。
-// 鸿蒙把蓝牙扫描的「附近设备」权限独立管控，且存在「权限全开仍打不开/搜不到」的兼容问题，
-// 需要给用户单独的引导文案(关开权限 + 彻底重启微信)。
-function isHarmonyOS() {
-  try {
-    // getDeviceInfo 为新接口，旧基础库降级到 getSystemInfoSync
-    const info = (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()) || {}
-    const flag = `${info.system || ''} ${info.platform || ''}`.toLowerCase()
-    return flag.indexOf('harmony') > -1 || flag.indexOf('ohos') > -1
-  } catch (e) {
-    return false
-  }
-}
-
-// 微信本体的系统级蓝牙权限入口路径(用于引导文案)。鸿蒙与安卓的设置层级不同。
-function systemSettingsPath() {
-  return isHarmonyOS()
-    ? '设置 → 应用和元服务 → 应用管理 → 微信 → 权限'
-    : '设置 → 应用 → 微信 → 权限'
-}
+// 鸿蒙判断与微信系统权限路径 2026-12-12 挪到 utils/scan-guide.js（四层提示共用），这里沿用同名函数
+const isHarmonyOS = guide.isHarmonyOS
+const systemSettingsPath = guide.systemSettingsPath
 
 // 「小程序自己的蓝牙开关没开」的统一文案（2026-08-01 产品拍板）。
 // 场景：手机蓝牙是开着的，但微信里这个小程序的「蓝牙」授权被关/未授予（iOS 尤其常见，
@@ -143,8 +126,9 @@ function isMiniProgramBluetoothDenied(errMsg) {
   )
 }
 
-// openBluetoothAdapter 失败原因归一化：区分「隐私保护拦截」「小程序蓝牙授权没开」「蓝牙没开」「系统权限没给」「其它」。
-// - PRIVACY_NOT_AGREED / PRIVACY_NOT_DECLARED（2026-12-12）：被微信隐私保护拦截（见 utils/privacy.js），去设置页开蓝牙权限也没用。
+// openBluetoothAdapter 失败原因归一化：区分「小程序蓝牙授权没开」「蓝牙没开」「系统权限没给」「其它」。
+// 2026-12-12 起提示按四层说（见 utils/scan-guide.js）：UNAVAILABLE → 第 1 层手机蓝牙总开关（或第 2 层微信没蓝牙权限），
+// PERMISSION_DENIED → 第 2 层系统没给微信权限，MP_BLUETOOTH_DENIED → 第 3 层微信没给本小程序授权。
 // - MP_BLUETOOTH_DENIED：小程序自身的蓝牙授权被拒。这是可以用 wx.openSetting 拉起小程序设置页
 //   自助修复的一类，单独打标记（2026-08-01 新增，此前会被下面的 permission denied 分支误判成
 //   「微信缺少附近设备权限」，把用户引到系统设置里白转一圈）。
@@ -153,15 +137,6 @@ function isMiniProgramBluetoothDenied(errMsg) {
 function describeAdapterError(error) {
   const errMsg = ((error && error.errMsg) || '').toLowerCase()
   const errCode = error && error.errCode
-
-  // 隐私保护拦截必须最先判（2026-12-12 紧急修复）：用户没同意隐私保护指引时微信回
-  // 「openBluetoothAdapter:fail privacy permission is not authorized」（errno 104），原文含 authorized，
-  // 以前被下面「小程序蓝牙授权被拒」的 authorize 子串吃掉，弹「去设置打开本小程序的蓝牙权限」——
-  // 设置里蓝牙本来就开着，用户怎么点都过不去（反馈「授权了也还是提示没有权限」）。
-  const privacyCode = privacy.privacyCodeOf(error)
-  if (privacyCode) {
-    return { code: privacyCode, message: privacy.messageOf(privacyCode) }
-  }
 
   // 小程序蓝牙授权被拒：必须排在下面两条之前——微信有时同时带 10001 和 auth deny，
   // 先判 10001 会把它归成「手机蓝牙没开」，用户去开手机蓝牙也修不好。
@@ -207,51 +182,33 @@ function openAdapter() {
   })
 }
 
-// 系统级蓝牙权限引导：小程序无法直接申请微信本体的「附近设备」权限(openSetting 也管不到)，
-// 只能弹窗告诉用户去系统设置手动开启；鸿蒙额外提示「关开重启」兜底。
+// 第 2 层：系统没给「微信」蓝牙 /「附近设备」权限。小程序无法直接申请，引导去微信的系统权限页
+//（wx.openAppAuthorizeSetting，不支持时说清路径）；鸿蒙额外提示「关开重启」兜底。文案见 utils/scan-guide.js
 function showPermissionGuide() {
-  const harmonyTip = isHarmonyOS()
-    ? '\n\n若开关已是开启状态仍报错：请把「附近设备」关闭再打开，并彻底退出微信后重进。'
-    : ''
-  wx.showModal({
-    title: '需要「附近设备」权限',
-    content: `请前往：\n${systemSettingsPath()}\n开启「附近设备」与「位置信息」后重试。${harmonyTip}`,
-    confirmText: '我知道了',
-    showCancel: false
-  })
+  guide.showWechatBluetoothDenied()
 }
 
-// 小程序蓝牙授权被拒的引导（2026-08-01）：这一类和系统级「附近设备」权限不同，
-// wx.openSetting 能直接拉起本小程序的设置页，用户一键就能把「蓝牙」打开，故给「去设置」按钮。
-// 手机蓝牙本身没开时 openSetting 里看不到蓝牙项，所以文案仍按产品口径两种可能一起提。
+// 第 3 层：微信没给「这个小程序」蓝牙授权（2026-08-01 起可用 wx.openSetting 一键打开）。
+// 2026-12-12 起第 1 层（手机蓝牙总开关）在搜索前单独判，这里只说小程序授权，不再两种可能一起提
 function showBluetoothSwitchGuide() {
-  wx.showModal({
-    title: '蓝牙未开启',
-    content: `${BLUETOOTH_SWITCH_MESSAGE}。\n\n若手机蓝牙已开启，请点「去设置」打开本小程序的蓝牙权限。`,
-    confirmText: '去设置',
-    cancelText: '我知道了',
-    success(res) {
-      if (res.confirm && wx.openSetting) {
-        wx.openSetting({})
-      }
-    }
-  })
+  guide.showMiniProgramBluetoothDenied()
 }
 
-// 搜索 / 连接失败里「能给出引导」的几类统一在这里弹（2026-12-12 收口，加上隐私保护拦截）：
-// 系统「附近设备」权限、小程序蓝牙授权、隐私保护指引未同意 / 未声明。返回 true 表示已提示，调用方不要再 toast。
+// 搜索 / 连接失败里「能给出引导」的几类统一在这里弹（2026-12-12 按四层收口）：
+//   UNAVAILABLE → 第 1 层手机蓝牙总开关（读得到微信没蓝牙权限时按第 2 层）；PERMISSION_DENIED → 第 2 层；
+//   MP_BLUETOOTH_DENIED → 第 3 层。返回 true 表示已提示，调用方不要再 toast。
 function showErrorGuide(error) {
   const code = error && error.code
+  if (code === 'UNAVAILABLE') {
+    guide.showBluetoothUnavailable()
+    return true
+  }
   if (code === 'PERMISSION_DENIED') {
     showPermissionGuide()
     return true
   }
   if (code === 'MP_BLUETOOTH_DENIED') {
     showBluetoothSwitchGuide()
-    return true
-  }
-  if (privacy.isPrivacyCode(code)) {
-    privacy.showGuide(code)
     return true
   }
   return false

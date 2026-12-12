@@ -67,9 +67,9 @@
 - AI 普通请求超时 15 秒，聊天和生图超时 600 秒（10 分钟）且不自动重试。
 - `app.json` 预加载 device、projection、AI 三个分包；设置和相册分包按需加载。
 
-## 隐私保护与权限提示（2026-12-12，`main`）
+## 搜索 / 连接设备前的四层检查（2026-12-12，`main`）
 
-位置信息、蓝牙都是微信隐私接口。被隐私保护拦截（errno 104 没同意当前版本的隐私保护指引 / 112 后台指引没声明）时，去设置页开权限修不好，必须单独识别：`utils/privacy.js`（`privacyCodeOf` / `ensureAgreed` 拉起微信隐私同意弹窗 / `showGuide`）。`bluetooth.describeAdapterError` 最先判隐私（原文「privacy permission is not authorized」含 authorized，曾被「小程序蓝牙授权被拒」的子串匹配吃掉）；搜索 / 连接失败的引导统一走 `bluetooth.showErrorGuide`。`permission.getCurrentLocation` 先确认隐私已同意，取不到位置时**自己按真实原因提示**（隐私 / 手机定位没开 / 超时 / 其它）后返回 null，调用方只中止、不再叠「请先授权定位」；连接链路用 `error.handled` 标记已提示过。权限 / 蓝牙 / 隐私失败的原始报错经 `utils/realtime-log.js` 写进实时日志（正式版唯一能看到原文的地方）。见 `docs/changes/2026-12-12-权限提示与隐私保护拦截.md`。
+`permission.ensureScanReady()`（判断与提示在 `utils/scan-guide.js`）在搜索设备（绑定页、调试台）和连接已绑定设备（`active-device.scanMatchConnect`）前按四层检查：1 系统总开关（`wx.getSystemSetting` 蓝牙 / 定位服务）、2 系统给微信的权限（`wx.getAppAuthorizeSetting` 为 denied）、3 微信给本小程序的授权（`scope.bluetooth` 拒过、`scope.userLocation` 没授权先申请）——这三层拦下并分别提示；4 手机网络不通、已授权但查不到位置坐标——**不拦**，提示一句。搜蓝牙只要位置权限不要坐标：没网时安卓 `wx.getLocation` 直接报错、苹果给旧坐标，原来因此拦下安卓用户、还说成没权限。不满足时提示已就地给过，调用方只中止（连接链路 `error.handled`）。开蓝牙失败也按层引导（`bluetooth.showErrorGuide`）。权限 / 蓝牙失败的原始报错经 `utils/realtime-log.js` 写进实时日志。隐私协议在登录时已强制同意，不在这里处理（同日上午一度加过 `utils/privacy.js`，已撤）。见 `docs/changes/2026-12-12-搜索设备前四层检查与提示.md`。
 
 ## WiFi 版对接（2026-10-26 起，`main-wifi` 分支）
 

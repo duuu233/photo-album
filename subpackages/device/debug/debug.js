@@ -408,9 +408,8 @@ Page(fold.adapt({
     }
     this.setData({ scanning: true, devices: [] })
     try {
-      // 拿不到位置的原因已在 getCurrentLocation 里如实提示过（2026-12-12）
-      const location = await permission.getCurrentLocation()
-      if (!location) {
+      // 搜索前四层检查（2026-12-12），不满足时已按层提示过
+      if (!(await permission.ensureScanReady())) {
         return
       }
       await bluetooth.openAdapter()

@@ -24,7 +24,7 @@ function loadBindPage() {
     // 否则列表渲染直接抛错；本用例不关心尺寸，按「匹配不到」返回空串
     api: { scanSizeModel: () => '' },
     toast: { warn() {} },
-    permission: { getCurrentLocation: async () => ({ latitude: 0, longitude: 0 }) },
+    permission: { ensureScanReady: async () => true }, // 2026-12-12 搜索前改为四层检查（原 getCurrentLocation）
     bluetooth: { openAdapter: async () => {}, stopDiscovery() {}, showEmptyResultGuide() {}, discoverDevices: async options => { state.scanOptions = options; return [] } },
     'device-ble': {},
     'active-device': { friendlyConnectMessage: text => text },

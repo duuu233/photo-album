@@ -172,7 +172,7 @@ async function main() {
       }
     },
     toast: { warn: options => pageState.toasts.push(options) },
-    permission: { getCurrentLocation: async () => ({ latitude: 0, longitude: 0 }) },
+    permission: { ensureScanReady: async () => true }, // 2026-12-12 搜索前改为四层检查（原 getCurrentLocation）
     bluetooth: {
       openAdapter: async () => {}, stopDiscovery() {}, showEmptyResultGuide() {}, whenScanStopped: async () => {},
       discoverDevices: async options => { pageState.scanOptions = options; return [] }

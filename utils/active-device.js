@@ -683,12 +683,12 @@ async function scanMatchConnect(device, match, onConnectStart) {
     }
   }
 
-  const location = await permission.getCurrentLocation()
-  if (!location) {
-    // 原因（隐私保护指引没同意 / 没授权位置 / 手机定位服务没开 / 定位超时）已在 getCurrentLocation 里如实提示过
-    //（2026-12-12），这里只中止。handled 让 showConnectError 不再叠一条笼统的「请先授权定位后再连接」。
-    const error = new Error('未获取到位置，无法搜索设备')
-    error.code = 'LOCATION_UNAVAILABLE'
+  // 搜索前四层检查（2026-12-12，见 utils/scan-guide.js）：系统总开关 / 系统给微信的权限 / 微信给本小程序的授权
+  // 不满足时已按层提示过，这里只中止；handled 让 showConnectError 不再叠一条笼统的「请先授权定位后再连接」。
+  // 第 4 层「网络不通、已授权但查不到坐标」不拦（搜蓝牙不需要坐标）。
+  if (!(await permission.ensureScanReady())) {
+    const error = new Error('搜索设备的条件未满足，已提示原因')
+    error.code = 'SCAN_NOT_READY'
     error.handled = true
     throw error
   }
@@ -962,12 +962,12 @@ async function connectBoundDevice(device, options = {}) {
 
 // 连接失败的标准 UI 提示（与 connectBoundDevice 配套）：系统级「附近设备」权限被拒 → 弹系统设置引导；
 // 其余原因 → toast 原始报错（带来源前缀，如「设备-…timeout」）。三处「连接蓝牙」按钮 catch 统一复用它。
-// 2026-12-12：已就地提示过原因的（error.handled，如定位失败）不再提示；隐私保护拦截弹隐私引导（bluetooth.showErrorGuide）。
+// 2026-12-12：已就地提示过原因的（error.handled，如搜索前四层检查没过）不再提示；蓝牙报错按四层弹引导（bluetooth.showErrorGuide）。
 function showConnectError(error) {
   if (error && error.handled) {
     return
   }
-  // 系统「附近设备」权限 / 小程序蓝牙授权（可用 wx.openSetting 自助修复）/ 隐私保护指引：各给各的引导
+  // 手机蓝牙总开关 / 系统给微信的「附近设备」权限 / 微信给本小程序的蓝牙授权：各给各的引导
   if (bluetooth.showErrorGuide(error)) {
     return
   }
@@ -1044,7 +1044,7 @@ async function ensureActiveDeviceConnection() {
     const deviceId = await ensureDeviceConnected(device)
     return applyConnectedIdentity(device, deviceId)
   } catch (error) {
-    // 定位 / 隐私等原因已就地提示过（error.handled，2026-12-12）就不再叠「去首页切换设备」——那不是换设备能解决的
+    // 开关 / 权限等原因已就地提示过（error.handled，2026-12-12）就不再叠「去首页切换设备」——那不是换设备能解决的
     if (!(error && error.handled)) {
       promptSwitchDevice('无法连接当前电子纸设备，请前往首页切换电子纸设备或绑定新电子纸设备')
     }

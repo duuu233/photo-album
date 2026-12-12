@@ -59,7 +59,8 @@ function freshRequire(path) {
     }
     deviceBle.disconnect = id => disconnected.push(id)
     deviceBle.releaseStrayConnections = async () => []
-    permission.getCurrentLocation = async () => ({ latitude: 0, longitude: 0 })
+    // 2026-12-12 连接前的定位检查改为四层检查 ensureScanReady（原 getCurrentLocation），桩跟着换，判据不变
+    permission.ensureScanReady = async () => true
     bluetooth.openAdapter = async () => true
     bluetooth.whenScanStopped = async () => {}
     bluetooth.discoverDevices = async () => {

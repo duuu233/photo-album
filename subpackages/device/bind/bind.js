@@ -53,7 +53,6 @@ Page(fold.adapt({
     selectedId: '', // 当前选中待绑定设备的 id（单选）
     selectedIsWifi: false, // 选中的是不是 WiFi 版：底部按钮改成「立即配网」
     binding: false, // 是否正在绑定，避免重复点击「立即绑定」造成重复绑定
-    location: null,
     showHelp: false,
     helpClosing: false, // 「扫描帮助」弹层是否正在播放退场动画
     // 未知 WiFi 设备提示弹层（与首页「设备连接失败」提示同一套底部弹层样式）
@@ -192,16 +191,11 @@ Page(fold.adapt({
     })
 
     try {
-      // 微信要求搜索蓝牙前需有定位权限。拿不到时原因（隐私保护指引没同意 / 没授权 / 手机定位没开 / 超时）
-      // 已在 getCurrentLocation 里如实提示过（2026-12-12），这里只中止，不再叠一条「请先授权定位」
-      const location = await permission.getCurrentLocation()
-      if (!location) {
+      // 搜索前四层检查（2026-12-12，见 utils/scan-guide.js）：系统总开关 / 系统给微信的权限 / 微信给本小程序的授权
+      // 不满足时已按层提示过，这里只中止；第 4 层「网络不通、已授权但查不到坐标」不拦（搜蓝牙不需要坐标）
+      if (!(await permission.ensureScanReady())) {
         return
       }
-
-      this.setData({
-        location
-      })
 
       await bluetooth.openAdapter()
 
