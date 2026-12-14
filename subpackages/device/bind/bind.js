@@ -14,7 +14,6 @@ const blufi = require('../../../utils/blufi')
 const broadcastMatch = require('../../../utils/broadcast-match')
 
 const app = getApp()
-const RECENTLY_BOUND_DEVICE_KEY = 'recentlyBoundDeviceId'
 
 // 扫描窗口（2026-07-29 由 12s 放宽到 20s）。
 // 依据：设备广播间隔约 3s，7 台同时在场时 12s 实测经常搜不全（少 1~2 台）——每台设备一个窗口内
@@ -805,9 +804,6 @@ Page(fold.adapt({
       return
     }
     this._bindingFinished = true
-    if (device && device.id) {
-      wx.setStorageSync(RECENTLY_BOUND_DEVICE_KEY, String(device.id))
-    }
     toast.show({
       title: '绑定成功',
       icon: 'none'

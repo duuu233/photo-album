@@ -15,6 +15,8 @@
 //      2026-12-11 有意改动（产品要求「不需要区分 WiFi版 和 蓝牙版，在线设备在上面」）：Tab 整个去掉，所有设备一个列表，
 //      在线的排在上面（蓝牙版已连接、WiFi 版在线，WiFi 状态回来后重排）；原 Tab 各条判据挪到「一个列表 + 在线在上」上；
 //      首页设备卡改为直接进设备详情（不再带 tab 进列表），对应用例改钉首页跳详情；
+//      2026-12-14 有意改动（产品确认排序）：已连接蓝牙 → 在线 WiFi → 未连接蓝牙 → 离线 WiFi，每组按添加时间（userProductId）先后，
+//      原「其余保持接口原顺序」「刚绑定的在前」撤掉；12-11 那组用例的期望顺序按新口径改写，判据（在线在上、状态回来重排、重拉不跳）不变；
 //   ⑤ 状态推送（2026-10-27，utils/wifi-watch）：只订阅 WiFi 版（去冒号），收到 device.status 只重查那一台，
 //      长连接重连成功全部重查，onHide 退订并不再响应；已被别处订阅的不重复订阅、不替它退订。
 const assert = require('node:assert/strict')
@@ -31,7 +33,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
 
 function loadListPage(options = {}) {
   let definition
-  const state = { toasts: [], modals: [], infoCalls: [], navs: [], selected: null, subs: [], unsubs: [], preSubscribed: options.preSubscribed || [] }
+  const state = { toasts: [], modals: [], infoCalls: [], navs: [], selected: null, subs: [], unsubs: [], disconnects: [], preSubscribed: options.preSubscribed || [] }
   const wsHandlers = {}
   state.emit = (type, payload) => (wsHandlers[type] || []).slice().forEach(fn => fn(payload))
   const ws = {
@@ -56,9 +58,10 @@ function loadListPage(options = {}) {
       batteryText: () => '--',
       readLatestBattery: async () => ({})
     },
-    'low-battery': {}, 'device-ble': {}, 'frame-protocol': {}, media: {}, 'device-name': {}, 'device-identity': {},
+    'low-battery': {}, 'device-ble': { disconnect: id => state.disconnects.push(id) }, 'frame-protocol': {}, media: {}, 'device-name': {}, 'device-identity': {},
     'active-device': {
-      reconcileConnectionFlags: list => list,
+      // 连接态按 options.connectedIds 现算（断开用例会改它）；没设 connectedIds 时全部未连接，与改动前一样
+      reconcileConnectionFlags: list => list.map(item => Object.assign({}, item, { connected: (options.connectedIds || []).includes(item.id) })),
       devicesMatch: () => false,
       inheritStableIdentity: item => item,
       // 蓝牙版已连接（2026-12-11 排序用例）：options.connectedIds 里的记录按已连接处理
@@ -262,7 +265,8 @@ async function main() {
   }
   {
     // 2026-12-11：不分 WiFi版 / 蓝牙版，一个列表，在线的在上面（原 2026-11-06 起的 Tab 各条撤掉）。
-    // 正连着的蓝牙版永远第一（2026-11-02 起的规则），其次在线的 WiFi 版（状态回来后挪上去），其余保持接口原顺序
+    // 正连着的蓝牙版永远第一（2026-11-02 起的规则），其次在线的 WiFi 版（状态回来后挪上去）。
+    // 2026-12-14 有意改口径：其后是未连接的蓝牙版，不在线（含状态还在查）的 WiFi 版排最后，原「其余保持接口原顺序」撤掉
     const { page, state } = loadListPage({
       devices: [
         { id: '1', name: 'WiFi离线', versionType: 2, productDeviceId: 'E3:48:C2:1E:D4:28', deviceNo: 'E3:48:C2:1E:D4:28' },
@@ -275,13 +279,13 @@ async function main() {
     })
     state.hang = true
     await page.loadDevices()
-    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '1', '2', '3'], '进页：已连接的蓝牙版在最上，其余保持原顺序')
+    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '2', '1', '3'], '进页：已连接的蓝牙版在最上，未连接的蓝牙版其次，状态还在查的 WiFi 版在最后')
     state.hang = false
     await page.loadDevices()
     await flush()
-    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '3', '1', '2'], 'WiFi 状态回来：在线的 WiFi 版挪到上面（正连着的蓝牙版仍第一）')
+    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '3', '2', '1'], 'WiFi 状态回来：在线的 WiFi 版挪到未连接的蓝牙版上面（正连着的蓝牙版仍第一），离线的在最后')
     await page.loadDevices()
-    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '3', '1', '2'], '重拉列表沿用上次的 WiFi 状态，顺序不跳')
+    assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '3', '2', '1'], '重拉列表沿用上次的 WiFi 状态，顺序不跳')
     assert.equal(page.switchDeviceTab, undefined, '没有 Tab 切换了')
     assert.equal(page.data.showDeviceTabs, undefined)
     const empty = loadListPage({ devices: [] })
@@ -294,6 +298,41 @@ async function main() {
     await tabbed.page.loadDevices()
     assert.equal(tabbed.page.data.devices.length, 3, '旧入口带 tab 也照样列出全部设备')
     checked('一个列表：在线的在上（蓝牙已连接 / WiFi 在线），不再有 Tab')
+  }
+  {
+    // 2026-12-14 产品确认的排序：已连接蓝牙 > 在线 WiFi（多台按添加时间）> 未连接蓝牙（按添加时间）> 离线 WiFi（按添加时间）。
+    // 接口不下发添加时间，按 userProductId 先后（先添加的在前）；接口返回顺序打乱也一样，取不到数字的排在组末
+    const options = {
+      devices: [
+        { id: '15', name: '蓝牙未连B', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:15' },
+        { id: '3', name: 'WiFi离线A', versionType: 2, productDeviceId: 'D0:CF:13:F0:00:03', deviceNo: 'D0:CF:13:F0:00:03' },
+        { id: '20', name: 'WiFi在线B', versionType: 2, productDeviceId: 'D0:CF:13:F0:00:20', deviceNo: 'D0:CF:13:F0:00:20' },
+        { id: 'AA:BB:CC:DD:EE:99', name: '蓝牙未连没主键', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:99' },
+        { id: '8', name: '蓝牙未连A', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:08' },
+        { id: '12', name: 'WiFi在线A', versionType: 2, productDeviceId: 'D0:CF:13:F0:00:12', deviceNo: 'D0:CF:13:F0:00:12' },
+        { id: '7', userProductId: 5, name: 'WiFi休眠', versionType: 2, productDeviceId: 'D0:CF:13:F0:00:05', deviceNo: 'D0:CF:13:F0:00:05' },
+        { id: '9', name: '蓝牙已连', versionType: 1, productDeviceId: 'AA:BB:CC:DD:EE:09' }
+      ],
+      connectedIds: ['9'],
+      info: {
+        'D0:CF:13:F0:00:20': { online: true, shadow: {} },
+        'D0:CF:13:F0:00:12': { online: true, shadow: {} },
+        'D0:CF:13:F0:00:05': { online: false, status: 'SLEEPING', shadow: {} }
+      }
+    }
+    const { page, state } = loadListPage(options)
+    await page.loadDevices()
+    await flush()
+    const ids = () => plain(page.data.devices.map(item => item.id))
+    assert.deepEqual(ids(), ['9', '12', '20', '8', '15', 'AA:BB:CC:DD:EE:99', '3', '7'],
+      '已连接蓝牙 → 在线 WiFi（12 < 20）→ 未连接蓝牙（8 < 15，没主键的在组末）→ 离线 / 休眠 WiFi（userProductId 3 < 5）')
+    assert.equal(page.data.devices.find(item => item.id === '7').wifiStatus, 'sleeping', '休眠也归不在线一组')
+    // 断开：这台归到未连接的蓝牙版，按添加时间落在 8 和 15 之间（真实会话已释放，连接态按会话现算）
+    options.connectedIds = []
+    await page.toggleConnection({ currentTarget: { dataset: { id: '9' } } })
+    assert.deepEqual(plain(state.disconnects), ['ble-9'], '断开的是这台的蓝牙会话')
+    assert.deepEqual(ids(), ['12', '20', '8', '9', '15', 'AA:BB:CC:DD:EE:99', '3', '7'], '断开后立即重排，在线的 WiFi 版在它上面')
+    checked('排序：已连接蓝牙 > 在线 WiFi > 未连接蓝牙 > 离线 WiFi，组内按添加时间先后')
   }
   {
     // 首页设备卡（2026-12-11）：直接进这台设备的详情（WiFi 版进 WiFi 详情），不再进设备列表；六宫格「我的设备」仍进列表、不带 tab

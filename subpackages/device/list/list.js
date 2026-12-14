@@ -16,7 +16,6 @@ const wifiStatus = require('../../../utils/wifi-status')
 const wifiWatch = require('../../../utils/wifi-watch')
 
 const app = getApp()
-const RECENTLY_BOUND_DEVICE_KEY = 'recentlyBoundDeviceId'
 
 // WiFi 版设备卡的状态字段（2026-10-27）：来自 utils/wifi-status.js（与首页设备卡共用）
 const wifiStatusFields = wifiStatus.statusFields
@@ -174,7 +173,7 @@ Page(fold.adapt(tapGuard.wrap({
     })
     // WiFi 版只按接口下发的 versionType（2=wifi版）认，其余按蓝牙版，蓝牙版字段与行为不变（与首页同一判断 isWifiDevice）。
     // 先认类型、带上上次的 WiFi 状态再排序：在线（WiFi 版）要参与排序
-    // listOrder：接口原顺序，排序时同组内按它排——WiFi 状态晚回来重排、重拉列表，顺序都一样，不会跳
+    // listOrder：接口原顺序，同组内添加先后（userProductId）也分不出时按它排——WiFi 状态晚回来重排、重拉列表，顺序都一样，不会跳
     const typedDevices = devices.map((item, listOrder) => {
       const isWifi = broadcastMatch.isWifiDevice(item)
       return isWifi
@@ -218,7 +217,7 @@ Page(fold.adapt(tapGuard.wrap({
           if (seqs[key] !== seq) {
             return
           }
-          // 状态回来后重排：在线的 WiFi 版挪到上面（2026-12-11 不分 WiFi版 / 蓝牙版，在线的在上）
+          // 状态回来后重排：在线的 WiFi 版挪到未连接的蓝牙版上面，不在线的排到最后（排序口径见 sortDevices）
           this.setData({
             devices: this.sortDevices((this.data.devices || []).map(item =>
               String(item.id) === key && item.isWifi ? Object.assign({}, item, fields) : item
@@ -278,25 +277,35 @@ Page(fold.adapt(tapGuard.wrap({
     this.setData({ showMediaSheet: true, mediaSheetClosing: false })
   },
 
-  // 产品排序：在线的设备在上面（2026-12-11 两类一个列表后加上 WiFi 版）——蓝牙版正连着的那台永远第一
-  //（单连接，最多一台；2026-11-02 起连上即排到第一张并滚回顶部），其次是在线的 WiFi 版，
-  // 再其次是刚绑定的设备，其余保持接口原有顺序（listOrder，见 loadDevices；没有时按传入顺序）。
+  // 产品排序（2026-12-14 产品确认）：已连接的蓝牙版 → 在线的 WiFi 版 → 未连接的蓝牙版 → 不在线的 WiFi 版
+  //（离线 / 休眠 / 关机 / 本地模式 / 状态未知或还在查都算这一组，状态回来后 refreshWifiStatus 重排）。
+  // 蓝牙版单连接，第一组最多一台（2026-11-02 起连上即排到第一张并滚回顶部）。
+  // 每组内按添加时间先后，先添加的在前：设备列表接口不下发添加时间，按 userProductId 认（每绑定一次后端新建一条，
+  // 主键递增）；取不到数字的排在组末，同组内再按接口原顺序（listOrder，见 loadDevices；没有时按传入顺序）。
+  // 原「刚绑定的排在前面」一并撤掉：刚绑完的蓝牙版连着、WiFi 版配网后在线，本来就在前两组。
   // 蓝牙连接态只认 active-device 校验后的 live session，不能用后端 connected 字段；WiFi 版在线取 IoT 状态（wifiStatus）。
   sortDevices(devices) {
-    const recentId = String(wx.getStorageSync(RECENTLY_BOUND_DEVICE_KEY) || '')
-    const onlineRank = item => (item.isWifi ? (item.wifiStatus === 'online' ? 1 : 0) : (item.connected ? 2 : 0))
+    const group = item => (item.isWifi ? (item.wifiStatus === 'online' ? 1 : 3) : (item.connected ? 0 : 2))
+    const addedOrder = item => {
+      const raw = item.userProductId !== undefined && item.userProductId !== null && item.userProductId !== ''
+        ? item.userProductId
+        : item.id
+      const value = Number(raw)
+      return Number.isFinite(value) && value > 0 ? value : Infinity
+    }
     return (devices || [])
-      .map((item, index) => ({ item, index: typeof item.listOrder === 'number' ? item.listOrder : index }))
+      .map((item, index) => ({
+        item,
+        group: group(item),
+        added: addedOrder(item),
+        index: typeof item.listOrder === 'number' ? item.listOrder : index
+      }))
       .sort((a, b) => {
-        const aOnline = onlineRank(a.item)
-        const bOnline = onlineRank(b.item)
-        if (aOnline !== bOnline) {
-          return bOnline - aOnline
+        if (a.group !== b.group) {
+          return a.group - b.group
         }
-        const aRecent = recentId && String(a.item.id) === recentId ? 1 : 0
-        const bRecent = recentId && String(b.item.id) === recentId ? 1 : 0
-        if (aRecent !== bRecent) {
-          return bRecent - aRecent
+        if (a.added !== b.added) {
+          return a.added < b.added ? -1 : 1
         }
         return a.index - b.index
       })
@@ -529,9 +538,10 @@ Page(fold.adapt(tapGuard.wrap({
       if (device.deviceId) {
         deviceBle.disconnect(device.deviceId)
       }
-      // 与连接路径同样走整组重算：连接态只认真实会话，不再逐行手写 true/false
+      // 与连接路径同样走整组重算：连接态只认真实会话，不再逐行手写 true/false；
+      // 断开后这台归到「未连接的蓝牙版」，跟着重排（2026-12-14 排序口径，在线的 WiFi 版在它上面）
       this.setData({
-        devices: activeDevice.reconcileConnectionFlags(this.data.devices)
+        devices: this.sortDevices(activeDevice.reconcileConnectionFlags(this.data.devices))
       })
       // 断开成功不再弹提示（按钮/卡片已切「未连接」态即为反馈）；仅失败时提示。
       return
