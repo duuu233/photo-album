@@ -498,6 +498,13 @@ Page(fold.adapt(tapGuard.wrap({
     return this.pickAndProject(() => media.chooseFromAlbum())
   },
 
+  // 选「官方图库」（2026-12-14，同投屏结果页 chooseGallery）：去官方图库挑图，图库详情的「投屏」自己选设备、
+  // 连接后进预览，与首页六宫格「官方图库」同一条路。本页不是流程终点，用 navigateTo（返回仍回到本页）
+  chooseGallery() {
+    this.setData({ showMediaSheet: false, mediaSheetClosing: false })
+    wx.navigateTo({ url: '/subpackages/gallery/list/list' })
+  },
+
   // 选图（拍照/相册）后跳投屏预览：用户取消选择不报错；选到图先关弹层再带数据跳转。
   async pickAndProject(pickImages) {
     const device = this._projectionDevice
@@ -746,4 +753,4 @@ Page(fold.adapt(tapGuard.wrap({
       }
     })
   }
-}, { startProjection: 'projection', startWifiProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' })))
+}, { startProjection: 'projection', startWifiProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' })))

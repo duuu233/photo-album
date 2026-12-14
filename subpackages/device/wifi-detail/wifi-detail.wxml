@@ -250,6 +250,20 @@
         </view>
         <image class="round-arrow" src="/assets/images/home-album-card-right-icon.png" mode="aspectFit"></image>
       </view>
+      <!-- 官方图库（2026-12-14 产品要求，同投屏结果页「继续投屏」弹层）：去官方图库挑图，
+           图库详情的「投屏」自己选设备、连接后进预览，与首页六宫格「官方图库」同一条路 -->
+      <view class="media-option" hover-class="none" bindtap="chooseGallery">
+        <view class="media-option-left">
+          <view class="media-art mini gallery-art">
+            <image class="gallery-art__icon" src="/assets/images/home-icon05.png" mode="aspectFit"></image>
+          </view>
+          <view class="media-option-copy">
+            <view>官方图库</view>
+            <text>从官方图库选择图片</text>
+          </view>
+        </view>
+        <image class="round-arrow" src="/assets/images/home-camera-card-right-icon.png" mode="aspectFit"></image>
+      </view>
       <view class="cancel-action" hover-class="none" bindtap="hideMediaSheet">取消</view>
     </view>
   </view>

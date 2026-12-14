@@ -394,13 +394,6 @@
   height: 56rpx;
 }
 
-/* 首页官方图库的橙色箭头徽标（home-icon15）圆底占比比另两张大，缩到圆底与它们一样大并居中对齐 */
-.round-arrow--gallery {
-  width: 88rpx;
-  height: 88rpx;
-  margin-right: 15rpx;
-}
-
 .cancel-action {
   position: absolute;
   right: 48rpx;

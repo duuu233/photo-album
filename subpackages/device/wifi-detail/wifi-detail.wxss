@@ -248,8 +248,9 @@
   animation: popSheetSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 2026-12-14 加「官方图库」第三项：高度加一行（128rpx 卡片 + 20rpx 间距），同投屏结果页弹层 */
 .media-sheet {
-  height: 706rpx;
+  height: 854rpx;
   padding: 42rpx 48rpx 0;
 }
 
@@ -309,6 +310,21 @@
 .round-arrow {
   width: 118rpx;
   height: 118rpx;
+}
+
+/* 官方图库选项的图（2026-12-14，同投屏结果页弹层）：没有现成的小图卡，用首页六宫格的官方图库线稿图标，
+   垫一块浅橙底做成同款图卡；右侧箭头与「拍照」同一张，沿用上面的 .round-arrow */
+.gallery-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff3e6;
+  border-radius: 24rpx;
+}
+
+.gallery-art__icon {
+  width: 56rpx;
+  height: 56rpx;
 }
 
 .cancel-action {

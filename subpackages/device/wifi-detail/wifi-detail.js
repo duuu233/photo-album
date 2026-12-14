@@ -390,6 +390,13 @@ Page(fold.adapt(tapGuard.wrap({
     return this.pickAndProject(() => media.chooseFromAlbum())
   },
 
+  // 选「官方图库」（2026-12-14，同投屏结果页 chooseGallery）：去官方图库挑图，图库详情的「投屏」自己选设备、
+  // 连接后进预览，与首页六宫格「官方图库」同一条路。本页不是流程终点，用 navigateTo（返回仍回到本页）
+  chooseGallery() {
+    this.setData({ showMediaSheet: false, mediaSheetClosing: false })
+    wx.navigateTo({ url: '/subpackages/gallery/list/list' })
+  },
+
   // 选图后进预览页构图；预览页认出 WiFi 版，导出后去 WiFi 投屏结果页
   async pickAndProject(pickImages) {
     let images
@@ -605,4 +612,4 @@ Page(fold.adapt(tapGuard.wrap({
     // 照片删了，服务端会把轮播里对应的图移掉：重查一次轮播标记
     this.refreshSlideshow()
   }
-}, { startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' })))
+}, { startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' })))

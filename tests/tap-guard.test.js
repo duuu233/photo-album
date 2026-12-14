@@ -90,17 +90,18 @@ async function main() {
     // 所有「投屏」相关按钮：页面注册处的锁表
     const expect = {
       'pages/home/home.js': "{ tapCameraEntry: 'projection', tapAlbumEntry: 'projection' }",
-      'subpackages/device/list/list.js': "{ startProjection: 'projection', startWifiProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
-      'subpackages/device/detail/detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
-      'subpackages/device/wifi-detail/wifi-detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
+      // 2026-12-11 两个结果页、2026-12-14 我的设备与两个详情页的「选择投屏方式」弹层加了官方图库（chooseGallery，同用 pick 锁）
+      'subpackages/device/list/list.js': "{ startProjection: 'projection', startWifiProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
+      'subpackages/device/detail/detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
+      'subpackages/device/wifi-detail/wifi-detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
       // 2026-12-09：官方图库详情点图片看大图（onPreviewHero）另用一把 preview 锁，连点不叠开两层预览
       'subpackages/gallery/detail/detail.js': "{ onProject: 'projection', onDevicePickerConfirm: 'projection', onPreviewHero: 'preview' }",
       'subpackages/ai/chat/chat.js': "{ projectImage: 'projection', onDevicePickerConfirm: 'projection' }",
       'subpackages/album/list/list.js': "{ retryProjection: 'projection' }",
       'subpackages/projection/records/records.js': "{ retryProjection: 'projection' }",
-      'subpackages/projection/result/result.js': "{ continueProjection: 'projection', retry: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
+      'subpackages/projection/result/result.js': "{ continueProjection: 'projection', retry: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
       // 2026-11-05：WiFi 结果页新增「再投一张」（与蓝牙版结果页同一套锁；2026-11-06 文案改为「继续投屏」）
-      'subpackages/projection/wifi-result/wifi-result.js': "{ retryFailed: 'projection', continueProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick' }",
+      'subpackages/projection/wifi-result/wifi-result.js': "{ retryFailed: 'projection', continueProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
       'subpackages/projection/preview/preview.js': "{ confirmProjection: 'projection' }"
     }
     Object.keys(expect).forEach(file => {
