@@ -52,6 +52,15 @@ global.getApp = () => ({ globalData: {} })
     posts.length = 0
     const plain = await api.deleteProjectionRecords(['a'])
     assert.deepStrictEqual(plain, { total: 1, failed: 0, failedIds: [] }, '不给 onLog 行为不变')
+    const request = require('../utils/request')
+    request.post = async (url, { id }) => {
+      if (id === 'ok') return {}
+      if (id === 'business') throw { code: 500, message: '业务超时' }
+      throw { code: 'NETWORK_ERROR', message: id === 'slow' ? '网络超时，请稍后再试' : '网络连接失败，请稍后再试' }
+    }
+    const mixed = await api.deleteProjectionRecords(['ok', 'slow', 'business', 'offline'])
+    assert.deepStrictEqual(mixed.failedIds, ['slow', 'business', 'offline'])
+    assert.deepStrictEqual(mixed.networkErrors, { slow: 'timeout', offline: 'connection' })
     console.log('PASS 删除相册记录：逐条请求日志')
   }
 

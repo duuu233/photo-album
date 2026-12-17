@@ -121,7 +121,7 @@ const runDelete = async ({ deviceError, records, maskError }) => {
     reloaded += 1
   }
   await ctx.confirmDeleteSelected()
-  return { trace, toasts, reloaded, selectedMap: ctx.data.selectedMap }
+  return { trace, toasts, reloaded, selectedMap: ctx.data.selectedMap, ctx }
 }
 
 const consoleLog = console.log
@@ -215,7 +215,63 @@ const unmute = () => {
   assert.deepStrictEqual(r.trace, ['device:0,1', 'records:a,b'])
   assert.deepStrictEqual(r.toasts, ['已删除'])
 
-  console.log('album-delete-independent: 9 组用例通过')
+  // 日志复现：设备已处理，但删记录超时。只重查列表，不补发设备删除。
+  mute()
+  r = await runDelete({ records: { total: 2, failed: 1, failedIds: ['b'], networkErrors: { b: 'timeout' } } })
+  unmute()
+  assert.deepStrictEqual(r.trace, ['device:0,1', 'records:a,b'])
+  assert.strictEqual(r.reloaded, 1)
+  assert.deepStrictEqual(r.toasts, ['设备照片已处理，上传记录删除请求超时，请稍后刷新列表'])
+  const page = r.ctx
+  assert.deepStrictEqual(page.data.unconfirmedDeletes, { b: 'timeout' })
+  page.data.filteredPhotos[1].imgThumb = 'current'
+  const fail = (id, src) => page.onThumbError({ currentTarget: { dataset: { index: 1, id, src } } })
+  fail('other', 'current')
+  fail('b', 'old')
+  assert.strictEqual(page.data['filteredPhotos[1].thumbFailed'], undefined)
+  fail('b', 'current')
+  assert.strictEqual(page.data['filteredPhotos[1].thumbFailed'], true)
+  let refreshes = 0
+  page.data.currentFilter = 'D1'
+  page.loadRecords = async (id, opts) => {
+    assert.strictEqual(id, 'D1')
+    assert.strictEqual(opts.silent, true)
+    refreshes++
+  }
+  await Promise.all([page.refreshPhotoList(), page.refreshPhotoList()])
+  assert.strictEqual(refreshes, 1)
+  assert.deepStrictEqual(r.trace, ['device:0,1', 'records:a,b'])
+  const tpl = require('fs').readFileSync(require.resolve('../subpackages/album/list/list.wxml'), 'utf8')
+  assert.ok(tpl.includes('binderror="onThumbError"') && tpl.includes('catchtap="refreshPhotoList"'))
+  assert.ok(tpl.includes('删除结果待确认') && tpl.includes('图片加载失败'))
+
+  mute()
+  r = await runDelete({
+    deviceError: new Error('电子纸设备-应答超时'),
+    records: { total: 2, failed: 2, failedIds: ['a', 'b'], networkErrors: { a: 'connection' } }
+  })
+  unmute()
+  assert.strictEqual(r.toasts.length, 1)
+  assert.ok(r.toasts[0].includes('设备删除未确认') && r.toasts[0].includes('网络连接失败'))
+  assert.ok(!r.toasts[0].includes('已删除'))
+
+  const api = require('../utils/api')
+  let cleared = 0
+  let modal
+  let reset
+  api.getUserProductClearImg = async () => cleared
+  api.editUserProduct = async payload => { reset = payload }
+  wx.showModal = options => { modal = options }
+  await page.checkDeviceClearStatus('D1')
+  assert.strictEqual(modal, undefined)
+  cleared = { isClearImg: 1 }
+  await page.checkDeviceClearStatus('D1')
+  assert.strictEqual(modal.content, '照片已清空，请重新上传图片')
+  assert.strictEqual(reset, undefined)
+  modal.success({ confirm: true })
+  modal.complete()
+  assert.deepStrictEqual(reset, { userProductId: 'D1', isClearImg: 0 })
+  console.log('album-delete-independent: 设备、记录、超时、缩略图和清空提醒通过')
 })().catch(error => {
   unmute()
   console.error(error)

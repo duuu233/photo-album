@@ -190,6 +190,23 @@ const appToBackground = () => { now += 1; page.onHide(); appHideHandler() }
     recordReplies.shift().resolve({ records: [], rowCount: 0, recordCount: 0, hasMore: false })
     await settle()
 
+    // 删记录超时后只读复查：仍返回就保留，确实消失才移除，不能影响其它照片。
+    page.setData({ unconfirmedDeletes: { '1': 'timeout' } })
+    const reload = async records => {
+      const pending = page.refreshPhotoList()
+      const query = calls.records[calls.records.length - 1]
+      assert.strictEqual(query.userProductId, 'B2')
+      recordReplies.shift().resolve({ records, rowCount: records.length, recordCount: records.length, hasMore: false })
+      await pending
+    }
+    await reload(recs(1, 2))
+    assert.deepStrictEqual(page.data.filteredPhotos.map(item => item.id), ['1', '2'])
+    page.setData({ selectedMap: { 1: true, 2: true }, selectedCount: 2 })
+    await reload(recs(2, 1))
+    assert.deepStrictEqual(page.data.filteredPhotos.map(item => item.id), ['2'])
+    assert.deepStrictEqual(page.data.selectedMap, { 2: true })
+    assert.strictEqual(page.data.totalCount, 1)
+
     // ⑤ 卸载取消监听
     page.onUnload()
     assert.ok(offCalled, 'onUnload 取消 onAppHide')

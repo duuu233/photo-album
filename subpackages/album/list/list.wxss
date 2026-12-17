@@ -120,6 +120,36 @@
   background: #d7e7f8;
 }
 
+.photo-unavailable {
+  box-sizing: border-box;
+  height: 100%;
+  padding-top: 36rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #465770;
+  font-size: 24rpx;
+  line-height: 34rpx;
+}
+
+.photo-refresh {
+  padding: 12rpx 24rpx;
+  color: #18599a;
+  font-weight: 600;
+}
+
+.photo-pending {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  background: rgba(24, 42, 63, 0.8);
+  color: #fff;
+  font-size: 22rpx;
+  line-height: 60rpx;
+  text-align: center;
+}
+
 .photo-img,
 .photo-art {
   width: 100%;

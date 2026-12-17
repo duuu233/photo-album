@@ -63,7 +63,12 @@
         <view wx:for="{{filteredPhotos}}" wx:key="id" class="photo-tile thumb-{{item.thumbType}}" data-id="{{item.id}}" bindtap="toggleSelect">
           <!-- 有缩略图(imgThumb)则显示图片，否则渲染 CSS 绘制的占位插画。
                aspectFit：完整显示原图、保持比例不裁切不拉伸，留白落在格子底色上 -->
-          <image wx:if="{{item.imgThumb}}" class="photo-img" src="{{item.imgThumb}}" mode="aspectFit" lazy-load></image>
+          <view wx:if="{{item.thumbFailed}}" class="photo-unavailable">
+            <text>{{unconfirmedDeletes[item.id] ? '删除结果待确认' : '图片加载失败'}}</text>
+            <text class="photo-refresh" catchtap="refreshPhotoList">刷新列表</text>
+          </view>
+          <image wx:elif="{{item.imgThumb}}" class="photo-img" src="{{item.imgThumb}}" mode="aspectFit" lazy-load
+                 data-id="{{item.id}}" data-index="{{index}}" data-src="{{item.imgThumb}}" binderror="onThumbError"></image>
           <view wx:else class="photo-art">
             <view class="art-sun"></view>
             <view class="art-cloud"></view>
@@ -71,6 +76,8 @@
             <view class="art-body"></view>
             <view class="art-ground"></view>
           </view>
+          <!-- 缓存还能显示旧照片时也可只查列表，不必再次点击删除。 -->
+          <view wx:if="{{!item.thumbFailed && unconfirmedDeletes[item.id]}}" class="photo-pending" catchtap="refreshPhotoList">删除待确认 · 刷新</view>
           <view class="select-circle {{selectedMap[item.id] ? 'is-selected' : ''}}">
             <image wx:if="{{selectedMap[item.id]}}" class="select-icon" src="/assets/images/selected-icon.png" mode="aspectFit"></image>
           </view>

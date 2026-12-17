@@ -46,7 +46,7 @@
   ② 默认设备规则「第一台有照片的设备」：判据取自图库照片、与本页数据源不同源，已删除，
   `pickDefaultFilter` 收成「保留当前选中 → 连接中的设备 → 第一台」三档。
   另外它还是「我的相册」首屏 `Promise.all` 的一半，**图库接口挂掉会把整页打成「加载失败」**。
-  ⚠️ 保留不动：`getUserProductClearImg`（进页面/切设备查一键清空状态并弹「请删除重新上传」提醒）与
+  ⚠️ 保留不动：`getUserProductClearImg`（进页面/切设备查一键清空状态并弹「照片已清空，请重新上传图片」提醒）与
   `clearUserProductImg`——这两个是 UserProduct 侧的设备状态，不属于图库列表链路。
   图库照片的后端清理归后端负责。关联：`subpackages/album/list/list.js`、
   `subpackages/projection/records/records.js`、`utils/api.js`、`utils/request.js`、`utils/mock.js`、
@@ -222,7 +222,7 @@
 | 个人信息 | 修改密码 | `POST /Client/User/changePassword` | ⛔ | - | 邮箱账号密码体系 |
 | 个人信息 | 用户注销 PC 版 | `POST /Client/User/userOffPC` | ⛔ | - | PC 版接口 |
 | 我的相册 | 相册列表/删除（支持多选）/再次投屏 | `GET /Client/UserProduct/getUserProductImgRecordList`、`POST /Client/UserProduct/delUserProductImgRecord` | ✅ | `getProjectionRecords`、`deleteProjectionRecords` | **2026-08-17 起接口面收成这两个**：页面数据只有设备列表（`getDevices`，铺下拉分类）与投屏成功记录（铺网格），**再次投屏与删除都只吃这份记录**，不再调任何「我的图库」接口。删除只取**该条投屏记录自己的** `imgIndex`（2026-08-10 下午修订，此前经 `uProductImgId` 关联图库照片、只认图库列表那份），转成固定 12 字节 `IMG_INDEX_MASK` 后发设备 `0x12`；不推算缺失索引。发 `0x12` 前读一次 `0x01` 的 `IMG_MASK`，设备上已经没有的槽位跳过（另一部手机删过图时本机列表还留着那条记录，一起下发会被固件回 `0x07` 打回整批），`0x05`/`0x07` 结果码也按「设备侧本来就没有」放行；设备侧无论跳过还是删成功，来源投屏记录一律删，端上到此为止。**例外（2026-08-24）**：捕捉到设备繁忙 `0x0B`（`0x01` 回读或 `0x12` 应答任一处）时只提示「当前电子纸设备繁忙，请稍后重试」并整批中止，**本接口一次都不调**、任何数据都不删，选中态保留供重试。再次投屏直接用记录自己的 `img` 写 `pendingProjection` 进预览页。**2026-11-03（main-wifi）** 列表改每页 21 条（`getProjectionRecordsPage`），触底加载下一页；判停先信 `pageCount` / `recordCount` |
-| 我的相册 | 一键清空提醒（**保留**） | `GET /Client/UserProduct/getUserProductClearImg`、`POST /Client/UserProduct/editUserProduct` | ✅ | `getUserProductClearImg`、`editUserProduct` | 进入页面/切换设备时查该设备的一键清空状态，`retData=1` 弹「照片在此电子纸设备异常，请删除重新上传」，确认后把 `isClearImg` 复位为 0（避免每次进来都弹）。设备在别处被一键清空过时，这是用户唯一能感知到的入口，**2026-08-17 清理图库接口时有意保留**：它查的是 UserProduct 侧设备状态，与图库列表链路无关 |
+| 我的相册 | 一键清空提醒（**保留**） | `GET /Client/UserProduct/getUserProductClearImg`、`POST /Client/UserProduct/editUserProduct` | ✅ | `getUserProductClearImg`、`editUserProduct` | 进入页面/切换设备时查该设备的一键清空状态，`retData=1` 弹「照片已清空，请重新上传图片」，确认后把 `isClearImg` 复位为 0（避免每次进来都弹）。设备在别处被一键清空过时，这是用户唯一能感知到的入口，**2026-08-17 清理图库接口时有意保留**：它查的是 UserProduct 侧设备状态，与图库列表链路无关 |
 | 我的（首屏统计） | 「我的上传」「我的设备」两张卡片的数字 | `GET /Client/User/getUserInfo` | ✅ | `getUserProfile` | **2026-08-24 起**：「我的上传」= `imgCount`，「我的设备」= `productCount`，后端算什么就显示什么。页面进来只这一个请求，不再调设备列表与投屏记录接口。此前（2026-08-05～08-24）张数取投屏成功记录条数、设备数以 `productCount` 回退列表长度，本轮按接口文档统一回收到用户信息接口 |
 | 我的（首屏统计） | ~~投屏成功记录条数~~（保留备用，当前无调用方） | `GET /Client/UserProduct/getUserProductImgRecordList` | ➖ | `getProjectionSuccessCount` | 2026-08-05～08-24 曾是「我的相册」卡片的张数口径（`deviceUploadState=1`、不带 `userProductId`，整页均为成功记录时取分页元数据 `recordCount`，否则逐页翻并按状态计数、20 页封顶）。封装与 `tests/projection-success-count.test.js` 保留，页面已改取 `imgCount` |
 | 我的设备 | 设备连接流程 | ➖ | ✅ | - | 稳定设备身份一律为 `0x01` 返回的完整 6 字节 ID；广播 4 字节短 ID + 尺寸仅用于筛选候选。连接后必须用完整 ID 严格确认，校验通过后才认领会话并写直连缓存。身份不一致时断开、排除错误候选并重扫，同时清理被污染的缓存。设备自定义名称不作为物理身份依据（2026-07-27） |
@@ -237,7 +237,7 @@
 | 我的图库 | 删除 | `POST /Client/UserProduct/delUserProductImg` | ⛔ | ~~`delUserProductImg` / `deleteAlbumPhotos`~~ | **2026-08-17 端上删除**（后端接口仍在）。2026-08-10 起就已在相册删除链路屏蔽，端上只删设备槽位(`0x12`) + 投屏记录；图库照片的清理归后端 |
 | 投屏管理 | 投屏记录图片列表（成功/失败） | `GET /Client/UserProduct/getUserProductImgRecordList` | ✅ | `getUserProductImgRecordList` | **Swagger 新增**。出参含 `imgIndex`(String)，记录页本身不消费，仅排查用。2026-08-04 起「我的相册」也用它（只取成功、按 `userProductId` 分类）；投屏记录页保留，入口改为投屏结果页「投屏明细」。**2026-11-03（main-wifi）** 新增可选入参 `deviceId`（设备完整 6 字节 ID = `productDeviceId`）：传了后端按设备 ID 查、不按用户 ID，不传维持按用户查；目前「我的上传」页选了具体设备时、WiFi 轮播设置选图（设备有完整 ID 时）传 |
 | 投屏管理 | 新增投屏记录（历史接口） | `POST /Client/UserProduct/addUserProductImgRecord` | ➖ | `addUserProductImgRecord`（无调用方） | 小程序已删除 `imgBle` 直传和补记链路；再次/重新投屏统一走正常投屏流程，由 `setUserProductUpload` 建立新记录 |
-| 投屏管理 | 操作：投屏\删除 | `POST /Client/UserProduct/delUserProductImgRecord` | ✅ | `delUserProductImgRecord`、`deleteProjectionRecords` | id=upirId，**Swagger 新增**。批量版 `deleteProjectionRecords` 串行逐条调用（后端无批量接口），供「我的相册」删照片时连同来源记录一并删。**级联问题（2026-08-04 挂起）已收口**：`clearUserProductImg`（一键清空）后端**会**同步删投屏记录（2026-08-10 确认），一键清空链路无需端上再删记录；`delUserProductImg` 是否级联已**不再是端上的问题**——该调用 2026-08-10 屏蔽、2026-08-17 随整套图库接口从端上删除，图库照片的清理归后端 |
+| 投屏管理 | 操作：投屏\删除 | `POST /Client/UserProduct/delUserProductImgRecord` | ✅ | `delUserProductImgRecord`、`deleteProjectionRecords` | id=upirId，**Swagger 新增**。2026-12-17 起批量删除遇网络错误时，客户端在 `failedIds` 之外保留 `networkErrors`（按记录 ID 区分超时和连接失败）。刷新只请求列表，不再发删除请求。批量版 `deleteProjectionRecords` 串行逐条调用（后端无批量接口），供「我的相册」删照片时连同来源记录一并删。**级联问题（2026-08-04 挂起）已收口**：`clearUserProductImg`（一键清空）后端**会**同步删投屏记录（2026-08-10 确认），一键清空链路无需端上再删记录；`delUserProductImg` 是否级联已**不再是端上的问题**——该调用 2026-08-10 屏蔽、2026-08-17 随整套图库接口从端上删除，图库照片的清理归后端 |
 | 操作指南 | 查看帮助文档（**不分设备，全局**） | `GET /Client/Product/getProductFaqList` | ✅ | `getProductFaqList` | 详情 `getProductFaqDetail`；按 `pageCount`/`recordCount` 翻页**全量**读取；Client 侧接口无 productId 参数，不做设备过滤；权重 `grade` 只在后台 DTO，排序由后端负责，前端不重排；随 `language` 走（2026-07-19） |
 | 设置 | 关于我们/联系方式/隐私政策/用户协议 | ➖ | ✅ | - | 静态页面 |
 | 设置 | 语种设置（简中\繁中\英\日） | ➖ | ✅ | - | 小程序默认中文；App 跟随手机语言（其他默认英语） |

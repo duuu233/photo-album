@@ -1521,6 +1521,7 @@ module.exports = {
   // failedIds（2026-10-27）：WiFi 版删完记录还要删云端 bin，只能删记录真删掉了的那些，见相册页 deleteWifiPhotos。
   // options.onLog(text)（2026-11-06）：逐条记请求日志——发出前一行「接口【删除相册记录】方法 路径 参数」，
   // 结束一行「→ 返回 / → 失败 code message」，由「我的上传」页打进控制台与联调日志浮窗。
+  // 仅网络失败时额外返回 networkErrors（记录 ID → 原因）。超时只说明没收到结果，不能认定服务端未执行。
   deleteProjectionRecords(ids, options) {
     const list = (Array.isArray(ids) ? ids : [ids]).filter(
       id => id !== undefined && id !== null && id !== ''
@@ -1541,6 +1542,10 @@ module.exports = {
               },
               error => {
                 onLog(`→ 失败 ${(error && error.code) || ''} ${(error && error.message) || error}`)
+                if (error && error.code === 'NETWORK_ERROR') {
+                  if (!result.networkErrors) result.networkErrors = {}
+                  result.networkErrors[String(id)] = /timeout|超时/i.test(error.message) ? 'timeout' : 'connection'
+                }
                 return Object.assign(result, {
                   failed: result.failed + 1,
                   failedIds: result.failedIds.concat(String(id))

@@ -221,6 +221,7 @@ Page(fold.adapt(tapGuard.wrap({
     // records 不进 data：模板只渲染 filteredPhotos，全量记录列表纯 JS 使用（见 this.records）。
     // 100 条时全字段列表一起 setData 序列化可达上百 KB，已逼近 setData 性能红线。
     // filteredPhotos = 当前设备的「投屏成功记录」瓦片（见 buildRecordTile）。
+    unconfirmedDeletes: {}, // 最近一次删除没收到结果的记录，只用于显示，不改变选择和计数。
     filteredPhotos: [],
     selectedMap: {},
     selectedCount: 0,
@@ -537,6 +538,26 @@ Page(fold.adapt(tapGuard.wrap({
     this.setData(patch)
   },
 
+  // 筛选、翻页或刷新后，旧缩略图的失败回调不能改到同位置的新图。
+  onThumbError(event) {
+    const { index, id, src } = event.currentTarget.dataset
+    const tile = this.data.filteredPhotos[index]
+    if (!tile || tile.id !== String(id) || tile.imgThumb !== src || tile.thumbFailed) return
+    console.warn('[我的上传] 缩略图加载失败', tile.id, '删除状态', (this.data.unconfirmedDeletes || {})[tile.id] || '-')
+    this.setData({ [`filteredPhotos[${index}].thumbFailed`]: true })
+  },
+
+  // 只重新查询当前设备已加载的记录。不能因缩略图加载失败再发删除指令。
+  async refreshPhotoList() {
+    if (this.refreshingPhotos || this.data.loading || this.data.loadingMore) return
+    this.refreshingPhotos = true
+    try {
+      await this.loadRecords(this.data.currentFilter, { silent: true })
+    } finally {
+      this.refreshingPhotos = false
+    }
+  },
+
   // 底部「加载失败，点击重试」
   retryLoadMore() {
     return this.loadMoreRecords()
@@ -557,7 +578,7 @@ Page(fold.adapt(tapGuard.wrap({
   },
 
   // 【务必保留】查询所选设备的一键清除状态（getUserProductClearImg，retData: 0=未清除, 1=已清除）。
-  // 设备在别处执行过「一键清空」时，进入本页/切换设备就弹框告诉用户，提醒删掉残留记录重新上传；
+  // 设备在别处执行过「一键清空」时，进入本页/切换设备就弹框告诉用户，提醒重新上传；
   // 确认后调 editUserProduct 把 isClearImg 复位为 0，后端不再返回「已清除」，避免每次进来都弹。
   // ⚠️ 2026-08-17 清掉图库列表调用时这条**有意留下**：它查的是 UserProduct 侧的设备状态，
   //    不属于「我的图库」列表链路，是用户能感知到「设备被清空过」的唯一入口。
@@ -596,7 +617,7 @@ Page(fold.adapt(tapGuard.wrap({
     this.clearImgModalShowing = true
     wx.showModal({
       title: '提示',
-      content: '照片在此电子纸设备异常，请删除重新上传',
+      content: '照片已清空，请重新上传图片',
       showCancel: false,
       confirmText: '确认',
       success: res => {
@@ -886,6 +907,17 @@ Page(fold.adapt(tapGuard.wrap({
     }
   },
 
+  // 只按网络层的失败原因提示，服务端明确拒绝仍走原来的失败文案。
+  recordNetworkTip(result) {
+    const errors = result.networkErrors || {}
+    this.setData({ unconfirmedDeletes: errors })
+    const ids = Object.keys(errors)
+    if (!ids.length) return ''
+    const reason = ids.every(id => errors[id] === 'timeout') ? '上传记录删除请求超时' : '网络连接失败，上传记录删除结果未确认'
+    const otherFailures = result.failed - ids.length
+    return reason + (otherFailures > 0 ? `，另有${otherFailures}条记录删除失败` : '') + '，请稍后刷新列表'
+  },
+
   // 删除选中照片：直接读这条投屏记录自己的 imgIndex（网格就是按投屏成功记录铺的）；
   // deviceBle.deleteImage 会把这些索引按 bit 位转换成固定 12 字节、低字节在前的 IMG_INDEX_MASK，
   // 然后发送 CMD=0x12。协议示例：[0, 2] → 05 00 00 00 00 00 00 00 00 00 00 00。
@@ -1066,7 +1098,11 @@ Page(fold.adapt(tapGuard.wrap({
     // 6) 两半的结果合并成一条提示：谁失败就说谁，都失败就都说，都成功才是「已删除」。
     //    （不再有「设备失败就整批中止」那条路径，所以这里必须把设备侧的失败也报出来，
     //     否则用户只会看到「已删除」，而相框上那张图其实还在。）
-    if (deviceError && recordResult.failed) {
+    const networkTip = this.recordNetworkTip(recordResult)
+    if (networkTip) {
+      const deviceTip = deviceError ? '设备删除未确认' : '设备照片已处理'
+      toast.warn({ title: `${deviceTip}，${networkTip}`, icon: 'none', duration: 4000 })
+    } else if (deviceError && recordResult.failed) {
       toast.warn({ title: `电子纸设备与投屏记录都未删除成功：${deviceError}`, icon: 'none' })
     } else if (deviceError) {
       toast.warn({ title: `投屏记录已删除，${deviceError}`, icon: 'none' })
@@ -1142,7 +1178,12 @@ Page(fold.adapt(tapGuard.wrap({
     }
     wx.hideLoading()
 
-    if (!deletedIds.length) {
+    const networkTip = this.recordNetworkTip(recordResult)
+    if (networkTip) {
+      const progress = deletedIds.length ? `已删除${deletedIds.length}条记录，` : ''
+      const playback = cloudError ? '，相框播放列表更新失败' : ''
+      toast.warn({ title: progress + networkTip + playback, icon: 'none', duration: 4000 })
+    } else if (!deletedIds.length) {
       toast.warn({ title: '删除失败，请稍后重试', icon: 'none' })
     } else if (restored) {
       toast.show({ title: '已删除，相框将恢复显示内置图片', icon: 'none' })

@@ -185,6 +185,11 @@ const reset = () => {
       assert.equal(calls.cloud.length, 0, '记录一条没删掉就不删云端')
       assert.deepEqual(toasts, ['删除失败，请稍后重试'])
       reset()
+      recordReply = { total: 1, failed: 1, failedIds: ['a'], networkErrors: { a: 'timeout' } }
+      await makePage(wifiRecords(), ['a']).confirmDeleteSelected()
+      assert.equal(calls.cloud.length, 0)
+      assert.deepEqual(toasts, ['上传记录删除请求超时，请稍后刷新列表'])
+      reset()
       await makePage([rec('a', 'W1', { imgBle: 'https://oss/a.bin' }), rec('x', 'W1')], ['a', 'x']).confirmDeleteSelected()
       assert.deepEqual(calls.cloud[0].imgUrls, ['https://oss/a.bin'], '没有 imgBle 的旧记录只删记录')
       assert.equal('nextImageUrl' in calls.cloud[0], false, '剩下的都没 imgBle 时不带下一张')
