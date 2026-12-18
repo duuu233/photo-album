@@ -31,26 +31,8 @@
   min-height: 0;
 }
 
-/* 背景层（2026-12-18 新版 UI）：.nui-bg 的固定层（见 styles/new-ui.wxss），首页底色比内页更浅一档
-   （设计稿底层 #F5F9FF 只有 40% 不透明度压在白底上），上下各一组飘带 SVG。
+/* 背景层（2026-12-18 新版 UI）：.nui-bg 固定层 + 上下飘带，样式在 styles/new-ui.wxss，新版其余几页同用。
    固定铺满**视口**，不跟随根容器计算高度——即便根容器与视口差几十 px，背景也不露缝。 */
-.home-bg {
-  background: #fbfdff;
-}
-
-.home-bg-ribbon-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 750rpx;
-}
-
-.home-bg-ribbon-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 750rpx;
-}
 
 /* 两种场景的内容块：至少铺满滚动区可视高度（视口高 − 实测导航高），装不下时自然向下生长并可滚动。
    --nav-h 由 page-nav 的 measure 事件回抛（见 home.js onNavMeasure），是**已渲染节点的实测高度**，
@@ -63,11 +45,13 @@
   min-height: calc(100vh - var(--nav-h, 64px));
 }
 
-/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 与最后一行宫格的间距 */
+/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 60rpx（设计稿约 31pt）。
+   内容装得下时，多出来的高度全给 .dots-gap（设备卡与宫格之间），宫格因此贴着这段底部留白、
+   与底栏保持固定距离；装不下时内容整体滚动，滚到底仍是这个距离。 */
 .home-content {
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(170rpx + var(--safe-bottom));
+  padding-bottom: calc(186rpx + var(--safe-bottom));
 }
 
 /* 绑定流程的底部按钮/帮助链接是 position:absolute 贴容器底的：容器改用 min-height 后，
@@ -108,7 +92,8 @@ button {
    微信胶囊那一带，真机上胶囊盖不得，所以整体落到导航栏下沿之下、紧贴设备卡上方。 */
 .home-hero {
   position: relative;
-  margin-top: 12rpx;
+  /* 2026-12-18 二次调整：12 → 24rpx，标题落到设计稿位置（导航栏下沿下约 12pt） */
+  margin-top: 24rpx;
   padding: 0 56rpx;
 }
 
@@ -137,7 +122,8 @@ button {
 
 .hero-mascot {
   position: absolute;
-  top: -12rpx;
+  /* 标语区下移后星宝跟着下来，上移 16rpx 免得压到设备卡上沿（仍在胶囊下面） */
+  top: -16rpx;
   right: 78rpx;
   z-index: 2;
   width: 148rpx;
@@ -151,7 +137,7 @@ button {
 .device-swiper {
   width: 100%;
   height: 320rpx;
-  margin-top: 14rpx;
+  margin-top: 12rpx;
 }
 
 .device-swiper-item,
@@ -163,7 +149,7 @@ button {
 
 .device-single {
   height: 320rpx;
-  margin-top: 14rpx;
+  margin-top: 12rpx;
 }
 
 .device-carousel {
@@ -355,12 +341,24 @@ button {
   filter: grayscale(1);
 }
 
+/* 设备卡与宫格之间的留白（2026-12-18 二次调整，产品：指示条要在上下间距之间居中、宫格离底栏别太远）：
+   · 占掉内容区装完后剩下的高度（flex-grow），宫格就被推到离底栏固定距离的位置；
+     至少 80rpx，矮屏装不下时不再压缩、交给滚动；最多 200rpx，高屏 / 平板上卡片与宫格不会被拉得太开；
+   · 指示条在这段留白里上下、左右居中；
+   · swiper 底部为卡片投影留了 12rpx 透明区，负 margin 把留白起点拉到卡片的可见下沿，指示条才是真居中。 */
+.dots-gap {
+  display: flex;
+  flex: 1 0 80rpx;
+  align-items: center;
+  justify-content: center;
+  max-height: 200rpx;
+  margin-top: -12rpx;
+}
+
 /* 指示条：设计稿 20.5×3pt，当前橙 #FF8824、其余 #E2E2E2，间距 10pt */
 .carousel-dots {
   display: flex;
-  align-self: center;
   gap: 20rpx;
-  margin-top: 8rpx;
 }
 
 .dot {
@@ -420,11 +418,8 @@ button {
   flex-wrap: wrap;
   justify-content: space-between;
   column-gap: 14rpx;
-  margin: 56rpx 28rpx 0;
-}
-
-.unbound-home .entry-grid {
-  margin-top: 64rpx;
+  /* 与上方的距离由 .dots-gap 给（可伸缩），这里不再写死 margin-top */
+  margin: 0 28rpx;
 }
 
 .entry-card {

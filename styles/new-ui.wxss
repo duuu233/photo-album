@@ -5,10 +5,16 @@
 
    设计稿是 375pt 宽，换算一律 ×2 成 rpx。
 
-   ① 页面底：#F7FBFF 纯色（设计稿底层渐变被这层纯色整个盖住，所以只取纯色），
-      顶部一条很淡的紫 / 白 / 桃色飘带（page-bg-ribbon.svg，设计稿原样导出）。
-      首页另有自己的飘带（home-bg-ribbon-top / bottom.svg），底色更浅一档，写在 home.wxss。
+   ① 页面底：五类页面统一用首页那套（2026-12-18 产品要求「都按首页的背景替换」）——
+      #FBFDFF 浅底（设计稿首页底层 #F5F9FF 以 40% 不透明度压在白底上）+ 上下两组很淡的飘带
+      （home-bg-ribbon-top / bottom.svg，设计稿首页原样导出）。同日上午内页曾用 #F7FBFF + 顶部一条
+      page-bg-ribbon.svg（设计稿内页那套），已统一掉、素材已删。
       背景用 <image> 放在固定层里，因为 wxss 的 background-image 不能引用本地图。
+      页面写法：
+        <view class="nui-bg">
+          <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
+          <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
+        </view>
    ② 卡片：底色 #FAFDFF，投影 0 1pt 6pt rgba(34,34,34,0.26)（设计稿各卡片同一套）。
       圆角分两档：大卡 20pt（首页设备卡、我的、设备列表、AI 输入区），
       小卡 10pt（设备详情各卡、「服务与帮助」行）。
@@ -22,16 +28,23 @@
   left: 0;
   z-index: 0;
   overflow: hidden;
-  background: #f7fbff;
+  background: #fbfdff;
   pointer-events: none;
 }
 
-.nui-bg__ribbon {
+/* 飘带图宽满屏、高按比例（widthFix）：上面一组贴顶，下面一组贴底 */
+.nui-bg__ribbon-top {
   position: absolute;
   top: 0;
   left: 0;
   width: 750rpx;
-  height: 166rpx;
+}
+
+.nui-bg__ribbon-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 750rpx;
 }
 
 .nui-card {

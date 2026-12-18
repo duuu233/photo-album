@@ -176,11 +176,22 @@ assert.equal(called, 'upload', '「上传照片」走 tapUploadEntry（含投屏
 // 首页背景改成 2026-08-21 的新图；本地占位图必须同源，否则会看见一次「换底色」
 const homeWxml = fs.readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8')
 assert.equal(home.data.homeBgImage, undefined, '首页不再有 OSS 背景图字段')
-assert.ok(
-  /class="nui-bg home-bg"/.test(homeWxml) &&
-    /src="\/assets\/images\/home-bg-ribbon-top\.svg"/.test(homeWxml),
-  '首页背景＝新版浅色底 + 飘带'
-)
+// 同日产品要求「重构的其余页面背景都按首页的替换」：新版六页（首页、我的、我的设备、蓝牙 / WiFi 详情、AI 创作）
+// 一律是同一个 .nui-bg 固定层 + 首页上下两组飘带，少一页、换一张都算漏改
+{
+  const NUI_BG = /<view class="nui-bg"[^>]*>\s*<image class="nui-bg__ribbon-top" src="\/assets\/images\/home-bg-ribbon-top\.svg" mode="widthFix"\s*\/?>(?:<\/image>)?\s*<image class="nui-bg__ribbon-bottom" src="\/assets\/images\/home-bg-ribbon-bottom\.svg" mode="widthFix"\s*\/?>/
+  ;[
+    'pages/home/home.wxml',
+    'pages/mine/mine.wxml',
+    'subpackages/device/list/list.wxml',
+    'subpackages/device/detail/detail.wxml',
+    'subpackages/device/wifi-detail/wifi-detail.wxml',
+    'subpackages/ai/chat/chat.wxml'
+  ].forEach(file => {
+    const text = fs.readFileSync(path.join(root, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+    assert.ok(NUI_BG.test(text), `${file} 背景要与首页同一套（.nui-bg + 上下飘带）`)
+  })
+}
 
 // 2026-08-21（当日追加）：**全项目页面背景统一成首页这张**。
 // 判据分两半：全项目不许再有「活着的」旧背景引用；最早换的那四处要把旧地址留在注释里
@@ -241,11 +252,7 @@ assert.ok(
 
 // 2026-12-18 有意改口径：「我的」页改用新版浅色底（.nui-bg，本地 SVG），不再有远程大图，
 // 原「占位图必须与大图同源」的约束随之作废（home-bg-placeholder.jpg 已删）；暖白旧背景的占位图仍按产品要求留着
-const mineWxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8')
-assert.ok(
-  /<view class="nui-bg"[^>]*>\s*<image class="nui-bg__ribbon" src="\/assets\/images\/page-bg-ribbon\.svg"/.test(mineWxml),
-  '「我的」页背景＝新版浅色底 + 飘带'
-)
+// （「我的」页背景与首页同一套，已在上面新版六页一起钉住）
 assert.ok(
   fs.existsSync(path.join(root, 'assets/images/mine-bg-placeholder.jpg')),
   '原背景的占位图按产品要求留着（要换回旧背景时和注释里那两行一起恢复）'

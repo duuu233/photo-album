@@ -69,7 +69,7 @@
 
 ## 新版 UI 改版（2026-12-18，`main-ui`）
 
-首页、我的、我的设备、蓝牙 / WiFi 设备详情、AI 创作按新版设计稿换皮，其他页面不变。共用样式在 `styles/new-ui.wxss`，由 `app.wxss` 引入：`.nui-bg` 是浅色底 `#F7FBFF` 加顶部飘带 `page-bg-ribbon.svg`；`.nui-card` / `.nui-card--sm` 是 `#FAFDFF` 白卡，统一投影，圆角为 40 或 20rpx；`.nui-section-title` 是橙色短条标题。这五页不再加载 OSS 浅蓝墙面背景。`page-nav` 增加 `theme="nui"`（圆形返回键）和 `left-image`（首页 BoltStar 标志）。底栏仍为「首页 / 我的」，改用线性图标。首页宫格为 2×2：上传照片、AI创作、官方图库、我的设备。「上传照片」先过投屏三道检查，再弹出「选择投屏方式」（拍照 / 相册 / 官方图库），使用 `MEDIA_SHEET` 场景，锁为 `tapUploadEntry: projection`，三项用 `pick`。首页去掉头像、「+」和「我的上传」卡。设备卡改为左图右文，状态与电量上下两行。蓝牙详情的连接状态并回设备卡，「投屏 | 连接/断开」合成一张卡，管理行改为深灰，删除改为红字。WiFi 详情只用 `.wifi-detail-page .glass-panel` 换皮。设计稿里的旧文案没有采用，仍为版本升级、一键清空、照片存储。详见 `docs/changes/2026-12-18-新版UI五个主页面改版.md`。
+首页、我的、我的设备、蓝牙 / WiFi 设备详情、AI 创作按新版设计稿换皮，其他页面不变。共用样式在 `styles/new-ui.wxss`，由 `app.wxss` 引入：`.nui-bg` 是首页同款浅色底 `#FBFDFF` 加上下飘带 `home-bg-ribbon-top/bottom.svg`，六页通用；`.nui-card` / `.nui-card--sm` 是 `#FAFDFF` 白卡，统一投影，圆角为 40 或 20rpx；`.nui-section-title` 是橙色短条标题。这五页不再加载 OSS 浅蓝墙面背景。`page-nav` 增加 `theme="nui"`（圆形返回键）和 `left-image`（首页 BoltStar 标志）。底栏仍为「首页 / 我的」，改用线性图标。首页设备卡与宫格之间是可伸缩留白 `.dots-gap`，指示条居中，宫格离底栏固定约 30pt。首页宫格为 2×2：上传照片、AI创作、官方图库、我的设备。「上传照片」先过投屏三道检查，再弹出「选择投屏方式」（拍照 / 相册 / 官方图库），使用 `MEDIA_SHEET` 场景，锁为 `tapUploadEntry: projection`，三项用 `pick`。首页去掉头像、「+」和「我的上传」卡。设备卡改为左图右文，状态与电量上下两行。蓝牙详情的连接状态并回设备卡，「投屏 | 连接/断开」合成一张卡，管理行改为深灰，删除改为红字。WiFi 详情只用 `.wifi-detail-page .glass-panel` 换皮。设计稿里的旧文案没有采用，仍为版本升级、一键清空、照片存储。详见 `docs/changes/2026-12-18-新版UI五个主页面改版.md`。
 
 ## 搜索 / 连接设备前的四层检查（2026-12-12，`main`）
 

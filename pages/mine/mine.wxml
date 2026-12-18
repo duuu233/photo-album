@@ -13,8 +13,9 @@
            <image class="mine-bg-placeholder" src="/assets/images/mine-bg-placeholder.jpg" mode="aspectFill" />
            <image class="mine-bg-image {{bgReady ? 'is-ready' : ''}}" src="https://oss.boltfox.cn/prodFile/202607310920402821453.png" mode="aspectFill" bindload="onMineBgLoaded" />
        assets/images/mine-bg-placeholder.jpg 仍留着（它就是暖白背景的压缩版）。 -->
-  <view class="nui-bg" aria-hidden="true">
-    <image class="nui-bg__ribbon" src="/assets/images/page-bg-ribbon.svg" mode="widthFix" />
+  <view class="nui-bg">
+    <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
+    <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
   </view>
   <page-nav title="我的" theme="nui" show-back="{{false}}">
   </page-nav>

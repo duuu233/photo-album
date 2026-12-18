@@ -3,12 +3,13 @@
      （wxss 里用 100vh，不用 JS 测的窗口高度——原因见 home.wxss .home-root 的注释），
      超出的部分交给下面的 .home-scroll 滚动。 -->
 <view class="home-root" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
-  <!-- 背景（2026-12-18 新版 UI）：浅色底 + 设计稿上下两组很淡的飘带，都是本地 SVG，首屏即有，
+  <!-- 背景（2026-12-18 新版 UI）：浅色底 + 设计稿上下两组很淡的飘带，都是本地 SVG，首屏即有；
+       样式在 styles/new-ui.wxss 的 .nui-bg，新版其余几页同用这一套。
        不再等远程背景图。原来那套（本地占位图打底 + OSS 浅蓝墙面大图 202608211340094498724.jpg 淡入，
        另预加载前景图）随改版去掉，要换回去从 git 历史取回本段与 home.js 里的 onHomeAssetLoaded。 -->
-  <view class="nui-bg home-bg" aria-hidden="true">
-    <image class="home-bg-ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
-    <image class="home-bg-ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
+  <view class="nui-bg" aria-hidden="true">
+    <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
+    <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
   </view>
   <!-- 首页场景：导航栏左侧放 BoltStar 标志、不显示标题（设计稿）；绑定流程仍是「绑定设备」标题 + 返回 -->
   <page-nav
@@ -132,12 +133,15 @@
             </view>
           </swiper-item>
         </swiper>
-        <view class="carousel-dots">
-          <view
-            class="dot {{index === currentDeviceIndex ? 'active' : ''}}"
-            wx:for="{{deviceList}}"
-            wx:key="id"
-          >
+        <!-- 指示条放在「设备卡 ~ 宫格」这段留白里上下居中，留白随屏高伸缩（见 home.wxss .dots-gap） -->
+        <view class="dots-gap">
+          <view class="carousel-dots">
+            <view
+              class="dot {{index === currentDeviceIndex ? 'active' : ''}}"
+              wx:for="{{deviceList}}"
+              wx:key="id"
+            >
+            </view>
           </view>
         </view>
       </block>
@@ -161,6 +165,8 @@
             </view>
           </view>
         </view>
+        <!-- 与已绑定同一段可伸缩留白（没有指示条），宫格位置两种场景一致 -->
+        <view class="dots-gap"></view>
       </block>
       <!-- 首页入口宫格（2026-12-18 新版 UI 改为 2×2 四项）：上传照片 / AI创作 / 官方图库 / 我的设备。
            原「拍照投屏」「相册投屏」合成「上传照片」（点后选拍照或相册），「我的上传」不在首页放（「我的」页仍有）。
