@@ -11,11 +11,11 @@
     <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
     <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
   </view>
-  <!-- 首页场景：导航栏左侧放 BoltStar 标志、不显示标题（设计稿）；绑定流程仍是「绑定设备」标题 + 返回 -->
+  <!-- 首页场景：导航栏不显示标题（设计稿）；BoltStar 标志不放导航栏（不与微信胶囊同一行，产品要求），
+       放在下面标语区最上方。绑定流程仍是「绑定设备」标题 + 返回 -->
   <page-nav
     theme="nui"
     title="{{isHomeScene ? '' : navTitle}}"
-    left-image="{{isHomeScene ? '/assets/images/logo.png' : ''}}"
     show-back="{{showNavBack}}"
     custom-back="{{showNavBack}}"
     bind:backtap="backFromBinding"
@@ -41,6 +41,7 @@
       <!-- 标语 + 星宝（2026-12-18 新版 UI）。原来的「Hi / 欢迎使用 BoltStar」、左上头像（可换头像）、
            右上「+」添加设备一并去掉：头像在「我的 → 个人资料」改，添加设备在「我的设备」右上角和未绑定卡片里 -->
       <view class="home-hero">
+        <image class="hero-logo" src="/assets/images/logo.png" mode="aspectFit" />
         <view class="hero-title">呈现美好</view>
         <view class="hero-subtitle">Present Beauty</view>
         <view class="hero-line"></view>

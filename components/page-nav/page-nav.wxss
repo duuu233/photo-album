@@ -77,14 +77,6 @@
   pointer-events: none;
 }
 
-/* 左侧图（leftImage）：首页 BoltStar 标志，设计稿 99×20pt，左缘与页面内容对齐（距屏左 28pt） */
-.nav-left-image {
-  flex: 0 0 auto;
-  width: 198rpx;
-  height: 40rpx;
-  margin-left: 32rpx;
-}
-
 /* 新版 UI 返回键（theme="nui"）：设计稿 29.7pt 浅灰 #F7F7F5 圆钮、0 1pt 6pt 投影、中间细箭头。
    点击盒仍是 .nav-btn 那一格（与胶囊同高），圆钮按行高画，与胶囊上下对齐。 */
 .nav-back-circle {

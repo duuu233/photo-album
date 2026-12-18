@@ -45,13 +45,13 @@
   min-height: calc(100vh - var(--nav-h, 64px));
 }
 
-/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 60rpx（设计稿约 31pt）。
+/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 52rpx（约 26pt）。
    内容装得下时，多出来的高度全给 .dots-gap（设备卡与宫格之间），宫格因此贴着这段底部留白、
    与底栏保持固定距离；装不下时内容整体滚动，滚到底仍是这个距离。 */
 .home-content {
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(186rpx + var(--safe-bottom));
+  padding-bottom: calc(178rpx + var(--safe-bottom));
 }
 
 /* 绑定流程的底部按钮/帮助链接是 position:absolute 贴容器底的：容器改用 min-height 后，
@@ -86,15 +86,22 @@ button {
   justify-content: center;
 }
 
-/* ── 标语 + 星宝（2026-12-18 新版 UI）────────────────────────────────
-   设计稿：「呈现美好」24.8pt 粗体、「Present Beauty」13.7pt 灰字、下方 26×3.5pt 橙色短线，
-   左缘距屏 28pt（与导航栏里的 BoltStar 标志对齐）。星宝 78pt 在右上：设计稿把它画到了
-   微信胶囊那一带，真机上胶囊盖不得，所以整体落到导航栏下沿之下、紧贴设备卡上方。 */
+/* ── 标志 + 标语 + 星宝（2026-12-18 新版 UI）────────────────────────────
+   设计稿：BoltStar 标志 99×20pt，下面「呈现美好」24.8pt 粗体、「Present Beauty」13.7pt 灰字、
+   26×3.5pt 橙色短线，左缘距屏 28pt。星宝 78pt 在右上。
+   标志与星宝在设计稿里都画在微信胶囊那一行；产品要求标志不和胶囊对齐、整体往下，
+   所以标志也放进内容区，与标语、星宝一起落在导航栏下沿之下（三次调整，原先标志在导航栏左侧）。 */
 .home-hero {
   position: relative;
-  /* 2026-12-18 二次调整：12 → 24rpx，标题落到设计稿位置（导航栏下沿下约 12pt） */
-  margin-top: 24rpx;
+  margin-top: 16rpx;
   padding: 0 56rpx;
+}
+
+.hero-logo {
+  display: block;
+  width: 198rpx;
+  height: 40rpx;
+  margin-bottom: 18rpx;
 }
 
 .hero-title {
@@ -122,8 +129,8 @@ button {
 
 .hero-mascot {
   position: absolute;
-  /* 标语区下移后星宝跟着下来，上移 16rpx 免得压到设备卡上沿（仍在胶囊下面） */
-  top: -16rpx;
+  /* 星宝顶边比标志高约 7pt（设计稿），离滚动区顶边留 2rpx 不被裁 */
+  top: -14rpx;
   right: 78rpx;
   z-index: 2;
   width: 148rpx;
@@ -345,12 +352,13 @@ button {
 
 /* 设备卡与宫格之间的留白（2026-12-18 二次调整，产品：指示条要在上下间距之间居中、宫格离底栏别太远）：
    · 占掉内容区装完后剩下的高度（flex-grow），宫格就被推到离底栏固定距离的位置；
-     至少 80rpx，矮屏装不下时不再压缩、交给滚动；最多 200rpx，高屏 / 平板上卡片与宫格不会被拉得太开；
+     至少 40rpx（标志挪进内容区后 375×812 上约剩 50rpx，不至于滚动），矮屏装不下时不再压缩、交给滚动；
+     最多 200rpx，高屏 / 平板上卡片与宫格不会被拉得太开；
    · 指示条在这段留白里上下、左右居中；
    · swiper 底部为卡片投影留了 12rpx 透明区，负 margin 把留白起点拉到卡片的可见下沿，指示条才是真居中。 */
 .dots-gap {
   display: flex;
-  flex: 1 0 80rpx;
+  flex: 1 0 40rpx;
   align-items: center;
   justify-content: center;
   max-height: 200rpx;

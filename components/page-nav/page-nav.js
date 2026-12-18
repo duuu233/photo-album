@@ -25,11 +25,6 @@ Component({
       type: String,
       value: ''
     },
-    // 左侧图（2026-12-18，首页放 BoltStar 标志）：showBack 为 false 时画在返回键的位置，只展示
-    leftImage: {
-      type: String,
-      value: ''
-    },
     customBack: {
       type: Boolean,
       value: false

@@ -12,8 +12,6 @@
     <view wx:elif="{{showBack}}" class="nav-btn nav-back" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
       <image class="nav-back-image" src="/assets/images/ai-back-button.png" mode="aspectFit"></image>
     </view>
-    <!-- 左侧图（leftImage，2026-12-18 首页放 BoltStar 标志）：不需要返回键时才有，只展示、不可点 -->
-    <image wx:elif="{{leftImage}}" class="nav-left-image" src="{{leftImage}}" mode="aspectFit"></image>
     <view wx:else class="nav-btn nav-placeholder"></view>
 
     <!-- 标题位（2026-08-01）：传了 title 就是普通标题；不传则把这块让给默认 slot，
