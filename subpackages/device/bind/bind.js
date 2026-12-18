@@ -295,14 +295,16 @@ Page(fold.adapt({
     const deviceNo = item.wifiDeviceId || ''
     this.lookupWifiProduct(deviceNo)
     const lookup = (this.wifiLookups || {})[deviceNo] || { status: 'unknown', product: null }
+    const spec = this.wifiSpecFields(lookup)
     return Object.assign(
       {
         commType: COMM_WIFI,
         wifiDeviceNo: deviceNo,
         deviceCode: deviceIdUtil.canonical(deviceNo) || deviceNo || '--',
-        thumb: deviceThumb.thumbOf(item)
+        // WiFi 版设备图按查到的屏幕尺寸分大 / 中 / 小（见 utils/device-thumb.js），查到之前先用大图
+        thumb: deviceThumb.thumbOf(Object.assign({}, item, { commType: COMM_WIFI, sizeModel: spec.sizeModel || '' }))
       },
-      this.wifiSpecFields(lookup)
+      spec
     )
   },
 
@@ -354,11 +356,14 @@ Page(fold.adapt({
         }
         const fields = this.wifiSpecFields(result)
         this.setData({
-          devices: this.data.devices.map(item =>
-            item.commType === COMM_WIFI && item.wifiDeviceNo === deviceNo
-              ? Object.assign({}, item, fields)
-              : item
-          )
+          devices: this.data.devices.map(item => {
+            if (item.commType !== COMM_WIFI || item.wifiDeviceNo !== deviceNo) {
+              return item
+            }
+            const next = Object.assign({}, item, fields)
+            // 查到尺寸后设备图换成对应档（大 / 中 / 小）
+            return Object.assign(next, { thumb: deviceThumb.thumbOf(next) })
+          })
         })
       })
   },

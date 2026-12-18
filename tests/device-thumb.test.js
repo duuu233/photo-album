@@ -8,7 +8,9 @@
 //      按记录自带的 broadcastId 出图，不再拉产品列表、不再逐台调详情补机型（原 ②③' 回查逻辑有意删除）；
 //   ③ 设备详情接口不带 broadcastId：getDeviceDetail 按 productId 从产品列表回填，不按产品图等其它字段猜；
 //      产品列表拉不到不能挡住详情，也不弹错误，设备图退回默认；失败不缓存，下次还能拿到；成功整次会话复用；
-//   ④ 三张图都真实存在（引用不存在的图小程序不报错，只会渲染成空白）。
+//   ④ 三张图都真实存在（引用不存在的图小程序不报错，只会渲染成空白）；
+//   ⑤ WiFi 版（2026-12-18）：先于机型判断，按 sizeModel 分大 / 中 / 小三张相框图（≥ 12 寸大、≥ 9 寸中、其余小，
+//      没配或读不出数字用大图）；认 WiFi 版的口径与全项目一致——versionType 2 / isWifi: true / 搜索结果 commType 'WIFI'。
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
@@ -21,9 +23,12 @@ const api = require('../utils/api')
 const DEFAULT = '/assets/images/home-device-thumb.png'
 const CIRCLE = '/assets/images/home-device-circle-thumb.png'
 const RECTANGLE = '/assets/images/home-device-rectangle-thumb.png'
+const WIFI_LARGE = '/assets/images/home-device-wifi-large-thumb.png'
+const WIFI_MEDIUM = '/assets/images/home-device-wifi-medium-thumb.png'
+const WIFI_SMALL = '/assets/images/home-device-wifi-small-thumb.png'
 
 // ── ④ 图都在 ─────────────────────────────────────────────
-for (const file of [DEFAULT, CIRCLE, RECTANGLE]) {
+for (const file of [DEFAULT, CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SMALL]) {
   assert.ok(fs.existsSync(path.join(root, file.slice(1))), `${file} 必须存在`)
 }
 assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
@@ -55,6 +60,27 @@ assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
   assert.equal(thumbOf({ shapeType: 0 }), DEFAULT)
   assert.equal(thumbOf({ shapeType: '1' }), DEFAULT)
   assert.equal(thumbOf({ shapeType: 1, broadcastId: 'EC-370' }), RECTANGLE, '认得出机型就不看形状')
+}
+
+// ── ⑤ WiFi 版按屏幕尺寸 ──────────────────────────────────
+{
+  const { thumbOf } = deviceThumb
+  assert.deepEqual(deviceThumb.WIFI_THUMB, { large: WIFI_LARGE, medium: WIFI_MEDIUM, small: WIFI_SMALL })
+  assert.equal(thumbOf({ versionType: 2, sizeModel: '13.3寸' }), WIFI_LARGE)
+  assert.equal(thumbOf({ versionType: '2', sizeModel: '12寸' }), WIFI_LARGE, '12 寸起算大图；versionType 字符串也认')
+  assert.equal(thumbOf({ versionType: 2, sizeModel: '10.1寸' }), WIFI_MEDIUM)
+  assert.equal(thumbOf({ versionType: 2, sizeModel: '9寸' }), WIFI_MEDIUM, '9 寸起算中图')
+  assert.equal(thumbOf({ versionType: 2, sizeModel: '7.3寸' }), WIFI_SMALL)
+  assert.equal(thumbOf({ versionType: 2, sizeModel: ' 约7.3 寸' }), WIFI_SMALL, '数字前后带字也读得出')
+  assert.equal(thumbOf({ versionType: 2 }), WIFI_LARGE, '没配尺寸用大图（线稿本身是 13 寸）')
+  assert.equal(thumbOf({ versionType: 2, sizeModel: '--寸' }), WIFI_LARGE, '读不出数字用大图')
+  assert.equal(thumbOf({ isWifi: true, sizeModel: '10.1寸' }), WIFI_MEDIUM, '下游打上的 isWifi 也认')
+  assert.equal(thumbOf({ commType: 'WIFI', realBluetooth: true, name: 'IJ_E348C21ED428', sizeModel: '10.1寸' }), WIFI_MEDIUM, '搜索结果')
+  // WiFi 版先于机型：产品 broadcastId 写错成蓝牙机型也不能出蓝牙版的图
+  assert.equal(thumbOf({ versionType: 2, broadcastId: 'EC-370', sizeModel: '7.3寸' }), WIFI_SMALL)
+  // versionType 1 是蓝牙版：哪怕带了 isWifi 或尺寸，也照机型出图
+  assert.equal(thumbOf({ versionType: 1, isWifi: true, broadcastId: 'EC-370', sizeModel: '13.3寸' }), RECTANGLE)
+  assert.equal(thumbOf({ sizeModel: '13.3寸' }), DEFAULT, '没有 WiFi 标记的不按尺寸出 WiFi 图')
 }
 
 // ── ② 设备列表按记录自带字段 ─────────────────────────────
@@ -101,7 +127,9 @@ assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
     assert.equal(byId('r-rect').thumb, RECTANGLE)
     assert.equal(byId('r-round').thumb, CIRCLE, '大小写不敏感')
     assert.equal(byId('r-frame').thumb, DEFAULT)
-    assert.equal(byId('r-wifi').thumb, DEFAULT)
+    // 原断言是 DEFAULT：2026-12-18 起 WiFi 版有了自己的相框图（有意改口径，见 ⑤）。
+    // 原判据「WiFi 记录不能被 IJ_* 广播模板误认成某个蓝牙机型」保留：落到的是 WiFi 图，不是圆屏 / 长方屏。
+    assert.equal(byId('r-wifi').thumb, WIFI_LARGE)
     assert.equal(byId('r-wifi').productId, 31, 'productId 透传（投屏取渲染模式用）')
     assert.equal(byId('r-none').thumb, DEFAULT, '没带 broadcastId 不再回查')
     assert.equal(byId('r-none-round').thumb, CIRCLE)

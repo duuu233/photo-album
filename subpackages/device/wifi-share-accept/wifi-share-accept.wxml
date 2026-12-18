@@ -20,7 +20,8 @@
     </view>
 
     <view wx:else class="accept-card glass-panel">
-      <image class="accept-thumb" src="/assets/images/home-device-thumb.png" mode="aspectFit"></image>
+      <!-- 只有 WiFi 版能分享；卡片参数不带屏幕尺寸，用 WiFi 版大图（13 寸线稿，见 utils/device-thumb.js） -->
+      <image class="accept-thumb" src="/assets/images/home-device-wifi-large-thumb.png" mode="aspectFit"></image>
       <view class="accept-title">{{info.deviceName}}</view>
       <view class="accept-desc">{{info.ownerName || '好友'}} 邀请你共用这台电子纸设备，接受后可在设备列表中直接使用，无需配网。</view>
       <view class="accept-btn {{accepting || checking ? 'is-busy' : ''}}" hover-class="none" bindtap="accept">{{accepting ? '处理中…' : (checking ? '校验中…' : (loggedIn ? '接受' : '登录并接受'))}}</view>
