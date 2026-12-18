@@ -24,7 +24,7 @@
 
     <block wx:else>
       <view class="wifi-detail-head glass-panel">
-        <image class="wifi-detail-head__thumb" src="{{device.thumb || '/assets/images/home-device-thumb.png'}}" mode="aspectFit"></image>
+        <image class="wifi-detail-head__thumb" src="{{device.thumb || '/assets/images/icon-device.jpg'}}" mode="aspectFit"></image>
         <view class="wifi-detail-head__copy">
           <view class="wifi-detail-head__name-row">
             <text class="wifi-detail-head__name">{{device.name}}</text>

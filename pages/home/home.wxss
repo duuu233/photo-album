@@ -177,6 +177,8 @@ button {
   flex: 0 0 auto;
   width: 128rpx;
   height: 128rpx;
+  /* 2026-12-18 新版设备图：EF6 机型用的 icon-device 是白底 JPG，multiply 混合吃掉白底（透明 PNG 不受影响） */
+  mix-blend-mode: multiply;
 }
 
 .device-divider {

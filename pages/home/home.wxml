@@ -67,7 +67,7 @@
               <view class="device-thumb-box">
                 <image
                   class="device-orbit"
-                  src="{{item.thumb || '/assets/images/home-device-thumb.png'}}"
+                  src="{{item.thumb || '/assets/images/icon-device.jpg'}}"
                   mode="aspectFit" />
               </view>
               <view class="device-divider"></view>

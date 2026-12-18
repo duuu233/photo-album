@@ -1,5 +1,7 @@
 // 设备图按机型区分（2026-10-22）：EB-169（圆屏）→ home-device-circle-thumb，
-// EC-370 → home-device-rectangle-thumb，其余机型与认不出的 → 原来的 home-device-thumb。
+// EC-370 → home-device-rectangle-thumb，其余机型与认不出的 → 默认图。
+// 2026-12-18 新版 UI 有意改口径：默认图（EF6-370 / EF6-589 / 认不出的）由 home-device-thumb 换成产品给的
+// icon-device.jpg（旧图已删）；圆屏 / EC-370 / WiFi 三档文件名不变、按新版风格重画，见 ⑥。
 //
 // 锁四件事：
 //   ① 机型判断口径：broadcastId 优先；搜索结果才看蓝牙广播名；已绑定记录的 name 是用户起的，不参与；
@@ -20,7 +22,7 @@ const deviceThumb = require('../utils/device-thumb')
 const http = require('../utils/request')
 const api = require('../utils/api')
 
-const DEFAULT = '/assets/images/home-device-thumb.png'
+const DEFAULT = '/assets/images/icon-device.jpg'
 const CIRCLE = '/assets/images/home-device-circle-thumb.png'
 const RECTANGLE = '/assets/images/home-device-rectangle-thumb.png'
 const WIFI_LARGE = '/assets/images/home-device-wifi-large-thumb.png'
@@ -32,6 +34,49 @@ for (const file of [DEFAULT, CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SM
   assert.ok(fs.existsSync(path.join(root, file.slice(1))), `${file} 必须存在`)
 }
 assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
+
+// ── ⑥ 新版风格（2026-12-18）：重画的五张只有线稿、不带原来的桃色底块 ─────────────
+// 判据：屏幕 / 相框开口正中是透明的（旧图那里是实心桃色底）；描边是 #FF5D00、按 59% 不透明度烘进 alpha。
+{
+  const zlib = require('zlib')
+  const decode = file => {
+    const buf = fs.readFileSync(path.join(root, file.slice(1)))
+    const w = buf.readUInt32BE(16)
+    const h = buf.readUInt32BE(20)
+    assert.equal(buf[25], 6, `${file} 要是带透明通道的 RGBA PNG`)
+    const chunks = []
+    for (let pos = 8; pos < buf.length; ) {
+      const len = buf.readUInt32BE(pos)
+      if (buf.toString('ascii', pos + 4, pos + 8) === 'IDAT') chunks.push(buf.slice(pos + 8, pos + 8 + len))
+      pos += 12 + len
+    }
+    const raw = zlib.inflateSync(Buffer.concat(chunks))
+    const stride = w * 4
+    const px = Buffer.alloc(stride * h)
+    for (let y = 0; y < h; y++) {
+      const f = raw[y * (stride + 1)]
+      for (let x = 0; x < stride; x++) {
+        const v = raw[y * (stride + 1) + 1 + x]
+        const a = x >= 4 ? px[y * stride + x - 4] : 0
+        const b = y ? px[(y - 1) * stride + x] : 0
+        const c = x >= 4 && y ? px[(y - 1) * stride + x - 4] : 0
+        const p = a + b - c
+        const pred = [0, a, b, (a + b) >> 1, Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : (Math.abs(p - b) <= Math.abs(p - c) ? b : c)][f]
+        px[y * stride + x] = (v + pred) & 255
+      }
+    }
+    return { w, px, at: (x, y) => [...px.slice((y * w + x) * 4, (y * w + x) * 4 + 4)] }
+  }
+  for (const file of [CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SMALL]) {
+    const img = decode(file)
+    const mid = Math.floor(img.w / 2)
+    assert.equal(img.at(mid, Math.floor(img.w * 0.58))[3], 0, `${file} 屏幕正中透明，不再垫底块`)
+    let strongest = [0, 0, 0, 0]
+    for (let k = 0; k < img.px.length; k += 4) if (img.px[k + 3] > strongest[3]) strongest = [...img.px.slice(k, k + 4)]
+    assert.deepEqual(strongest.slice(0, 3), [0xff, 0x5d, 0x00], `${file} 线稿色同 icon-device（#FF5D00）`)
+    assert.ok(Math.abs(strongest[3] - 150) <= 2, `${file} 按 59% 不透明度显示（同设计稿里 icon-device 的图层透明度）`)
+  }
+}
 
 // ── ① 判断口径 ───────────────────────────────────────────
 {

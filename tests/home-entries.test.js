@@ -5,8 +5,8 @@
 //      图标用产品给的新版图标 icon-*.jpg，文件必须真实存在——引用一张不存在的图，小程序不会报错，只会渲染成空白；
 //      （2026-08-21 ~ 2026-12-18 是 3×2 六项，素材 home-icon0N / 1N，已随改版删除）
 //   ② 各项跳去哪：「上传照片」走投屏三道闸（登录/绑定/连接）后弹「选择投屏方式」弹层，其余各进各的页面；
-//   ③ 设备图（原 home-icon02，现 home-device-thumb）在六处引用点上不许被新素材顶掉
-//      （2026-10-22 起六处按机型取 thumb，默认图仍是 home-device-thumb，见 tests/device-thumb.test.js）；
+//   ③ 设备图在六处引用点上不许被新素材顶掉（2026-10-22 起六处按机型取 thumb；
+//      默认图原是 home-device-thumb，2026-12-18 新版 UI 起是 icon-device.jpg，见 tests/device-thumb.test.js）；
 //   ④ 底栏只剩「首页 / 我的」两格、底色纯白不再用背景图，AI 与官方图库不再有 tab 入口。
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -273,6 +273,7 @@ assert.ok(
 // 2026-10-22 有意改动：六处不再写死这张图，改为按机型取设备的 thumb（EB-169 / EC-370 有各自的图），
 // 取不到才落回 home-device-thumb。断言随之挪到新写法上，守的判据不变：
 // 六处都必须落回同一张默认设备图，不许被首页宫格素材顶掉。
+// 2026-12-18 有意改口径：默认设备图换成产品给的 icon-device.jpg（EF6-370 / EF6-589 直接用它），home-device-thumb 已删。
 {
   const deviceThumbUsers = [
     'pages/home/home.wxml',
@@ -285,12 +286,12 @@ assert.ok(
   deviceThumbUsers.forEach(file => {
     const text = fs.readFileSync(path.join(root, file), 'utf8')
     assert.ok(
-      /src="\{\{(?:item\.|device\.)?thumb \|\| '\/assets\/images\/home-device-thumb\.png'\}\}"/.test(text),
-      `${file} 的设备图必须按机型取 thumb，且默认落回 home-device-thumb.png`
+      /src="\{\{(?:item\.|device\.)?thumb \|\| '\/assets\/images\/icon-device\.jpg'\}\}"/.test(text),
+      `${file} 的设备图必须按机型取 thumb，且默认落回 icon-device.jpg`
     )
   })
   assert.ok(
-    fs.existsSync(path.join(root, 'assets/images/home-device-thumb.png')),
+    fs.existsSync(path.join(root, 'assets/images/icon-device.jpg')),
     '设备图文件必须在'
   )
 

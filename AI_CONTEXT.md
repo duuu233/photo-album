@@ -176,6 +176,8 @@ WiFi 设备详情有「休眠设置」（`subpackages/device/wifi-sleep`，`GET/
 
 ## 设备图按机型区分（2026-10-22）
 
+新版风格（2026-12-18 下午，`main-ui`）：默认图（EF6-370 / EF6-589 / 认不出的）改用产品图标 `icon-device.jpg`，原 `home-device-thumb` 已删除；圆屏、EC-370 和 WiFi 三档文件名不变，按新版风格重画为 #FF5D00 线稿、59% 不透明度、透明底、无底块，脚本为 `tools/device-thumbs/gen_device_thumbs.py`。设备图样式统一用 `mix-blend-mode: multiply` 去掉 JPG 白底。下文提到的 `home-device-thumb` 默认图都指改之前，见 `docs/changes/2026-12-18-设备图换新版风格.md`。
+
 WiFi 版（2026-12-18，`main-ui`）先于机型判断：`versionType` 2 / `isWifi` / 搜索结果 `commType` WIFI 一律出 13 寸相框线稿画的 WiFi 设备图，按 `sizeModel` 分 `home-device-wifi-large|medium|small-thumb`（≥ 12 寸 / ≥ 9 寸 / 其余，没配用大图），见 `docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md`。以下为蓝牙机型口径：
 
 首页设备卡、我的设备、设备详情、搜索设备、命名弹窗、投屏选设备六处设备图统一由 `utils/device-thumb.js` 按产品 `broadcastId` 决定：EB-169（圆屏）用 `home-device-circle-thumb`，EC-370 用 `home-device-rectangle-thumb`，其余用原 `home-device-thumb`。已绑定记录用设备列表接口下发的 `broadcastId`（2026-11-14 起列表接口下发 `productId` / `broadcastId`，`api.getDevices` 只调列表、不再回查产品列表或逐台调详情）；设备详情接口不带 `broadcastId`，`api.getDeviceDetail` 按 productId 回查产品列表补上；`bindDevice` 按广播名命中产品 broadcastId 加权匹配产品并写入；搜索结果按蓝牙广播名；用户起的设备名不参与；兜底 `shapeType === 1` 视为圆屏。新增机型只需在 `THUMB_BY_BROADCAST_ID` 加一行。详见 `docs/changes/2026-10-22-设备图按机型区分.md`。

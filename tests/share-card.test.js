@@ -44,7 +44,8 @@ async function main() {
     const empty = card.cardInfo({})
     assert.equal(empty.name, '智能相框', '没有设备名用默认')
     assert.equal(empty.spec, 'WiFi版', '没配尺寸只写 WiFi版')
-    assert.equal(empty.thumb, '/assets/images/home-device-thumb.png')
+    // 2026-12-18 新版 UI：默认设备图由 home-device-thumb 换成 icon-device.jpg（见 tests/device-thumb.test.js）
+    assert.equal(empty.thumb, '/assets/images/icon-device.jpg')
     checked('卡片内容')
   }
   {
@@ -69,7 +70,7 @@ async function main() {
     checked('绘制内容与边界')
   }
   {
-    assert.equal(await card.render({ name: '客厅' }), '/assets/images/home-device-thumb.png', '没有离屏 Canvas → 设备图')
+    assert.equal(await card.render({ name: '客厅' }), '/assets/images/icon-device.jpg', '没有离屏 Canvas → 设备图')
     const created = []
     global.wx = {
       createOffscreenCanvas(options) {
