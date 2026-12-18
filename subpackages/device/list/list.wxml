@@ -1,9 +1,11 @@
 <view class="mock-root device-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
+  <!-- 背景（2026-12-18 新版 UI）：.nui-bg 浅色底 + 顶部飘带（styles/new-ui.wxss），原 OSS 浅蓝墙面
+       202608211340094498724.jpg 不再用 -->
+  <view class="nui-bg">
+    <image class="nui-bg__ribbon" src="/assets/images/page-bg-ribbon.svg" mode="widthFix"></image>
   </view>
 
-  <page-nav title="{{selectMode ? '选择相框' : '我的设备'}}"></page-nav>
+  <page-nav title="{{selectMode ? '选择相框' : '我的设备'}}" theme="nui"></page-nav>
 
   <view class="mock-content device-content">
     <!-- 加载中：等接口返回再决定展示设备列表还是空态，避免空态先闪一下 -->
@@ -13,7 +15,7 @@
     </view>
 
     <!-- 加载失败：与「暂无设备」空态严格区分（弱网时伪装成空态会让用户以为设备被解绑），并给一键重试 -->
-    <view wx:elif="{{loadError}}" class="empty-device glass-panel">
+    <view wx:elif="{{loadError}}" class="empty-device nui-card">
       <view class="empty-device__art">
         <view class="frame-logo"></view>
       </view>
@@ -25,19 +27,20 @@
     <!-- 2026-12-11 起不再区分 WiFi版 / 蓝牙版（去掉 2026-11-06 的 Tab）：所有设备一个列表，在线的排在上面
          （蓝牙版已连接、WiFi 版在线，见 list.js sortDevices）。添加按钮常驻、单独一行；没有设备显示默认设备图 + 加号，整块点击进搜索设备页（goBind）。 -->
     <block wx:else>
+    <!-- 2026-12-18 新版 UI：「共 N 台设备」与添加按钮同一行（设计稿只有右上角加号，设备数挪到同一行左侧保留） -->
     <view class="device-toolbar">
+      <view wx:if="{{devices.length}}" class="device-count">共 {{devices.length}} 台设备</view>
       <view class="device-add-btn" hover-class="device-add-btn--hover" aria-label="添加设备" bindtap="goBind">
         <image class="device-add-btn__icon" src="/assets/images/home-add-icon.png" mode="aspectFit"></image>
       </view>
     </view>
 
-    <view wx:if="{{devices.length}}" class="device-count">共 {{devices.length}} 台设备</view>
-
     <view wx:if="{{devices.length}}" class="device-list">
       <block wx:for="{{devices}}" wx:key="id" wx:for-index="index">
         <!-- WiFi 版卡片（2026-10-27）：不走蓝牙，状态来自 IoT 设备信息（在线 / 信号 / 电量）；
-             按钮：投屏、轮播设置（V1.4 更新说明 1.5：原「刷新状态」改为「轮播设置」，状态只在进页时查一次，本页没有下拉刷新）。设备图、改名同蓝牙版。 -->
-        <view wx:if="{{item.isWifi}}" class="device-card device-card--wifi glass-panel {{item.wifiStatus === 'online' ? '' : 'is-offline'}}" data-id="{{item.id}}" bindtap="selectDevice">
+             按钮：投屏、轮播设置（V1.4 更新说明 1.5：原「刷新状态」改为「轮播设置」，状态只在进页时查一次，本页没有下拉刷新）。设备图、改名同蓝牙版。
+         2026-12-18 新版 UI：白卡（.nui-card），上半设备图 + 名称 / 设备ID / 状态，细线下面一排按钮；右侧箭头按设计稿去掉，整卡仍可点进详情。 -->
+        <view wx:if="{{item.isWifi}}" class="device-card device-card--wifi nui-card {{item.wifiStatus === 'online' ? '' : 'is-offline'}}" data-id="{{item.id}}" bindtap="selectDevice">
           <view class="device-card__main">
             <view class="device-logo">
               <image class="device-logo__icon" src="{{item.thumb || '/assets/images/home-device-thumb.png'}}" mode="aspectFit"></image>
@@ -65,10 +68,6 @@
                 </view>
               </view>
             </view>
-
-            <view class="device-chevron">
-              <image class="device-chevron__icon" src="/assets/images/mine-icon-right.png" mode="aspectFit"></image>
-            </view>
           </view>
 
           <view class="device-actions">
@@ -87,7 +86,7 @@
             </view>
           </view>
         </view>
-        <view class="device-card glass-panel {{item.connected ? '' : 'is-offline'}} {{reorderingDeviceId === '' + item.id ? 'device-card--promoted' : ''}}" wx:if="{{!item.isWifi}}" data-id="{{item.id}}" bindtap="selectDevice">
+        <view class="device-card nui-card {{item.connected ? '' : 'is-offline'}} {{reorderingDeviceId === '' + item.id ? 'device-card--promoted' : ''}}" wx:if="{{!item.isWifi}}" data-id="{{item.id}}" bindtap="selectDevice">
           <view class="device-card__main">
             <!-- 2026-07-19 产品要求：设备图与首页设备卡同图（首页/列表/详情等六处同口径），不区分连接状态；
                  连接状态由蓝牙角标和状态文案表达。2026-10-22 起按机型区分（EB-169 圆屏 / EC-370 / 其余默认
@@ -118,10 +117,6 @@
                 </view>
               </view>
             </view>
-
-            <view class="device-chevron">
-              <image class="device-chevron__icon" src="/assets/images/mine-icon-right.png" mode="aspectFit"></image>
-            </view>
           </view>
 
           <!-- <view wx:if="{{item.canDeleteHint}}" class="device-delete-hint" hover-class="none" data-id="{{item.id}}" catchtap="deleteDevice">删除</view> -->
@@ -142,7 +137,7 @@
     </view>
 
     <!-- 没有设备：默认设备图 + 右下角加号，整块可点，进搜索设备页，标题「暂无设备」 -->
-    <view wx:else class="empty-tab glass-panel" hover-class="empty-tab--hover" aria-label="添加设备" bindtap="goBind">
+    <view wx:else class="empty-tab nui-card" hover-class="empty-tab--hover" aria-label="添加设备" bindtap="goBind">
       <view class="empty-tab__art">
         <image class="empty-tab__img" src="/assets/images/empty_device_art.png" mode="aspectFit"></image>
         <image class="empty-tab__plus" src="/assets/images/home-add-icon.png" mode="aspectFit"></image>

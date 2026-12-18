@@ -1,11 +1,19 @@
 <view
-  class="page-nav custom-class {{immersive ? 'page-nav--immersive' : ''}} {{compact ? 'page-nav--compact' : ''}}"
+  class="page-nav custom-class {{immersive ? 'page-nav--immersive' : ''}} {{compact ? 'page-nav--compact' : ''}} {{theme === 'nui' ? 'page-nav--nui' : ''}}"
   style="--nav-status: {{statusBarHeight}}px; --nav-height: {{navHeight}}px; --nav-row-top: {{rowTop}}px; --nav-row-height: {{rowHeight}}px; --nav-capsule-space: {{capsuleSpace}}px; --nav-center-max: {{centerMaxWidth}}px;"
 >
   <view class="nav-row">
-    <view wx:if="{{showBack}}" class="nav-btn nav-back" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
+    <!-- 返回键：新版 UI（theme="nui"，2026-12-18）是浅灰圆钮 + 细箭头，其余页面仍是 ai-back-button.png 那颗方钮 -->
+    <view wx:if="{{showBack && theme === 'nui'}}" class="nav-btn nav-back nav-back--nui" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
+      <view class="nav-back-circle">
+        <image class="nav-back-arrow" src="/assets/images/nav-back-arrow.svg" mode="aspectFit"></image>
+      </view>
+    </view>
+    <view wx:elif="{{showBack}}" class="nav-btn nav-back" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
       <image class="nav-back-image" src="/assets/images/ai-back-button.png" mode="aspectFit"></image>
     </view>
+    <!-- 左侧图（leftImage，2026-12-18 首页放 BoltStar 标志）：不需要返回键时才有，只展示、不可点 -->
+    <image wx:elif="{{leftImage}}" class="nav-left-image" src="{{leftImage}}" mode="aspectFit"></image>
     <view wx:else class="nav-btn nav-placeholder"></view>
 
     <!-- 标题位（2026-08-01）：传了 title 就是普通标题；不传则把这块让给默认 slot，

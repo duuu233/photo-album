@@ -1,10 +1,10 @@
-// 首页六大入口 + 底栏收回两格（2026-08-21 改版）。
+// 首页入口宫格 + 底栏收回两格（2026-08-21 改版；2026-12-18 新版 UI 改为 2×2 四项）。
 //
-// 锁三件事：
-//   ① 六项的顺序、文案与素材：按设计稿 assets/首页调整/首页-内容调整UI.jpg 排 3×2，
-//      素材命名规律是「home-icon0N = 第 N 项线稿图标，home-icon1N = 同一项的箭头徽标」，
-//      12 个文件必须真实存在——引用一张不存在的图，小程序不会报错，只会渲染成空白；
-//   ② 六项各自跳去哪：前两项走投屏三道闸（登录/绑定/连接），后四项各进各的页面；
+// 锁这几件事：
+//   ① 入口的顺序、文案与素材：2026-12-18 起按新版设计稿排 2×2——上传照片 / AI创作 / 官方图库 / 我的设备，
+//      图标用产品给的新版图标 icon-*.jpg，文件必须真实存在——引用一张不存在的图，小程序不会报错，只会渲染成空白；
+//      （2026-08-21 ~ 2026-12-18 是 3×2 六项，素材 home-icon0N / 1N，已随改版删除）
+//   ② 各项跳去哪：「上传照片」走投屏三道闸（登录/绑定/连接）后弹「选择投屏方式」弹层，其余各进各的页面；
 //   ③ 设备图（原 home-icon02，现 home-device-thumb）在六处引用点上不许被新素材顶掉
 //      （2026-10-22 起六处按机型取 thumb，默认图仍是 home-device-thumb，见 tests/device-thumb.test.js）；
 //   ④ 底栏只剩「首页 / 我的」两格、底色纯白不再用背景图，AI 与官方图库不再有 tab 入口。
@@ -44,65 +44,72 @@ global.Page = config => {
 }
 require('../pages/home/home.js')
 
-// ── ① 六项的顺序 / 文案 / 素材 ────────────────────────────────
+// ── ① 入口的顺序 / 文案 / 素材 ──────────────────────────────
+// 2026-12-18 有意改口径：新版设计稿宫格 2×2 四项。原六项里「拍照投屏」「相册投屏」合成「上传照片」
+// （点了弹「选择投屏方式」：拍照 / 相册 / 官方图库），「我的上传」只留在「我的」页。
+// 判据不变：顺序与文案钉死、每项的图都必须真实存在、不留死字段。
 const entries = home.data.homeEntries
-assert.equal(entries.length, 6, '首页宫格是 3×2 六项')
+assert.equal(entries.length, 4, '首页宫格是 2×2 四项（新版 UI）')
 assert.deepEqual(
   entries.map(item => item.key),
-  ['camera', 'album', 'uploads', 'ai', 'gallery', 'devices'],
-  '顺序按设计稿：拍照投屏 / 相册投屏 / 我的上传 / AI创作 / 官方图库 / 我的设备'
+  ['upload', 'ai', 'gallery', 'devices'],
+  '顺序按新版设计稿：上传照片 / AI创作 / 官方图库 / 我的设备'
 )
 assert.deepEqual(
   entries.map(item => item.name),
-  ['拍照投屏', '相册投屏', '我的上传', 'AI创作', '官方图库', '我的设备']
+  ['上传照片', 'AI创作', '官方图库', '我的设备']
 )
-
-entries.forEach((item, index) => {
-  const n = index + 1
-  assert.equal(
-    item.icon,
-    `/assets/images/home-icon0${n}.png`,
-    '第 N 项的线稿图标固定叫 home-icon0N'
-  )
+assert.deepEqual(
+  entries.map(item => item.icon),
+  [
+    '/assets/images/icon-image-add.jpg',
+    '/assets/images/icon-magic-wand.jpg',
+    '/assets/images/icon-gallery.jpg',
+    '/assets/images/icon-trend.jpg'
+  ],
+  '图标用产品给的新版图标（docs/相册新版UI/图标 改名入库的那批）'
+)
+entries.forEach(item => {
   assert.ok(
     fs.existsSync(path.join(root, item.icon.slice(1))),
     `素材缺失：${item.icon}`
   )
-  assert.ok(/^#[0-9A-F]{6}$/i.test(item.color), '每项都要有标题主色')
-  // 2026-09-16 产品要求「去掉副标题和右侧箭头」：这两个字段连同模板节点一起删了。
-  // 钉住字段而不只是模板，是因为留着死数据最容易让下一个人以为「还在用」。
-  assert.equal(item.desc, undefined, '副标题已去掉，HOME_ENTRIES 不该再留 desc')
-  assert.equal(item.arrow, undefined, '箭头徽标已去掉，HOME_ENTRIES 不该再留 arrow')
+  // 2026-09-16 去掉的副标题 / 箭头徽标字段不许回来；新版标题统一深色，逐项配色字段也一并去掉
+  assert.deepEqual(Object.keys(item).sort(), ['icon', 'key', 'name'], '每项只留 key / name / icon')
 })
 
-// 模板侧：卡里只剩「图标 + 主标题」两件
+// 模板侧：卡里是「图标 + 左下标题 + 右下圆钮箭头」
 {
   const wxml = fs
     .readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8')
     .replace(/<!--[\s\S]*?-->/g, '')
   assert.ok(wxml.indexOf('class="entry-icon"') > -1, '图标还在')
   assert.ok(wxml.indexOf('class="entry-name"') > -1, '主标题还在')
-  ;['entry-desc', 'entry-arrow', 'entry-copy', 'entry-text'].forEach(cls => {
+  // 2026-12-18 有意改口径：新版设计稿右下角有白色圆钮箭头，箭头回来了，但改由 CSS 画（.entry-arrow__chevron），
+  // 不再用 2026-09-16 前那批 home-icon1N 箭头徽标图；副标题那套结构仍不许回来
+  assert.ok(/class="entry-arrow">\s*<view class="entry-arrow__chevron">/.test(wxml), '右下角圆钮箭头（CSS 画）')
+  ;['entry-desc', 'entry-copy', 'entry-text'].forEach(cls => {
     assert.ok(
       wxml.indexOf(`class="${cls}"`) === -1,
-      `${cls} 是副标题/箭头那套结构，2026-09-16 已按产品要求去掉`
+      `${cls} 是副标题那套结构，2026-09-16 已按产品要求去掉`
     )
   })
-  // 图标要比改版前大一档（66rpx）：产品这轮的原话是「把图标拉大」
   const wxss = fs
     .readFileSync(path.join(root, 'pages/home/home.wxss'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
   const iconRule = /\.entry-icon\s*\{([^}]*)\}/.exec(wxss)
   assert.ok(iconRule, 'home.wxss 里找不到 .entry-icon')
   const iconSize = Number(/width:\s*([\d.]+)rpx/.exec(iconRule[1])[1])
-  assert.ok(iconSize > 66, `图标要拉大（当前 ${iconSize}rpx，改版前是 66rpx）`)
-  // 主标题字号「不变」也是产品明确说的
+  assert.ok(iconSize > 66, `图标保持 2026-09-16「拉大」之后的尺寸（当前 ${iconSize}rpx，拉大前是 66rpx）`)
+  assert.ok(/mix-blend-mode:\s*multiply/.test(iconRule[1]), '新版图标是白底 JPG，要 multiply 吃掉白底')
+  // 2026-12-18 有意改口径：主标题字号按新版设计稿 16pt = 32rpx（原「字号不变」的 28rpx 随改版作废）
   const nameRule = /\.entry-name\s*\{([^}]*)\}/.exec(wxss)
   assert.equal(
     Number(/font-size:\s*([\d.]+)rpx/.exec(nameRule[1])[1]),
-    28,
-    '主标题字号保持 28rpx（产品：主标题字号不变）'
+    32,
+    '主标题字号 32rpx（新版设计稿 16pt）'
   )
+  assert.ok(/\.entry-arrow\s*\{[^}]*border-radius:\s*50%/.test(wxss), '箭头是圆钮')
 }
 
 // ── ② 点哪一项去哪里 ──────────────────────────────────────────
@@ -122,30 +129,57 @@ assert.ok(
   '「AI创作」进聊天页（是否带 sessionId 由 ai-last-session 决定，见 ai-last-session.test.js）'
 )
 
-// 前两项统一走 ensureCanProject（登录 → 已绑定 → 已连接），这里只验分发接对了函数：
-// 真按下去会调相机/相册，不适合在 node 里跑。
+// 「上传照片」走 ensureCanProject（登录 → 已绑定 → 已连接），通过后打开「选择投屏方式」弹层（MEDIA_SHEET 场景）；
+// 这里只验分发接对了函数与弹层开合：真按下去会调相机/相册，不适合在 node 里跑。
 let called = ''
 const stub = Object.create(home)
-stub.tapCameraEntry = () => {
-  called = 'camera'
+stub.tapUploadEntry = () => {
+  called = 'upload'
 }
-stub.tapAlbumEntry = () => {
-  called = 'album'
+home.tapHomeEntry.call(stub, { currentTarget: { dataset: { key: 'upload' } } })
+assert.equal(called, 'upload', '「上传照片」走 tapUploadEntry（含投屏三道闸）')
+{
+  const page = Object.create(home)
+  page.data = Object.assign({}, home.data, { hasDevice: true })
+  page.setData = function (patch) {
+    this.data = Object.assign({}, this.data, patch)
+  }
+  page.ensureCanProject = async () => true
+  ;(async () => {
+    await home.tapUploadEntry.call(page)
+    assert.equal(page.data.isMediaSheet, true, '三道闸过了就弹「选择投屏方式」')
+    assert.equal(page.data.hasHomeOverlay, true, '弹层打开时首页内容与底栏变暗')
+    navigations.length = 0
+    home.chooseGallery.call(page)
+    assert.equal(navigations.pop(), '/subpackages/gallery/list/list', '弹层「官方图库」进图库列表')
+    assert.equal(page.data.isMediaSheet, false, '去图库前先收起弹层')
+    page.ensureCanProject = async () => false
+    await home.tapUploadEntry.call(page)
+    assert.equal(page.data.isMediaSheet, false, '三道闸没过不弹')
+  })().catch(error => {
+    console.error(error)
+    process.exitCode = 1
+  })
 }
-home.tapHomeEntry.call(stub, { currentTarget: { dataset: { key: 'camera' } } })
-assert.equal(called, 'camera', '「拍照投屏」仍走 tapCameraEntry（含投屏三道闸）')
-home.tapHomeEntry.call(stub, { currentTarget: { dataset: { key: 'album' } } })
-assert.equal(called, 'album', '「相册投屏」仍走 tapAlbumEntry')
+{
+  const wxml = fs.readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+  const sheet = wxml.slice(wxml.indexOf('isMediaSheet}}'), wxml.indexOf('</view>\n  </view>', wxml.indexOf('isMediaSheet}}')))
+  assert.ok(
+    ['bindtap="chooseCamera"', 'bindtap="chooseAlbum"', 'bindtap="chooseGallery"'].every(key => sheet.indexOf(key) > -1),
+    '弹层三项：拍照 / 相册 / 官方图库（同设备详情、我的设备、投屏结果页的「选择投屏方式」）'
+  )
+  assert.ok(/<view class="media-sheet-title">选择投屏方式<\/view>/.test(sheet), '弹层标题同其他页')
+}
 
+// 2026-12-18 有意改口径：首页不再用 OSS 背景大图 + 本地占位图（两者同源那条约束随之作废），
+// 改为新版 UI 的本地浅色底 + 飘带 SVG（.nui-bg），首屏不依赖任何远程图
 // 首页背景改成 2026-08-21 的新图；本地占位图必须同源，否则会看见一次「换底色」
 const homeWxml = fs.readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8')
+assert.equal(home.data.homeBgImage, undefined, '首页不再有 OSS 背景图字段')
 assert.ok(
-  home.data.homeBgImage.indexOf('202608211340094498724.jpg') > -1,
-  '首页背景图＝2026-08-21 换的那张 OSS 图'
-)
-assert.ok(
-  fs.existsSync(path.join(root, 'assets/images/home-bg-placeholder.jpg')),
-  '本地占位背景图必须在'
+  /class="nui-bg home-bg"/.test(homeWxml) &&
+    /src="\/assets\/images\/home-bg-ribbon-top\.svg"/.test(homeWxml),
+  '首页背景＝新版浅色底 + 飘带'
 )
 
 // 2026-08-21（当日追加）：**全项目页面背景统一成首页这张**。
@@ -181,7 +215,8 @@ assert.deepEqual(
   '全项目页面背景已统一成首页那张，不该还有活着的旧背景引用（旧地址留注释即可）'
 )
 
-// 最早换的四处：旧地址必须留在注释里，方便产品随时换回去
+// 最早换的四处：旧地址必须留在注释里，方便产品随时换回去。
+// 2026-12-18 起「我的」「AI助手」改用新版浅色底，2026-08-21 那张（BG_NEW）也退进注释，两个地址都留着备回滚，判据不变
 const archivedOldBg = [
   ['pages/mine/mine.wxml', '我的'],
   ['subpackages/ai/chat/chat.wxml', 'AI助手'],
@@ -204,11 +239,12 @@ assert.ok(
   'app.wxss 的 .mock-bg 注释里要同时记着新旧两个背景地址，否则全站回滚无据可依'
 )
 
-// 「我的」页是唯一带本地占位图的一页：占位图必须与它的大图同源，两者一起换
+// 2026-12-18 有意改口径：「我的」页改用新版浅色底（.nui-bg，本地 SVG），不再有远程大图，
+// 原「占位图必须与大图同源」的约束随之作废（home-bg-placeholder.jpg 已删）；暖白旧背景的占位图仍按产品要求留着
 const mineWxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8')
 assert.ok(
-  mineWxml.indexOf('src="/assets/images/home-bg-placeholder.jpg"') > -1,
-  '「我的」页背景已与首页同源，占位图要跟着用 home-bg-placeholder.jpg'
+  /<view class="nui-bg"[^>]*>\s*<image class="nui-bg__ribbon" src="\/assets\/images\/page-bg-ribbon\.svg"/.test(mineWxml),
+  '「我的」页背景＝新版浅色底 + 飘带'
 )
 assert.ok(
   fs.existsSync(path.join(root, 'assets/images/mine-bg-placeholder.jpg')),
@@ -262,6 +298,8 @@ assert.ok(
     })
     return out
   }
+  // 2026-12-18：首页宫格不再用 home-icon0N（换成新版图标），只剩 home-icon05 一张给各处「选择投屏方式」弹层的
+  // 官方图库选项借用；首页自己的「上传照片」弹层也是这一行，加进放行名单。
   // 2026-12-11 有意用法：投屏结果页「继续投屏」弹层新增「官方图库」选项，借首页宫格官方图库的线稿图标
   // home-icon05 做左侧图卡。2026-12-14 起：① 右侧箭头按产品要求改用与「拍照」同一张
   //（home-camera-card-right-icon，原来借的官方图库箭头徽标 home-icon15 不再用）；② 我的设备、蓝牙 / WiFi 设备详情
@@ -272,7 +310,8 @@ assert.ok(
     [path.join(root, 'subpackages/projection/wifi-result/wifi-result.wxml')]: true,
     [path.join(root, 'subpackages/device/list/list.wxml')]: true,
     [path.join(root, 'subpackages/device/detail/detail.wxml')]: true,
-    [path.join(root, 'subpackages/device/wifi-detail/wifi-detail.wxml')]: true
+    [path.join(root, 'subpackages/device/wifi-detail/wifi-detail.wxml')]: true,
+    [path.join(root, 'pages/home/home.wxml')]: true
   }
   Object.keys(galleryOptionPages).forEach(file => {
     const text = fs.readFileSync(file, 'utf8')
@@ -299,7 +338,7 @@ assert.ok(
   assert.deepEqual(
     offenders,
     [],
-    'home-icon0N/1N 只属于首页宫格，且只在 home.js 的 HOME_ENTRIES 里拼路径；模板里直接写死＝多半是改名漏改'
+    'home-icon05 只给「选择投屏方式」弹层的官方图库选项用；其余模板里写死 home-icon＝多半是改名漏改'
   )
 }
 
@@ -317,7 +356,7 @@ assert.equal(
 assert.ok(
   tabbarWxml.indexOf('bindtap="goAi"') === -1 &&
     tabbarWxml.indexOf('bindtap="goGallery"') === -1,
-  'AI 与官方图库不再有 tab 入口（已搬到首页六宫格）'
+  'AI 与官方图库不再有 tab 入口（已搬到首页宫格）'
 )
 
 const tabbarWxss = fs.readFileSync(

@@ -304,7 +304,10 @@ async function main() {
     assert.equal(tpl.indexOf('unbind-entry'), -1, '解除绑定不再在功能栏里')
     assert.ok(/bindtap="openClearStep2"/.test(tpl) && /bindtap="confirmClearCopies"/.test(tpl) && /confirm-icon clear-icon/.test(tpl), '一键清空两级确认同蓝牙版')
     const detailCss = read('subpackages/device/wifi-detail/wifi-detail.wxss')
-    assert.ok(/\.clear-row \.row-left,\s*\.clear-row \.row-icon \{\s*color: #ff6a20;/.test(detailCss) && /\.detail-row \{[^}]*min-height: 120rpx;/.test(detailCss), '行样式照蓝牙版')
+    // 2026-12-18 有意改口径：新版 UI 蓝牙版「设备管理」三行统一深灰（设计稿），一键清空不再是橙字；
+    // WiFi 版跟着改、行高与本页功能栏同为 100rpx。判据「两页这两行同一个样子」不变
+    assert.ok(/\.action-row \.row-left text \{\s*color: rgba\(60, 60, 60, 0\.83\);/.test(detailCss) && /\.detail-row \{[^}]*min-height: 100rpx;/.test(detailCss), '行样式照蓝牙版（新版 UI 深灰）')
+    assert.ok(!/\.clear-row \.row-left/.test(read('subpackages/device/detail/detail.wxss')), '蓝牙版也不再给一键清空上橙色')
     // 2026-11-05 有意改口径：入口改名「共享设备」，接收者也显示（进去只看不改，移除 / 分享按钮由 wifi-share 按身份隐藏）。
     // 原「分享仅所有者」断言挪到 tests/wifi-share.test.js 的接收者用例里守（接收者没有移除 / 分享按钮）。
     assert.ok(/<view class="wifi-detail-entry" hover-class="none" bindtap="openShare">\s*<text class="wifi-detail-entry__label">共享设备<\/text>/.test(tpl), '共享设备入口所有者与接收者都显示')

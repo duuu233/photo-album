@@ -16,7 +16,7 @@
   height: 100vh;
   overflow: hidden;
   overflow-x: hidden;
-  color: #2a2d32;
+  color: #111526;
 }
 
 /* 导航栏之下的滚动区：占满导航栏以外的全部高度。
@@ -31,54 +31,25 @@
   min-height: 0;
 }
 
-/* 背景层用 fixed 铺满**视口**，不跟随根容器的计算高度。
-   与图库/投屏管理等页的 app.wxss `.mock-bg` 同一套做法（那几页一直是 fixed，从没出现过露底）。
-   这样即便根容器高度因为某些机型/隐藏 tabBar 与视口差了几十 px，背景也不会在底部露出一条缝；
-   页面内容滚动时背景保持不动，观感与改动前一致。 */
+/* 背景层（2026-12-18 新版 UI）：.nui-bg 的固定层（见 styles/new-ui.wxss），首页底色比内页更浅一档
+   （设计稿底层 #F5F9FF 只有 40% 不透明度压在白底上），上下各一组飘带 SVG。
+   固定铺满**视口**，不跟随根容器计算高度——即便根容器与视口差几十 px，背景也不露缝。 */
 .home-bg {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  overflow: hidden;
-  pointer-events: none;
+  background: #fbfdff;
 }
 
-/* 本地占位背景：立即渲染打底，OSS 大图未就绪时兜住画面（不露白底） */
-.home-bg-placeholder {
+.home-bg-ribbon-top {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
+  width: 750rpx;
+}
+
+.home-bg-ribbon-bottom {
+  position: absolute;
   bottom: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.home-bg-image {
-  position: relative; /* 盖在占位图之上 */
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-/* OSS 大图加载完成后淡入替换占位图 */
-.home-bg-image.is-ready {
-  opacity: 1;
-}
-
-/* 前景图预加载占位：移出视口且不占布局，只为触发加载完成事件做首页展示门控 */
-.home-asset-preload {
-  position: absolute;
-  top: -9999rpx;
-  left: -9999rpx;
-  width: 1rpx;
-  height: 1rpx;
-  opacity: 0;
-  pointer-events: none;
+  width: 750rpx;
 }
 
 /* 两种场景的内容块：至少铺满滚动区可视高度（视口高 − 实测导航高），装不下时自然向下生长并可滚动。
@@ -92,6 +63,7 @@
   min-height: calc(100vh - var(--nav-h, 64px));
 }
 
+/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 与最后一行宫格的间距 */
 .home-content {
   display: flex;
   flex-direction: column;
@@ -123,8 +95,6 @@ button {
   opacity: 0.42;
 }
 
-.avatar-btn,
-.add-btn,
 .refresh-btn,
 .sheet-close {
   display: flex;
@@ -132,304 +102,209 @@ button {
   justify-content: center;
 }
 
-.home-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 72rpx;
-  padding: 10rpx 48rpx 0 48rpx;
+/* ── 标语 + 星宝（2026-12-18 新版 UI）────────────────────────────────
+   设计稿：「呈现美好」24.8pt 粗体、「Present Beauty」13.7pt 灰字、下方 26×3.5pt 橙色短线，
+   左缘距屏 28pt（与导航栏里的 BoltStar 标志对齐）。星宝 78pt 在右上：设计稿把它画到了
+   微信胶囊那一带，真机上胶囊盖不得，所以整体落到导航栏下沿之下、紧贴设备卡上方。 */
+.home-hero {
+  position: relative;
+  margin-top: 12rpx;
+  padding: 0 56rpx;
 }
 
-/* avatar-btn 承载 open-type="chooseAvatar"，需彻底清除小程序 button 默认样式，外观与原圆形头像一致 */
-.avatar-btn {
-  flex: 0 0 auto;
-  width: 72rpx !important;
-  height: 72rpx;
-  min-height: 0;
-  padding: 0;
-  margin: 0 !important;
-  overflow: hidden;
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: normal;
-  text-align: center;
-  white-space: normal;
-  background: #ffffff;
-  border: none;
-  border-radius: 50%;
-  box-sizing: border-box;
+.hero-title {
+  color: #111526;
+  font-size: 50rpx;
+  font-weight: 700;
+  line-height: 50rpx;
+  letter-spacing: -1rpx;
 }
 
-/* 去掉 button 默认的 ::after 边框线（含点击态） */
-.avatar-btn::after,
-.avatar-btn.button-hover::after {
-  display: none;
-  border: none;
-  content: none;
+.hero-subtitle {
+  margin-top: 10rpx;
+  color: #656b83;
+  font-size: 27rpx;
+  line-height: 28rpx;
 }
 
-/* 去掉默认点击态背景（已设 hover-class="none"，此处兜底） */
-.avatar-btn.button-hover {
-  background: #ffffff;
+.hero-line {
+  width: 52rpx;
+  height: 7rpx;
+  margin-top: 16rpx;
+  background: linear-gradient(90deg, #ff7900 1%, #ffc26d 99%);
+  border-radius: 4rpx;
 }
 
-.avatar-img,
-.avatar-fallback {
-  width: 100%;
-  height: 100%;
+.hero-mascot {
+  position: absolute;
+  top: -12rpx;
+  right: 78rpx;
+  z-index: 2;
+  width: 148rpx;
+  height: 148rpx;
 }
 
-.avatar-fallback {
-  background:
-    radial-gradient(circle at 52% 42%, #ffe0c7 0 18rpx, transparent 19rpx),
-    radial-gradient(circle at 50% 92%, #ff8a47 0 34rpx, transparent 35rpx),
-    linear-gradient(135deg, #fff5ec, #d9ecff);
-}
-
-.add-btn-img {
-  flex: 0 0 auto;
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 50%;
-  box-shadow: 0px 3px 18px rgba(237, 99, 21, 0.4);
-}
-
-.plus-symbol {
-  margin-top: -4rpx;
-  font-size: 48rpx;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.hello-title {
-  margin-top: 70rpx;
-  padding: 0 48rpx;
-  font-size: 82rpx;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0;
-  color: #2a2b2b;
-}
-
-.hello-subtitle {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-top: 18rpx;
-  padding: 0 48rpx;
-  color: #545963;
-  font-size: 40rpx;
-  line-height: 1;
-}
-
-.hello-logo {
-  flex: 0 0 auto;
-  width: 194rpx;
-  height: 40rpx;
-}
-
+/* ── 设备卡（2026-12-18 新版 UI）────────────────────────────────────
+   设计稿 341×148pt、圆角 20pt、#FAFDFF 底 + 0 1pt 6pt 投影：左半设备图居中，
+   中间一条 55pt 高的浅橙竖线，右半名称 / 类型尺寸 / 连接状态 / 电量自上而下。
+   swiper 上下各留 12rpx，卡片投影不被 swiper 裁掉。 */
 .device-swiper {
   width: 100%;
-  height: 372rpx;
-  margin-top: 40rpx;
+  height: 320rpx;
+  margin-top: 14rpx;
 }
 
-.device-swiper-item {
+.device-swiper-item,
+.device-single {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.device-single {
+  height: 320rpx;
+  margin-top: 14rpx;
 }
 
 .device-carousel {
   position: relative;
   display: flex;
-  width: 654rpx;
-  height: 298rpx;
+  align-items: center;
+  width: calc(100% - 56rpx);
+  height: 296rpx;
   margin: 0 auto;
-  /* 设备图与文字整体居中、间距固定（2026-10-27）：原「两侧环绕留白」把空白按内容宽度分摊，
-     名称长时设备图贴左、名称短时图文被拉开，蓝牙 / WiFi 两种卡看着都偏左 */
-  justify-content: center;
-  gap: 44rpx;
-  padding: 0 40rpx;
   box-sizing: border-box;
-  align-items: center;
-  border-radius: 24px;
+  background: #fafdff;
+  border-radius: 40rpx;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
 }
 
-/* 玻璃背景层（融入自设计稿）：渐变 + 阴影 + 圆角 + 毛玻璃。
-   与 .device-carousel-bg 同为 z-index:0，但它在 DOM 顺序更靠前，背景图会盖在其上→玻璃层垫在背景图之下；
-   阴影绘制在卡片外沿、不受背景图遮挡，正好满足「主要要它的阴影和背景色」。 */
-.carousel-glass {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 24px;
-  /* background: linear-gradient(318deg, rgba(255, 255, 255, 0.26) 0%, white 100%); */
-  box-shadow: 0px 4px 16px rgba(60, 53, 16, 0.12);
-  backdrop-filter: blur(10.55px);
-}
-
-/* 卡片背景图：用 image 标签铺满，置于内容下方 */
-.device-carousel-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.device-carousel .device-orbit,
-.device-carousel .device-info {
-  position: relative;
-  z-index: 1;
-}
-
-.device-card {
-  position: relative;
+/* 左半：定宽，设备图在里面居中；名称再长也挤不动它 */
+.device-thumb-box {
   display: flex;
+  flex: 0 0 300rpx;
   align-items: center;
-}
-
-.side-card {
-  margin-left: 46rpx;
-  opacity: 0.56;
+  justify-content: center;
 }
 
 .device-orbit {
   flex: 0 0 auto;
-  width: 166rpx;
-  height: 166rpx;
+  width: 128rpx;
+  height: 128rpx;
 }
 
-.bolt-mark {
-  position: absolute;
-  top: 96rpx;
-  left: 96rpx;
-  width: 96rpx;
-  height: 96rpx;
-  overflow: hidden;
-  background: linear-gradient(180deg, #ff8a42, #ff6322);
-  border-radius: 28rpx;
-}
-
-.bolt-cut {
-  position: absolute;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 999rpx;
-}
-
-.cut-one {
-  top: -8rpx;
-  left: 42rpx;
-  width: 10rpx;
-  height: 114rpx;
-  transform: rotate(-12deg);
-}
-
-.cut-two {
-  top: 44rpx;
-  left: 0;
-  width: 104rpx;
-  height: 10rpx;
-  transform: rotate(-12deg);
+.device-divider {
+  flex: 0 0 auto;
+  width: 1rpx;
+  height: 110rpx;
+  background: #ffac6f;
 }
 
 .device-info {
-  /* 2026-11-14 同 APP：文字块按内容高度、与左侧设备图一起在卡片里上下居中（去掉原 min-height: 256rpx——
-     WiFi 卡内容只有三行，被顶在 256 高的块顶部，看着整体偏上、和设备图对不齐）。
-     蓝牙卡连接 / 未连接（有无「连接蓝牙」按钮）高度不同时会各自重新居中，与 APP 一致。 */
-  /* 名称过长时由标题省略号兜底，不把设备图挤出卡片 */
+  /* 2026-11-14 同 APP：文字块按内容高度、与左侧设备图一起在卡片里上下居中（不设 min-height）。
+     名称过长时由标题省略号兜底，不把设备图挤出卡片 */
+  flex: 1 1 0;
   min-width: 0;
+  padding: 0 24rpx 0 56rpx;
 }
 
 .device-title {
-  /* 卡内可用宽 574 − 设备图 166 − 间距 44 = 364：完整广播名（如 IJ_E348C21ED428）基本能放下，再长才省略 */
-  max-width: 364rpx;
   overflow: hidden;
   margin-bottom: 12rpx;
-  color: #2a2d32;
-  font-size: 40rpx;
-  font-weight: 500;
+  color: #111526;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 40rpx;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 连接 / 在线状态与电量一组，上下两行（设计稿：蓝牙图标「已连接」一行、电池「100%」一行） */
+.status-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12rpx;
 }
 
 .device-status,
 .battery-row {
   display: flex;
   align-items: center;
-  gap: 14rpx;
-  color: #777e88;
-  font-size: 24rpx;
+  gap: 10rpx;
+  color: #333748;
+  font-size: 22rpx;
+  line-height: 28rpx;
 }
 
-.device-status {
-  margin-bottom: 22rpx;
+.battery-row {
+  color: #111526;
+  font-size: 28rpx;
+  font-weight: 700;
 }
 
-/* 已连接：蓝色图标（wxml 里换图）+ 蓝色文字，取色与设备列表/详情页 .connection.is-connected 一致 */
-.device-status.is-connected {
-  color: #287dff;
+.battery-row .battery-level-icon {
+  width: 36rpx;
+  height: 20rpx;
+}
+
+/* 已连接文字保持深色（设计稿），区分靠前面的蓝色蓝牙图标；未连接整行灰 */
+.device-status:not(.is-connected):not(.wifi-status) {
+  color: #8e8f94;
 }
 
 /* 设备卡片「连接蓝牙」按钮：未连接时的主操作，引导用户先连接再投屏。
-   沿用页面 .bind-pill 的「胶囊 + 渐变 + 柔光阴影」CTA 语言，取连接语义蓝
-   （与 .device-status.is-connected / 列表·详情连接态同色），在玻璃卡上更清晰、更像可点的主按钮。
-   区分：橙色=绑定/新增设备(.bind-pill)，蓝色=连接已有设备。 */
+   蓝色＝连接已有设备，橙色＝绑定 / 新增设备（.bind-pill）。 */
 .device-connect-btn {
   display: inline-flex;
   align-items: center;
-  gap: 12rpx;
-  margin-top: 22rpx;
-  padding: 14rpx 30rpx;
+  gap: 10rpx;
+  margin-top: 16rpx;
+  padding: 10rpx 24rpx;
   border-radius: 999rpx;
   background: linear-gradient(92deg, #2f95ff 0%, #2079fc 100%);
-  box-shadow: 0 12rpx 24rpx rgba(32, 121, 252, 0.28);
+  box-shadow: 0 8rpx 16rpx rgba(32, 121, 252, 0.24);
   color: #ffffff;
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 500;
 }
 
 /* 按压反馈（配合 wxml hover-class）：轻微下沉 + 阴影收敛，避免生硬点击感 */
 .device-connect-btn--hover {
   transform: translateY(1rpx);
-  box-shadow: 0 6rpx 14rpx rgba(32, 121, 252, 0.22);
+  box-shadow: 0 4rpx 10rpx rgba(32, 121, 252, 0.2);
   opacity: 0.94;
 }
 
 .device-connect-icon {
-  width: 26rpx;
-  height: 26rpx;
+  width: 22rpx;
+  height: 22rpx;
 }
 
 .mini-bluetooth {
+  width: 28rpx;
+  height: 28rpx;
+}
+
+.mini-bluetooth-white {
   width: 22rpx;
   height: 28rpx;
 }
-.mini-bluetooth-white {
-  width: 28rpx;
-  height: 36rpx;
-}
 
-/* 类型 + 尺寸标签（2026-10-27）：样式与搜索列表 bind.wxss .comm-badge 同款，稍放大以配首页卡片 */
+/* 类型 + 尺寸标签（2026-10-27）：样式与搜索列表 bind.wxss .comm-badge 同款 */
 .comm-badge {
   display: inline-flex;
   align-items: center;
-  height: 32rpx;
-  margin-bottom: 16rpx;
+  height: 30rpx;
+  margin-bottom: 14rpx;
   /* 2026-11-09 标签前不再放图标，左右内边距拉齐 */
-  padding: 0 14rpx;
+  padding: 0 12rpx;
   border-radius: 999rpx;
   box-sizing: border-box;
 }
 
 .comm-badge__text {
-  font-size: 22rpx;
+  font-size: 20rpx;
   font-weight: 600;
   line-height: 1;
 }
@@ -453,6 +328,10 @@ button {
 }
 
 /* WiFi 版设备卡（2026-10-27）：在线青绿（与 WiFi版 角标同色），休眠中蓝，离线 / 未知 / 查询中灰，图标随之变淡 */
+.device-status.wifi-status {
+  color: #8e8f94;
+}
+
 .device-status.wifi-status.is-online {
   color: #0e9f87;
 }
@@ -471,171 +350,153 @@ button {
   height: 26rpx;
 }
 
-/* 状态与电量排一行（蓝牙卡：连接状态 + 电量；WiFi 卡：在线状态 + 电量），状态自身的下边距收掉；
-   蓝牙卡未连接时下面的「连接蓝牙」按钮仍靠自身 margin-top 隔开 */
-.status-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 28rpx;
-}
-
-.status-meta-row .device-status {
-  margin-bottom: 0;
-}
-
 .wifi-status:not(.is-online) .mini-wifi {
   opacity: 0.45;
   filter: grayscale(1);
 }
+
+/* 指示条：设计稿 20.5×3pt，当前橙 #FF8824、其余 #E2E2E2，间距 10pt */
 .carousel-dots {
   display: flex;
   align-self: center;
-  gap: 24rpx;
-  /* margin-top: 30rpx; */
+  gap: 20rpx;
+  margin-top: 8rpx;
 }
 
 .dot {
-  width: 34rpx;
-  height: 8rpx;
-  background: #d7dce3;
-  border-radius: 999rpx;
+  width: 41rpx;
+  height: 6rpx;
+  background: #e2e2e2;
+  border-radius: 3rpx;
 }
 
 .dot.active {
-  background: #ff6922;
+  background: #ff8824;
 }
 
-.empty-hero-art {
-  align-self: center;
-  width: 480rpx;
-  height: 380rpx;
-  margin-top: 100rpx;
+/* 未绑定：同一张卡的版式。左边是带加号的设备线稿（新版图标 icon-device，白底 JPG，multiply 去白底），
+   右边提示 + 「绑定设备」 */
+.empty-device-icon {
+  width: 112rpx;
+  height: 102rpx;
+  opacity: 0.6;
+  mix-blend-mode: multiply;
 }
 
 .empty-hint {
-  width: 100%;
-  /* margin-top: 16rpx; */
-  color: #2a2b2b99;
-  font-size: 26rpx;
-  text-align: center;
+  color: #656b83;
+  font-size: 24rpx;
+  line-height: 36rpx;
 }
+
 .bind-pill-text {
-  font-size: 30rpx;
+  font-size: 26rpx;
 }
+
 .bind-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: center;
-  gap: 28rpx;
-  width: 400rpx;
-  height: 88rpx;
-  margin-top: 48rpx;
+  gap: 12rpx;
+  height: 60rpx;
+  margin-top: 20rpx;
+  padding: 0 32rpx;
   color: #ffffff;
   background: linear-gradient(90deg, #ff8538, #ff621f);
   border-radius: 999rpx;
-  box-shadow: 0 18rpx 36rpx rgba(255, 98, 31, 0.28);
-  font-size: 30rpx;
+  box-shadow: 0 10rpx 20rpx rgba(255, 98, 31, 0.24);
   font-weight: 500;
 }
 
-.btn-bluetooth {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28rpx;
-  height: 28rpx;
-  color: #ff6421;
-  background: #ffffff;
-  border-radius: 50%;
-  font-size: 22rpx;
-}
+/* ── 入口宫格（2026-12-18 新版 UI：2 列 × 2 行）───────────────────────
+   设计稿每张 170×157pt 左右、圆角 23pt、#FAFDFF 底 + 0 1pt 6pt 投影，左右边距 14pt、列距 7pt、行距 11pt。
+   图标在上半居中；左下标题 16pt 粗体，右下 20pt 白色圆钮 + 黑色细箭头（投影偏紫）。
 
-/* 六大入口宫格（2026-08-21 改版）：3 列 × 2 行。
-   卡宽按「750 − 两侧 48rpx 页边距 − 两条 18rpx 列间距」三等分 ≈ 206rpx，与设计稿量得的 202rpx 一致，
-   所以不写死宽度、交给 flex 均分——折叠屏/小窗下 rpx 基准变了也仍是三等分。
-
-   ⚠️ 列间距**不靠 flex gap 单打**：老一点的安卓 WebView 不认 flex 的 gap，那时三张卡按
-   「(100%−36rpx)/3」并排后右边会空出 36rpx，整行看着往左缩。space-between 在两种引擎上
-   结果都一样（认 gap 时剩余空间恰好为 0，space-between 不再额外分配），所以两个一起写。
-   行间距同理不能交给 row-gap，改由前三张卡的 margin-bottom 给。 */
+   ⚠️ 列间距**不靠 flex gap 单打**：老一点的安卓 WebView 不认 flex 的 gap，那时卡片按
+   「(100%−14rpx)/2」并排后右边会空出 14rpx。space-between 在两种引擎上结果都一样
+   （认 gap 时剩余空间恰好为 0），所以两个一起写。行间距同理改由第一行两张卡的 margin-bottom 给。 */
 .entry-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  column-gap: 18rpx;
-  margin: 0 48rpx;
-}
-
-/* 与上方内容的间距：原来由小标题「选择投屏方式」的 margin-top 承担（已按产品要求删掉），
-   现在直接落在宫格上。两种场景不同——已绑定时上面是设备轮播+指示点，未绑定时是空态插画。 */
-.bound-home .entry-grid {
-  margin-top: 40rpx;
+  column-gap: 14rpx;
+  margin: 56rpx 28rpx 0;
 }
 
 .unbound-home .entry-grid {
-  /* margin-top: 136rpx; */
-  margin-top: 52rpx;
+  margin-top: 64rpx;
 }
 
-/* 卡片本体：半透明白 + 毛玻璃，压在首页背景图上（背景是浅蓝白墙面，纯白卡会糊成一片，
-   0.55 的白刚好把卡从背景里提起来）。阴影沿用设备卡 .carousel-glass 那一套，观感统一。
-
-   内容排布（2026-09-16 三次调整）：卡里只剩「图标 + 主标题」两件（副标题与右侧箭头徽标
-   按产品要求去掉），仍按固定 20rpx 间距成组、整组垂直居中，卡高 220rpx 不变。
-   内边距左右都给 20rpx：右边原来是 12rpx，那是留给箭头徽标那圈透明阴影的
-   （徽标没了，再留 12 就成了左右不对称）。 */
 .entry-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   box-sizing: border-box;
-  /* 三等分：减去两条 18rpx 列间距后再均分，calc 写在 flex-basis 上比写死 206rpx 更耐折叠屏 */
-  flex: 0 0 calc((100% - 36rpx) / 3);
-  height: 220rpx;
-  padding: 0 20rpx;
-  background: rgba(255, 255, 255, 0.55);
-  border-radius: 28rpx;
-  box-shadow: 0 8rpx 32rpx rgba(60, 53, 16, 0.1);
-  backdrop-filter: blur(10px);
+  flex: 0 0 calc((100% - 14rpx) / 2);
+  height: 312rpx;
+  background: #fafdff;
+  border-radius: 46rpx;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
 }
 
-/* 行间距（见 .entry-grid 注释：row-gap 不可靠）。六项两行，只给第一行那三张加。 */
-.entry-card:nth-child(-n + 3) {
-  margin-bottom: 24rpx;
+.entry-card--pressed {
+  opacity: 0.86;
 }
 
-/* 图标（2026-09-16「把图标拉大」）：66 → 96rpx。
-   副标题那一行（26.4rpx 文字 + 8rpx 间距）腾出的高度差不多就是这 30rpx，
-   所以卡高不用动，整组仍垂直居中：96 + 20 + 标题 ≈ 150rpx，上下各余 35rpx。 */
+/* 行间距（见 .entry-grid 注释：row-gap 不可靠）。四项两行，只给第一行那两张加。 */
+.entry-card:nth-child(-n + 2) {
+  margin-bottom: 22rpx;
+}
+
+/* 图标：产品给的新版图标是白底 JPG，用 multiply 混合把白底吃进卡片底色，看不出方块 */
 .entry-icon {
-  width: 96rpx;
-  height: 96rpx;
-  margin-bottom: 20rpx;
+  display: block;
+  width: 92rpx;
+  height: 92rpx;
+  margin: 64rpx auto 0;
+  mix-blend-mode: multiply;
 }
 
-/* 标题颜色逐项不同（每张卡的主色，见 home.js HOME_ENTRIES），故写在行内 style 里。
-   省略号是兜底：换更长的文案时宁可截断，也不要把标题顶出卡片。
-   ⚠️ 字号 28rpx 是产品明确「主标题字号不变」的那个值，去副标题那轮没动它。
-   ⚠️ 2026-09-16 起没有副标题了，原先那条 `margin-bottom: 8rpx`（标题与副标题的缝）一并去掉，
-   否则整组会比卡片中线低 8rpx。 */
+.entry-foot {
+  position: absolute;
+  right: 28rpx;
+  bottom: 52rpx;
+  left: 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 省略号是兜底：换更长的文案时宁可截断，也不要把标题顶出卡片 */
 .entry-name {
   overflow: hidden;
-  font-size: 28rpx;
-  font-weight: 500;
+  color: #111526;
+  font-size: 32rpx;
+  font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* 已删（2026-09-16，产品要求）：
-   · `.entry-copy` / `.entry-text` —— 「标题 + 副标题」与箭头并排的那层壳，现在卡里只剩两件，
-     图标和标题直接做 .entry-card 这个竖向 flex 的孩子；
-   · `.entry-desc` —— 副标题（18rpx 灰字，文案在 HOME_ENTRIES 的 desc 里）；
-   · `.entry-arrow` —— 右侧圆形箭头徽标（50rpx，素材 home-icon11~16.png）。
-   素材仍留在 assets/images 下，回滚只需把它们与上面两个节点一起加回来
-   （tests/unused-assets.test.js 的 parked 白名单认领了这六张图）。 */
+.entry-arrow {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  margin-left: 12rpx;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 10rpx 20rpx rgba(117, 96, 157, 0.28);
+}
+
+.entry-arrow__chevron {
+  width: 10rpx;
+  height: 10rpx;
+  margin-left: -4rpx;
+  border-top: 3rpx solid #000000;
+  border-right: 3rpx solid #000000;
+  transform: rotate(45deg);
+}
 
 .home-mask {
   position: fixed;
@@ -655,6 +516,101 @@ button {
   background: #ffffff;
   border-radius: 32rpx 32rpx 0 0;
   animation: popSheetSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 「选择投屏方式」弹层（2026-12-18，宫格「上传照片」）：拍照 / 相册 / 官方图库三项，
+   与 subpackages/device/detail/detail.wxss 的 media-sheet 同一套尺寸与配色 */
+.media-sheet {
+  height: 854rpx;
+  padding: 42rpx 48rpx 0;
+}
+
+.media-sheet-title {
+  margin-bottom: 46rpx;
+  color: #2a2b2b;
+  font-size: 40rpx;
+  font-weight: 500;
+}
+
+.media-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 128rpx;
+  margin-bottom: 20rpx;
+  padding: 0 24rpx;
+  background: #f8f9fb;
+  border-radius: 28rpx;
+}
+
+.media-option-left {
+  display: flex;
+  align-items: center;
+}
+
+.media-art.mini {
+  position: relative;
+  width: 98rpx;
+  height: 96rpx;
+}
+
+.media-option-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding-left: 28rpx;
+}
+
+.media-option-copy view {
+  color: #2a2d32;
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.media-option-copy text {
+  display: block;
+  margin-top: 12rpx;
+  color: #858b96;
+  font-size: 22rpx;
+  line-height: 1;
+}
+
+.round-arrow {
+  width: 118rpx;
+  height: 118rpx;
+}
+
+/* 官方图库选项的图卡：线稿图标 home-icon05 垫浅橙底（同详情页弹层） */
+.gallery-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff3e6;
+  border-radius: 24rpx;
+}
+
+.gallery-art__icon {
+  width: 56rpx;
+  height: 56rpx;
+}
+
+.cancel-action {
+  position: absolute;
+  right: 48rpx;
+  bottom: 108rpx;
+  left: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 112rpx;
+  color: #2a2d32;
+  background: #ededed;
+  border-radius: 999rpx;
+  font-size: 36rpx;
+  font-weight: 500;
 }
 
 .prompt-sheet {

@@ -1,52 +1,124 @@
+/* ── 2026-12-18 新版 UI（设计稿「设备详情」）─────────────────────────────
+   底色、卡片底色与投影、分区标题的橙色短竖条、细箭头、分隔线来自 styles/new-ui.wxss（nui-*）。
+   卡片圆角 10pt、卡距 18pt；顶部设备卡与「投屏 | 断开」比下面三张分组卡左右各再收 6pt（设计稿如此）。 */
 .detail-content {
   display: flex;
   flex-direction: column;
-  gap: 24rpx;
-  margin-top: 58rpx;
+  gap: 36rpx;
+  margin-top: 64rpx;
+  padding-right: 32rpx;
+  padding-left: 32rpx;
 }
 
-/* 顶部设备卡（2026-12-11）：设备图 + 名称 + 电量，下面接一行「设备连接状态」，同一张卡片 */
+/* 顶部设备卡：设备图 + 名称（可改名）+「连接状态 · 电量」一行 */
 .device-summary-card {
-  overflow: hidden;
+  margin: 0 12rpx;
 }
 
 .device-summary {
   display: flex;
   align-items: center;
   min-height: 148rpx;
-  padding: 26rpx 40rpx;
+  padding: 20rpx 40rpx 20rpx 44rpx;
 }
 
-.summary-divider {
-  margin: 0 40rpx;
+.summary-icon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 84rpx;
+  height: 84rpx;
+  /* 设备图四角透明、自带圆角底色，不再叠底色（否则四角露色晕） */
 }
 
-.summary-status-row {
+.summary-icon__img {
+  width: 84rpx;
+  height: 84rpx;
+}
+
+.summary-copy {
+  flex: 1;
+  min-width: 0;
+  margin-left: 36rpx;
+}
+
+.summary-name-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 22rpx;
-  min-height: 96rpx;
-  padding: 0 40rpx;
+  min-width: 0;
 }
 
-.summary-status-label {
-  color: #33373d;
-  font-size: 28rpx;
-  font-weight: 600;
+.summary-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #2d2d2d;
+  font-size: 30rpx;
+  font-weight: 700;
   line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.summary-status-row .connection {
-  font-size: 26rpx;
+.edit-name-btn {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 48rpx;
+  margin-left: 4rpx;
+}
+
+.edit-name-icon {
+  width: 36rpx;
+  height: 34rpx;
+}
+
+.summary-meta {
+  display: flex;
+  align-items: center;
+  gap: 32rpx;
+  margin-top: 16rpx;
+  color: #777e88;
+  font-size: 22rpx;
   line-height: 1;
 }
 
-/* 「投屏」「连接 / 断开」两颗独立按钮（2026-12-11 起拆开，不再是一条中间带竖线的胶囊） */
+.connection,
+.battery-meta {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.connection {
+  color: #8e8f94;
+}
+
+.connection.is-connected {
+  color: #287dff;
+}
+
+.meta-bt-icon {
+  flex: 0 0 auto;
+  width: 22rpx;
+  height: 26rpx;
+}
+
+.battery-meta .battery-level-icon {
+  width: 30rpx;
+  height: 18rpx;
+}
+
+/* 「投屏 | 连接 / 断开」：同一张卡，中间 16pt 高灰竖线（2026-12-11 拆开的两颗按钮按新设计合回） */
 .device-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24rpx;
+  grid-template-columns: 1fr 1rpx 1fr;
+  align-items: center;
+  height: 84rpx;
+  margin: 0 12rpx;
 }
 
 .device-action {
@@ -54,10 +126,19 @@
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  min-height: 88rpx;
+  height: 100%;
   color: #777e88;
-  font-size: 28rpx;
-  font-weight: 500;
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.device-action--hover {
+  opacity: 0.7;
+}
+
+.device-action-divider {
+  height: 32rpx;
+  background: #bcbcbc;
 }
 
 .projection-action {
@@ -74,117 +155,26 @@
 
 .action-frame-icon {
   flex: 0 0 auto;
-  width: 40rpx;
-  height: 40rpx;
+  width: 34rpx;
+  height: 34rpx;
 }
 
 .action-bt-icon {
   flex: 0 0 auto;
-  width: 32rpx;
-  height: 32rpx;
+  width: 30rpx;
+  height: 30rpx;
 }
 
-.summary-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 92rpx;
-  height: 92rpx;
-  /* 2026-07-19：设备图改用首页设备卡那张 home-device-thumb（旧名 home-icon02），它四角透明、自带圆角底色，
-     再叠一层底色会在四角露出色晕（首页并没有底色容器），故不设 background。 */
-}
-
-.summary-icon__img {
-  width: 92rpx;
-  height: 92rpx;
-}
-
-.summary-copy {
-  flex: 1;
-  min-width: 0;
-  margin-left: 34rpx;
-}
-
-.summary-name-row {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.summary-title {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: #2a2d32;
-  font-size: 30rpx;
-  font-weight: 700;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.edit-name-btn {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 48rpx;
-  height: 48rpx;
-  margin-left: 6rpx;
-}
-
-.edit-name-icon {
-  width: 36rpx;
-  height: 36rpx;
-}
-
-.summary-meta {
-  display: flex;
-  align-items: center;
-  gap: 30rpx;
-  margin-top: 18rpx;
-  color: #777e88;
-  font-size: 24rpx;
-  line-height: 1;
-}
-
-.connection,
-.battery-meta {
-  display: flex;
-  align-items: center;
-  gap: 9rpx;
-}
-
-.connection {
-  color: #9ba2ad;
-}
-
-.connection.is-connected {
-  color: #287dff;
-}
-
-.meta-bt-icon {
-  flex: 0 0 auto;
-  width: 22rpx;
-  height: 28rpx;
-}
-
+/* 带标题的分组卡：显示与播放设置 / 设备信息 / 设备管理。
+   标题左侧橙条距卡边 13pt、标题字距卡边 24pt；行内图标与标题字左对齐。 */
 .detail-list {
   overflow: hidden;
-  padding: 0 38rpx;
+  padding: 0 26rpx 6rpx;
 }
 
-/* 带标题的分组卡（2026-12-11）：显示与播放设置 / 设备信息 / 设备管理 */
 .detail-card__title {
-  padding-top: 30rpx;
-  color: #2a2d32;
-  font-size: 30rpx;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.detail-card .detail-row {
-  min-height: 108rpx;
+  margin-top: 28rpx;
+  margin-bottom: 8rpx;
 }
 
 .detail-row {
@@ -192,9 +182,15 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 120rpx;
+  min-height: 74rpx;
   gap: 22rpx;
+  padding: 0 8rpx 0 22rpx;
+  box-sizing: border-box;
   text-align: left;
+}
+
+.detail-list .nui-divider {
+  margin: 0 4rpx 0 22rpx;
 }
 
 .row-left,
@@ -206,14 +202,14 @@
 
 .row-left {
   flex: 1;
-  gap: 30rpx;
+  gap: 34rpx;
 }
 
 .row-left text {
   overflow: hidden;
-  color: #33373d;
-  font-size: 28rpx;
-  font-weight: 600;
+  color: rgba(60, 60, 60, 0.83);
+  font-size: 23rpx;
+  font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -223,16 +219,24 @@
   flex-shrink: 0;
   gap: 16rpx;
   max-width: 386rpx;
-  color: #777e88;
-  font-size: 28rpx;
+  color: #8b8a90;
+  font-size: 24rpx;
   line-height: 1.2;
 }
 
-.row-right text,
+.row-right text {
+  overflow: hidden;
+  color: #8b8a90;
+  font-size: 24rpx;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .row-value {
   overflow: hidden;
-  color: #777e88;
-  font-size: 28rpx;
+  color: rgba(78, 78, 78, 0.83);
+  font-size: 27rpx;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -241,14 +245,47 @@
 .row-icon {
   position: relative;
   flex: 0 0 auto;
-  width: 40rpx;
-  height: 40rpx;
-  color: #7d858f;
+  width: 36rpx;
+  height: 36rpx;
 }
 
-/* 「固件升级」行的新版本提示点（2026-08-20）：检测到有新版本时亮，纯提示、不承载点击
-   （整行本来就可点）。.row-right 的 gap 是 16rpx，对「贴着箭头」来说太散，
-   用负 margin 把它往箭头收一半，视觉上就是箭头旁边的一颗红点。 */
+/* 轮播设置：图标 22×13pt，橙色粗体标题 + 一行灰色说明（设计稿） */
+.slideshow-row {
+  min-height: 98rpx;
+}
+
+.slideshow-row .row-left {
+  gap: 24rpx;
+}
+
+.slideshow-row__icon {
+  width: 44rpx;
+  height: 28rpx;
+}
+
+.slideshow-row__copy {
+  min-width: 0;
+}
+
+.slideshow-row__title {
+  color: #ff4c00;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.slideshow-row__desc {
+  margin-top: 8rpx;
+  overflow: hidden;
+  color: rgba(78, 78, 78, 0.87);
+  font-size: 21rpx;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 「版本升级」行的新版本提示点（2026-08-20）：检测到有新版本时亮，纯提示、不承载点击
+   （整行本来就可点）。用负 margin 往箭头收一半，视觉上就是箭头旁边的一颗红点。 */
 .firmware-dot {
   flex: 0 0 auto;
   width: 14rpx;
@@ -258,35 +295,22 @@
   background: #ff3b30;
 }
 
-/* 「删除设备」底部按钮：跟在内容流末尾，不用 position:absolute（详情页内容可滚动，钉住会盖住底部行）。
-   2026-08-01 曾为「不要引导用户去删除」去掉描边、只留文字；
-   2026-12-11 产品要求改成一颗正常大小的按钮：淡红底、红字，高度与上面的操作按钮一致。 */
+/* 「删除设备」：跟在内容流末尾，不用 position:absolute（详情页内容可滚动，钉住会盖住底部行）。
+   2026-12-18 新版 UI：红色粗体文字、不带底色（2026-12-11 的淡红底按钮去掉）。 */
 .outline-delete-device {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 88rpx;
   /* 底部安全区已由 .mock-content 的 padding-bottom 负责，这里只加与上方卡片的间距 */
-  margin: 24rpx 0 0;
+  margin: 40rpx 0 0;
   color: #ff3045;
-  background: rgba(255, 48, 69, 0.08);
-  border-radius: 28rpx;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 700;
 }
 
-.action-row .row-left text {
-  font-weight: 500;
-}
-
-.clear-row .row-left,
-.clear-row .row-icon {
-  color: #ff6a20;
-}
-
-.delete-row .row-left,
-.delete-row .row-icon {
-  color: #ff3045;
+.outline-delete-device--hover {
+  opacity: 0.6;
 }
 
 .confirm-mask {

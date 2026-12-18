@@ -19,6 +19,17 @@ Component({
       type: String,
       value: ''
     },
+    // 新版 UI（2026-12-18）：'nui' 时返回键换成浅灰圆钮 + 细箭头、标题按新版字号字色；
+    // 不传＝原样式，其余页面不受影响。
+    theme: {
+      type: String,
+      value: ''
+    },
+    // 左侧图（2026-12-18，首页放 BoltStar 标志）：showBack 为 false 时画在返回键的位置，只展示
+    leftImage: {
+      type: String,
+      value: ''
+    },
     customBack: {
       type: Boolean,
       value: false

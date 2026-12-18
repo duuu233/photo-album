@@ -63,16 +63,21 @@ const parked = [
   ['assets/images/set-icon01.png', 'subpackages/settings/index/index.wxml', '被注释掉的「语种设置」入口图标（页面本身还在，只是入口隐藏）'],
   ['assets/images/set-icon05.png', 'subpackages/settings/index/index.wxml', '被注释掉的「更新BoltStar」入口图标（页面本身还在）'],
   ['assets/images/search-icon01.png', 'subpackages/settings/guide/guide.wxml', '被注释掉的帮助搜索框图标'],
-  // 2026-09-16 产品要求首页六宫格「去掉副标题和右侧箭头」，这六张箭头徽标随之无人引用。
-  // 先留着：产品反悔只要把 HOME_ENTRIES 的 arrow 字段和模板里那个节点加回来即可（认领注释就在
-  // home.js 的 HOME_ENTRIES 上方）。真确认不再要了，请连同那段注释一起删，图也删掉（六张共 ~30 KB）。
-  ['assets/images/home-icon11.png', 'pages/home/home.js', '首页宫格「拍照投屏」的箭头徽标，2026-09-16 去箭头后留存备回滚'],
-  ['assets/images/home-icon12.png', 'pages/home/home.js', '首页宫格「相册投屏」的箭头徽标，同上'],
-  ['assets/images/home-icon13.png', 'pages/home/home.js', '首页宫格「我的上传」的箭头徽标，同上'],
-  ['assets/images/home-icon14.png', 'pages/home/home.js', '首页宫格「AI创作」的箭头徽标，同上'],
-  // home-icon15 2026-12-11 曾借给投屏结果页弹层的官方图库选项当箭头，2026-12-14 那里改用「拍照」的箭头，回到白名单
-  ['assets/images/home-icon15.png', 'pages/home/home.js', '首页宫格「官方图库」的箭头徽标，同上'],
-  ['assets/images/home-icon16.png', 'pages/home/home.js', '首页宫格「我的设备」的箭头徽标，同上']
+  // 2026-09-16 起留存的首页宫格箭头徽标 home-icon11~16 已于 2026-12-18 删除：新版 UI 宫格改为 2×2 四项，
+  // 右下角箭头改由 CSS 画（pages/home/home.wxss .entry-arrow），旧六宫格整体回滚只能从 git 历史取回，留图没有意义。
+  //
+  // 2026-12-18 产品给的新版 UI 图标（docs/相册新版UI/图标 改名入库的 icon-*.jpg，用户要求放进 assets/images）：
+  // 首页宫格 / 未绑定卡片用了其中五张，剩下九张这轮五个页面没用上，留给后续页面改版；
+  // 由入库那篇变更记录（列着每张图的原名与新名）认领。真确定不用了就连同那篇里的说明一起删图。
+  ['assets/images/icon-alarm.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（粉色闹钟），待后续页面改版使用'],
+  ['assets/images/icon-anniversary.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（粉色日历爱心），同上'],
+  ['assets/images/icon-calendar-date.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（橙色日历），同上'],
+  ['assets/images/icon-calendar.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（紫色日历），同上'],
+  ['assets/images/icon-checklist.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（黄色清单），同上'],
+  ['assets/images/icon-cloud-upload.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（灰蓝云上传），同上'],
+  ['assets/images/icon-grid.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（橙色四宫格），同上'],
+  ['assets/images/icon-image.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（蓝色单张图片），同上'],
+  ['assets/images/icon-weather.jpg', 'docs/changes/2026-12-18-新版UI素材与WiFi版设备图.md', '新版 UI 图标（淡紫云朵太阳），同上']
 ]
 parked.forEach(([file, owner, why]) => {
   assert.ok(fs.existsSync(path.join(root, file)), `${file} 在白名单里却已不存在，请同步删掉白名单（${why}）`)

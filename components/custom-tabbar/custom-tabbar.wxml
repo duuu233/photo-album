@@ -3,14 +3,16 @@
        原来是一张带阴影的整图，节点长这样（样式见 custom-tabbar.wxss 里注释掉的 .tabbar-bg）：
        <image class="tabbar-bg" src="/assets/images/home-bottom-btn.png" mode="scaleToFill"></image>
        ⚠️ 图片文件 home-bottom-btn.png(20.8KB) 已随「清理未引用图片」删除，要换回去先从 git 历史取回它。 -->
+  <!-- 2026-12-18 新版 UI：线性图标（未选 #4C5267、选中 #FF7919），选中项文字垫一颗浅橙小胶囊。
+       设计稿底栏是「首页 / 内容 / 商城 / 我的」四格，「内容」「商城」按产品要求不做，仍是两格。 -->
   <view class="tab-item {{active === 'home' ? 'active' : ''}}" hover-class="none" bindtap="switchToHome">
-    <image class="tab-icon" src="{{active === 'home' ? '/assets/images/tabbar-home02.svg' : '/assets/images/tabbar-home01.svg'}}" mode="aspectFit"></image>
-    <view>首页</view>
+    <image class="tab-icon" src="{{active === 'home' ? '/assets/images/tabbar-home-line-active.svg' : '/assets/images/tabbar-home-line.svg'}}" mode="aspectFit"></image>
+    <view class="tab-label">首页</view>
   </view>
-  <!-- 2026-08-21：中间两格「AI助手」「官方图库」取消，两个模块的入口都搬到首页的六宫格里
+  <!-- 2026-08-21：中间两格「AI助手」「官方图库」取消，两个模块的入口都搬到首页宫格里
        （见 pages/home/home.js 的 HOME_ENTRIES）。底栏回到两格：首页 / 我的。 -->
   <view class="tab-item {{active === 'mine' ? 'active' : ''}}" hover-class="none" bindtap="switchToMine">
-    <image class="tab-icon" src="{{active === 'mine' ? '/assets/images/tabbar-mine02.svg' : '/assets/images/tabbar-mine01.svg'}}" mode="aspectFit"></image>
-    <view>我的</view>
+    <image class="tab-icon" src="{{active === 'mine' ? '/assets/images/tabbar-mine-line-active.svg' : '/assets/images/tabbar-mine-line.svg'}}" mode="aspectFit"></image>
+    <view class="tab-label">我的</view>
   </view>
 </view>

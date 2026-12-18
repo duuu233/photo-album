@@ -4,36 +4,28 @@
   class="mine-root"
   style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;"
 >
-  <!-- 背景：2026-08-21 起与首页同一张（浅蓝墙面）。占位图与 OSS 大图**必须同源**，两个要一起换，
-       否则首屏会先铺一张旧底色再跳成新的。
-       ⚠️ 原来那套（本页专属的暖白背景 + 专属占位图）按产品要求先注释保留，怕还要用回去：
+  <!-- 背景（2026-12-18 新版 UI）：新版共用底色 + 顶部飘带（styles/new-ui.wxss 的 .nui-bg），本地即有，不再等远程图。
+       ⚠️ 之前两套背景按产品要求在这里留底，要换回去时连同 mine.wxss 里被删的 .mine-bg* 规则一起从 git 历史取回：
+       · 2026-08-21 ~ 2026-12-18：与首页同一张浅蓝墙面，本地占位图打底、OSS 大图淡入
+           <image class="mine-bg-placeholder" src="/assets/images/home-bg-placeholder.jpg" mode="aspectFill" />
+           <image class="mine-bg-image {{bgReady ? 'is-ready' : ''}}" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill" bindload="onMineBgLoaded" />
+       · 更早：本页专属的暖白背景 + 专属占位图
            <image class="mine-bg-placeholder" src="/assets/images/mine-bg-placeholder.jpg" mode="aspectFill" />
            <image class="mine-bg-image {{bgReady ? 'is-ready' : ''}}" src="https://oss.boltfox.cn/prodFile/202607310920402821453.png" mode="aspectFill" bindload="onMineBgLoaded" />
-       assets/images/mine-bg-placeholder.jpg 也一并留着（它就是原背景的压缩版），换回去时两行一起恢复。 -->
-  <view class="mine-bg" aria-hidden="true">
-    <image
-      class="mine-bg-placeholder"
-      src="/assets/images/home-bg-placeholder.jpg"
-      mode="aspectFill" />
-    <image
-      class="mine-bg-image {{bgReady ? 'is-ready' : ''}}"
-      src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg"
-      mode="aspectFill"
-      bindload="onMineBgLoaded" />
+       assets/images/mine-bg-placeholder.jpg 仍留着（它就是暖白背景的压缩版）。 -->
+  <view class="nui-bg" aria-hidden="true">
+    <image class="nui-bg__ribbon" src="/assets/images/page-bg-ribbon.svg" mode="widthFix" />
   </view>
-  <page-nav title="我的" show-back="{{false}}">
+  <page-nav title="我的" theme="nui" show-back="{{false}}">
   </page-nav>
   <scroll-view class="mine-scroll" scroll-y="{{true}}">
     <view class="mine-body">
+      <!-- 资料卡（新版 UI：白卡 + 投影，头像带一圈柔和投影；原来那张 mine-header-bg01 卡片底图不再用） -->
       <view
-        class="profile-card"
+        class="profile-card nui-card"
         hover-class="none"
         bindtap="goProfile"
       >
-        <image
-          class="profile-card-bg"
-          src="/assets/images/mine-header-bg01.png"
-          mode="aspectFill" />
         <image
           wx:if="{{avatarUrl}}"
           class="profile-avatar"
@@ -48,39 +40,34 @@
           <text class="profile-name" decode="{{true}}">{{nickName}}</text>
           <view class="profile-id">ID：{{userId}}</view>
         </view>
-        <image
-          class="chevron"
-          src="/assets/images/mine-icon-right.png"
-          mode="aspectFit" />
+        <view class="mine-chevron profile-chevron">
+        </view>
       </view>
-      <!-- 「我的设备 / 我的相册」回到 2026-08-06 之前的两张并排卡片（左右布局）。
-           「常用功能」标题按产品要求去掉，卡片与头像卡之间的间距改由 .quick-grid 的 margin-top 承担。 -->
+      <!-- 「我的设备 / 我的上传」两张并排卡片。
+           「常用功能」标题按产品要求去掉，卡片与头像卡之间的间距改由 .quick-grid 的 margin-top 承担。
+           新版 UI：图标不再垫圆底，直接放在卡片上半部 -->
       <view class="quick-grid">
         <view
-          class="quick-card"
+          class="quick-card nui-card"
           hover-class="none"
           bindtap="goDevices"
         >
-          <view class="quick-icon-bg quick-icon-bg-blue">
-            <image
-              class="quick-icon"
-              src="/assets/images/mine-icon07.png"
-              mode="aspectFit" />
-          </view>
+          <image
+            class="quick-icon"
+            src="/assets/images/mine-icon07.png"
+            mode="aspectFit" />
           <view class="quick-title">我的设备</view>
           <view class="quick-desc">{{deviceCount}}个设备</view>
         </view>
         <view
-          class="quick-card"
+          class="quick-card nui-card"
           hover-class="none"
           bindtap="goAlbum"
         >
-          <view class="quick-icon-bg">
-            <image
-              class="quick-icon"
-              src="/assets/images/mine-icon06.png"
-              mode="aspectFit" />
-          </view>
+          <image
+            class="quick-icon"
+            src="/assets/images/mine-icon06.png"
+            mode="aspectFit" />
           <view class="quick-title">我的上传</view>
           <view class="quick-desc">{{photoCount}}张照片</view>
         </view>
@@ -88,55 +75,56 @@
       <view class="section-title help-title">服务与帮助</view>
       <!-- 星币管理（原「Token管理」）于 2026-08-06 从「常用功能」并入此处，顺序按产品要求：
            星币管理 → 操作指南 → 设置。右侧数值沿用原来的余额。
+           新版 UI：星币图标换成设计稿用的 token-coin（与星币管理页顶部同一张），原 mine-icon-token 不再用。
            ⚠️ 「我的收藏」这一行 2026-08-12 按产品要求**移出本页**，改为常驻在官方图库页
            分类条右侧（`subpackages/gallery/list`）—— 收藏的是官方图库的图，入口贴着图库更顺手。
            别再在这里加回来：两个入口指同一个页面只会让人犹豫点哪个。 -->
       <view class="service-list">
         <view
-          class="service-row"
+          class="service-row nui-card nui-card--sm"
           hover-class="none"
           bindtap="goToken"
         >
-          <image
-            class="service-icon"
-            src="/assets/images/mine-icon-token.png"
-            mode="aspectFit" />
+          <view class="service-icon-box">
+            <image
+              class="service-icon service-icon--coin"
+              src="/assets/images/token-coin.png"
+              mode="aspectFit" />
+          </view>
           <text>星币管理</text>
-          <text class="service-value">剩余 {{tokenBalance}} 星币</text>
-          <image
-            class="chevron"
-            src="/assets/images/mine-icon-right.png"
-            mode="aspectFit" />
+          <text class="service-value">剩余{{tokenBalance}}星币</text>
+          <view class="mine-chevron">
+          </view>
         </view>
         <view
-          class="service-row"
+          class="service-row nui-card nui-card--sm"
           hover-class="none"
           bindtap="goGuide"
         >
-          <image
-            class="service-icon"
-            src="/assets/images/mine-icon05.png"
-            mode="aspectFit" />
+          <view class="service-icon-box">
+            <image
+              class="service-icon"
+              src="/assets/images/mine-icon05.png"
+              mode="aspectFit" />
+          </view>
           <text>操作指南</text>
-          <image
-            class="chevron"
-            src="/assets/images/mine-icon-right.png"
-            mode="aspectFit" />
+          <view class="mine-chevron">
+          </view>
         </view>
         <view
-          class="service-row"
+          class="service-row nui-card nui-card--sm"
           hover-class="none"
           bindtap="goSettings"
         >
-          <image
-            class="service-icon"
-            src="/assets/images/mine-icon04.png"
-            mode="aspectFit" />
+          <view class="service-icon-box">
+            <image
+              class="service-icon"
+              src="/assets/images/mine-icon04.png"
+              mode="aspectFit" />
+          </view>
           <text>设置</text>
-          <image
-            class="chevron"
-            src="/assets/images/mine-icon-right.png"
-            mode="aspectFit" />
+          <view class="mine-chevron">
+          </view>
         </view>
       </view>
     </view>

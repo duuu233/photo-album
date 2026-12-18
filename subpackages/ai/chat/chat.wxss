@@ -9,17 +9,9 @@
   padding-bottom: var(--safe-bottom);
   overflow: hidden;
   color: #292929;
-  background: #f8f5ef;
+  /* 2026-12-18 新版 UI：底色同 .nui-bg（#F7FBFF），原暖白 #f8f5ef；背景层见 chat.wxml 的 .nui-bg */
+  background: #f7fbff;
   box-sizing: border-box;
-}
-
-.ai-page-background {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 /* ==================== 顶部导航 ==================== */
@@ -68,6 +60,23 @@
   height: 64px;
   transform: translateY(5.15%);
   pointer-events: none;
+}
+
+/* 新版返回键：与胶囊同高的浅灰圆钮（#F7F7F5 + 0 1pt 6pt 投影），中间细箭头；同 page-nav 的 theme="nui" */
+.header-back-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  background: #f7f7f5;
+  border-radius: 50%;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
+}
+
+.header-back-arrow {
+  width: 26rpx;
+  height: 26rpx;
 }
 
 .header-button--pressed,
@@ -134,20 +143,22 @@
   position: absolute;
   inset: 0;
   min-height: 0;
-  background: rgba(248, 245, 239, 0.78);
+  background: rgba(247, 251, 255, 0.78);
 }
 
+/* 欢迎区（2026-12-18 新版 UI，设计稿「AI 创作」）：星宝 79pt、标题 16pt 粗体加字距、
+   三条建议是白底投影胶囊（原半透明描边胶囊） */
 .welcome {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 84rpx 36rpx 30rpx;
+  padding: 120rpx 36rpx 30rpx;
   text-align: center;
 }
 
 .welcome-mark {
-  width: 210rpx;
-  height: 210rpx;
+  width: 158rpx;
+  height: 158rpx;
 }
 
 .welcome-mark image {
@@ -159,43 +170,44 @@
   display: flex;
   align-items: center;
   gap: 9rpx;
-  margin-top: 14rpx;
-  color: #5a5a5a;
-  font-size: 34rpx;
-  font-weight: 500;
+  margin-top: 30rpx;
+  color: #585e61;
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
 }
 
 .welcome-title image {
-  width: 30rpx;
-  height: 30rpx;
+  width: 24rpx;
+  height: 24rpx;
 }
 
 .welcome-text {
-  margin-top: 10rpx;
-  color: #5f5f5f;
-  font-size: 27rpx;
+  margin-top: 14rpx;
+  color: #585e61;
+  font-size: 25rpx;
   line-height: 1.5;
+  letter-spacing: 2rpx;
 }
 
 .welcome-suggestions {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 15rpx;
-  margin-top: 32rpx;
+  gap: 14rpx;
+  margin-top: 30rpx;
 }
 
 .welcome-suggestion {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  min-height: 56rpx;
+  gap: 10rpx;
+  min-height: 58rpx;
   padding: 0 22rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.88);
   border-radius: 999rpx;
-  color: #656565;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 10rpx 26rpx rgba(84, 70, 51, 0.07);
+  color: #585e61;
+  background: #ffffff;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
   font-size: 25rpx;
 }
 
@@ -717,16 +729,16 @@
   text-align: center;
 }
 
+/* 输入卡（2026-12-18 新版 UI）：新版白卡 #FAFDFF、圆角 20pt、0 1pt 6pt 投影（原半透明白 + 暖色大投影） */
 .input-area {
   position: relative;
   z-index: 12;
   flex: 0 0 auto;
   margin: 8rpx 32rpx 18rpx;
-  padding: 18rpx 20rpx 20rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.94);
-  border-radius: 42rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 20rpx 44rpx rgba(91, 72, 45, 0.16);
+  padding: 22rpx 22rpx 20rpx;
+  border-radius: 40rpx;
+  background: #fafdff;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
 }
 
 .pending-strip {
@@ -796,7 +808,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr 1.35fr 1.75fr;
   align-items: center;
-  gap: 8rpx;
+  gap: 10rpx;
 }
 
 .quick-tool,
@@ -808,10 +820,10 @@
   gap: 9rpx;
   min-width: 0;
   height: 58rpx;
-  border: 2rpx solid rgba(125, 125, 125, 0.18);
+  border: 2rpx solid #d6d6d6;
   border-radius: 999rpx;
-  color: #6f6f6f;
-  background: rgba(255, 255, 255, 0.42);
+  color: #585e61;
+  background: transparent;
   font-size: 25rpx;
   white-space: nowrap;
 }
@@ -822,7 +834,7 @@
 }
 
 .orientation-button {
-  border-color: rgba(125, 125, 125, 0.18);
+  border-color: #d6d6d6;
 }
 
 .orientation-button--active {
@@ -849,8 +861,7 @@
 .generate-button {
   color: #ffffff;
   border-color: transparent;
-  background: linear-gradient(90deg, #ff5f24, #ff884a);
-  box-shadow: 0 10rpx 22rpx rgba(255, 104, 39, 0.22);
+  background: linear-gradient(90deg, #fd6126 0%, #fd7f42 100%);
   font-weight: 500;
 }
 
@@ -887,12 +898,12 @@
   align-items: center;
   gap: 14rpx;
   min-height: 82rpx;
-  margin-top: 16rpx;
+  margin-top: 14rpx;
   /* 右侧是 70rpx 的圆按钮，上下各留 6rpx，右边也给 6rpx 才是四周等距 */
   padding: 0 6rpx 0 24rpx;
-  border: 2rpx solid rgba(108, 108, 108, 0.14);
+  border: 2rpx solid #d6d6d6;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.34);
+  background: transparent;
 }
 
 .input-wrap,
@@ -906,7 +917,12 @@
   height: 78rpx;
   color: #3a3a3a;
   background: transparent;
-  font-size: 30rpx;
+  font-size: 28rpx;
+}
+
+/* 占位文字（新版 UI 设计稿 #D4D4D4 偏淡，略加深一档保证可读） */
+.chat-input__placeholder {
+  color: #c4c4c4;
 }
 
 .voice-hold {

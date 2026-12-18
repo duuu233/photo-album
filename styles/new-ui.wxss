@@ -1,0 +1,81 @@
+/* ── 新版 UI 共用皮肤（2026-12-18，main-ui）────────────────────────────────
+   首页、我的、我的设备、设备详情（蓝牙 / WiFi）、AI 创作五类页面按新版设计稿改版，
+   底色、卡片、分区标题、返回键等共用部分收在这里，在 app.wxss 里 @import 一次，
+   主包与各分包页面直接用。其他页面没有加这些类，不受影响。
+
+   设计稿是 375pt 宽，换算一律 ×2 成 rpx。
+
+   ① 页面底：#F7FBFF 纯色（设计稿底层渐变被这层纯色整个盖住，所以只取纯色），
+      顶部一条很淡的紫 / 白 / 桃色飘带（page-bg-ribbon.svg，设计稿原样导出）。
+      首页另有自己的飘带（home-bg-ribbon-top / bottom.svg），底色更浅一档，写在 home.wxss。
+      背景用 <image> 放在固定层里，因为 wxss 的 background-image 不能引用本地图。
+   ② 卡片：底色 #FAFDFF，投影 0 1pt 6pt rgba(34,34,34,0.26)（设计稿各卡片同一套）。
+      圆角分两档：大卡 20pt（首页设备卡、我的、设备列表、AI 输入区），
+      小卡 10pt（设备详情各卡、「服务与帮助」行）。
+   ③ 分区标题：左侧 3×14pt 橙条 #EB5F1B + 13.5pt 粗体。 */
+
+.nui-bg {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #f7fbff;
+  pointer-events: none;
+}
+
+.nui-bg__ribbon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 750rpx;
+  height: 166rpx;
+}
+
+.nui-card {
+  background: #fafdff;
+  border-radius: 40rpx;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
+}
+
+.nui-card--sm {
+  border-radius: 20rpx;
+}
+
+.nui-section-title {
+  position: relative;
+  padding-left: 22rpx;
+  color: #1a1a1a;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 28rpx;
+}
+
+.nui-section-title::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6rpx;
+  height: 28rpx;
+  background: #eb5f1b;
+  border-radius: 3rpx;
+  content: '';
+}
+
+/* 细箭头（设计稿 4×8pt、1pt 灰线）：比 app.wxss 的 .ui-chevron 更细更小 */
+.nui-chevron {
+  flex: 0 0 auto;
+  width: 12rpx;
+  height: 12rpx;
+  border-top: 2rpx solid #838486;
+  border-right: 2rpx solid #838486;
+  transform: rotate(45deg);
+}
+
+/* 卡片里的横向分隔线（设计稿 #9A9A9A 51% 透明、1pt） */
+.nui-divider {
+  height: 1rpx;
+  background: rgba(154, 154, 154, 0.5);
+}

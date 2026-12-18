@@ -1,10 +1,13 @@
 <!-- WiFi 版设备详情（说明见 wifi-detail.js 文件头） -->
 <view class="mock-root wifi-detail-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
+  <!-- 背景（2026-12-18 新版 UI，与蓝牙版详情同一套）：.nui-bg 浅色底 + 顶部飘带，原 OSS 浅蓝墙面
+       202608211340094498724.jpg 不再用。本页卡片仍挂 glass-panel 类，外观由 wifi-detail.wxss 里
+       `.wifi-detail-page .glass-panel` 统一改成新版白卡（结构、类名不动）。 -->
+  <view class="nui-bg">
+    <image class="nui-bg__ribbon" src="/assets/images/page-bg-ribbon.svg" mode="widthFix"></image>
   </view>
 
-  <page-nav title="设备详情"></page-nav>
+  <page-nav title="设备详情" theme="nui"></page-nav>
 
   <view class="mock-content wifi-detail-content">
     <view wx:if="{{loading}}" class="page-loading">

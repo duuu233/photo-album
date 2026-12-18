@@ -93,59 +93,33 @@ const NEARBY_DEVICES = [
   }
 ]
 
-// 首页六大入口（2026-08-21 改版，设计稿 assets/首页调整/首页-内容调整UI.jpg）。
-// 原来这里只有「拍照 / 相册」两张卡，底部 tabBar 的「AI助手」「官方图库」两格取消后，
-// 连同「我的上传」「我的设备」一起收进这张 3×2 宫格，tabBar 只剩「首页 / 我的」。
+// 首页入口宫格（2026-12-18 新版 UI，设计稿 2×2）：上传照片 / AI创作 / 官方图库 / 我的设备。
+// 沿革：2026-08-21 起是 3×2 六项（拍照投屏 / 相册投屏 / 我的上传 / AI创作 / 官方图库 / 我的设备），
+// 新版设计把「拍照投屏」「相册投屏」合成「上传照片」（点了再选拍照或相册），「我的上传」只留在「我的」页。
 //
-// 素材命名规律来自设计：home-icon0N 是第 N 项的线稿图标，home-icon1N 是同一项的箭头徽标
-//（颜色成对，1↔11、2↔12…6↔16）。color 取徽标箭头色，用作标题文字色。
-//
-// ⚠️ 2026-09-16 产品要求「去掉副标题和右侧箭头、把图标拉大」，于是每项只剩
-//    key / name / color / icon 四个字段：
-//    · desc（副标题文案）已删——模板里的 .entry-desc 一并去掉；
-//    · arrow（箭头徽标 home-icon11.png / home-icon12.png / home-icon13.png /
-//      home-icon14.png / home-icon15.png / home-icon16.png）已删，六张素材**留在仓库里**
-//      备产品反悔（tests/unused-assets.test.js 的 parked 白名单靠本段注释认领它们）。
-//    回滚办法：把 desc / arrow 两个字段与 home.wxml 里对应的两个节点、home.wxss 里
-//    .entry-copy/.entry-text/.entry-desc/.entry-arrow 四条规则一起加回来。
-// ⚠️ home-icon04（AI创作）第一版设计给错了图（与 05 官方图库是同一张），当天产品已换成正确的魔法棒，
-//    这里用的就是换过之后那张。以后再要换图，覆盖 assets/images/home-icon04.png（PNG、透明底）即可，代码不用动。
+// 图标用产品给的新版图标（docs/相册新版UI/图标 改名后入库的 icon-*.jpg，白底 JPG，
+// 模板上按 multiply 混合去掉白底）。标题统一深色，不再逐项配色；右下角白色圆钮箭头是 CSS 画的。
+// 原六项用的 home-icon01~06 / 11~16 随改版删除（home-icon05 仍被几个「选择投屏方式」弹层借用，保留）。
 const HOME_ENTRIES = [
   {
-    key: 'camera',
-    name: '拍照投屏',
-    color: '#EE6242',
-    icon: '/assets/images/home-icon01.png'
-  },
-  {
-    key: 'album',
-    name: '相册投屏',
-    color: '#3E92E8',
-    icon: '/assets/images/home-icon02.png'
-  },
-  {
-    key: 'uploads',
-    name: '我的上传',
-    color: '#7B5FE8',
-    icon: '/assets/images/home-icon03.png'
+    key: 'upload',
+    name: '上传照片',
+    icon: '/assets/images/icon-image-add.jpg'
   },
   {
     key: 'ai',
     name: 'AI创作',
-    color: '#11AE7B',
-    icon: '/assets/images/home-icon04.png'
+    icon: '/assets/images/icon-magic-wand.jpg'
   },
   {
     key: 'gallery',
     name: '官方图库',
-    color: '#F0982B',
-    icon: '/assets/images/home-icon05.png'
+    icon: '/assets/images/icon-gallery.jpg'
   },
   {
     key: 'devices',
     name: '我的设备',
-    color: '#05A6B1',
-    icon: '/assets/images/home-icon06.png'
+    icon: '/assets/images/icon-trend.jpg'
   }
 ]
 
@@ -155,18 +129,6 @@ const HOME_ENTRIES = [
 // 把传入的场景标识（可能是别名）解析为标准场景，无法识别时回到未绑定首页
 function normalizeScene(scene) {
   return SCENE_ALIASES[scene] || SCENES.UNBOUND
-}
-
-// 首页大背景图统一用 OSS 线上图，不再按场景区分本地 bg01/bg02。
-// 2026-08-21 换成新版浅蓝墙面背景；assets/images/home-bg-placeholder.jpg 是它的强压缩本地版，
-// 两者必须同源——占位图先铺、OSS 大图到位再淡入，不同源就会看见一次「换底色」。
-function getHomeBgImage() {
-  return 'https://oss.boltfox.cn/prodFile/202608211340094498724.jpg'
-}
-
-// 首页前景图：与大背景图一起做「加载完成再展示首页」的门控，未加载完先展示 loading
-function getHomeFgImage() {
-  return 'https://oss.boltfox.cn/prodFile/202607072104114724571.png'
 }
 
 function isBindingScene(scene) {
@@ -279,8 +241,6 @@ function sceneState(scene) {
     isScanHelp,
     showNavBack,
     homeEntries: HOME_ENTRIES,
-    homeBgImage: getHomeBgImage(),
-    homeFgImage: getHomeFgImage(),
     promptTitle:
       scene === SCENES.UNBOUND_RECONNECT ? '电子纸设备连接失败' : '暂未绑定电子纸设备',
     promptDesc:
@@ -312,23 +272,11 @@ Page(tapGuard.wrap({
     sheetClosing: false, // 底部弹层是否正在播放退场动画
     // 首屏拉设备列表（判断已绑定/未绑定）前为 true，先展示 loading，
     // 等 loadHomeState 走到 setScene 落定场景再关闭，避免「未绑定」空态先闪一下再变「已绑定」。
-    pageLoading: true,
-    // 大背景图 + 前景图都加载完成后置 true。现在只驱动 OSS 背景图的淡入（本地占位图已打底），
-    // 不再作为首页展示的门控——此前弱网下首页要白等远程图最多 6s
-    bgReady: false
+    pageLoading: true
   }, sceneState(SCENES.UNBOUND)),
 
   onLoad(options = {}) {
     this.scanTimer = null // 模拟扫描的定时器句柄，离开页面时需清除
-    // 背景/前景图加载标记：两张都 load(或 error) 后 bgReady=true 触发 OSS 背景淡入；
-    // 兜底 6s 防止事件不触发时一直停在占位图（已不再门控首页内容展示）
-    this.homeAssetLoaded = { bg: false, fg: false }
-    this.bgReadyTimer = setTimeout(() => {
-      this.bgReadyTimer = null
-      if (!this.data.bgReady) {
-        this.setData({ bgReady: true })
-      }
-    }, 6000)
     this.networkStatusHandler = this.handleNetworkStatusChange.bind(this)
     this.setSystemMetrics()
 
@@ -374,6 +322,8 @@ Page(tapGuard.wrap({
     }
   },
 
+  // ⚠️ 2026-12-18 新版首页不再显示头像（左上角换成 BoltStar 标志），avatarUrl 已无模板使用；
+  //    本方法仍保留，因为它顺带把用户信息预热进 globalData.userInfo，「我的」/ 个人资料页直接复用。
   // 登录后拉取真实头像，没有头像时回退默认图；未登录则只展示默认图。
   // 头像几乎不变：优先用会话内已有的 globalData.userInfo（登录/个人资料页保存都会同步它），
   // 仅会话内还没拉到过用户信息时才请求一次——此前每次切 tab/返回首页都白拉一遍 getUserProfile。
@@ -423,41 +373,10 @@ Page(tapGuard.wrap({
   onUnload() {
     this.stopWifiWatch()
     this.clearScanTimer()
-    if (this.bgReadyTimer) {
-      clearTimeout(this.bgReadyTimer)
-      this.bgReadyTimer = null
-    }
 
     if (wx.offNetworkStatusChange && this.networkStatusHandler) {
       wx.offNetworkStatusChange(this.networkStatusHandler)
     }
-  },
-
-  // 背景图/前景图任一 load 完成的回调：两张都就绪后放行首页（关闭 loading 门控）。
-  onHomeAssetLoaded(e) {
-    const key = (e && e.currentTarget && e.currentTarget.dataset.asset) || ''
-    if (!this.homeAssetLoaded) {
-      this.homeAssetLoaded = { bg: false, fg: false }
-    }
-    if (key) {
-      this.homeAssetLoaded[key] = true
-    }
-    if (
-      this.homeAssetLoaded.bg &&
-      this.homeAssetLoaded.fg &&
-      !this.data.bgReady
-    ) {
-      if (this.bgReadyTimer) {
-        clearTimeout(this.bgReadyTimer)
-        this.bgReadyTimer = null
-      }
-      this.setData({ bgReady: true })
-    }
-  },
-
-  // 背景图/前景图加载失败：也按「已就绪」放行，避免网络异常时首页一直卡在 loading。
-  onHomeAssetError(e) {
-    this.onHomeAssetLoaded(e)
   },
 
   setSystemMetrics() {
@@ -975,17 +894,16 @@ Page(tapGuard.wrap({
     })
   },
 
-  // 六大入口的统一点击分发（2026-08-21）：六张卡共用一个处理函数，靠 data-key 分流。
-  // 前两项要过「登录 → 已绑定 → 已连接」三道闸（见 ensureCanProject）；后四项与设备无关，
-  // 各自按原入口的规矩走——「我的上传/我的设备」要登录（口径同「我的」页），
+  // 入口宫格的统一点击分发：几张卡共用一个处理函数，靠 data-key 分流。
+  // 「上传照片」要过「登录 → 已绑定 → 已连接」三道闸（见 ensureCanProject）；其余与设备无关，
+  // 各自按原入口的规矩走——「我的设备」要登录（口径同「我的」页），
   // 「AI创作/官方图库」不额外拦（与原底部 tabBar 两格的行为保持一致，不借改版顺手加闸）。
+  // 'uploads'（我的上传）2026-12-18 起首页不再有这张卡，分支留着给 goMyUploads 的既有调用口径。
   tapHomeEntry(event) {
     const key = event.currentTarget.dataset.key
     switch (key) {
-      case 'camera':
-        return this.tapCameraEntry()
-      case 'album':
-        return this.tapAlbumEntry()
+      case 'upload':
+        return this.tapUploadEntry()
       case 'uploads':
         return this.goMyUploads()
       case 'ai':
@@ -1029,20 +947,25 @@ Page(tapGuard.wrap({
     })
   },
 
-  // 点击「拍照」入口：登录/绑定/连接校验通过后，直接调起相机（不再弹「拍照/相册」二选一层）。
-  async tapCameraEntry() {
+  // 「上传照片」入口（2026-12-18 新版 UI，合并原「拍照投屏」「相册投屏」两张卡）：
+  // 登录 / 绑定 / 连接校验通过后弹「选择投屏方式」底部弹层（拍照 / 相册 / 官方图库，
+  // 与设备详情、我的设备、投屏结果页「继续投屏」同一个弹层，产品要求），弹层走 MEDIA_SHEET 场景。
+  async tapUploadEntry() {
     if (!(await this.ensureCanProject())) {
       return
     }
-    return this.chooseCamera()
+    this.setScene(SCENES.MEDIA_SHEET)
   },
 
-  // 点击「相册」入口：校验通过后直接调起相册选择（不再弹「拍照/相册」二选一层）。
-  async tapAlbumEntry() {
-    if (!(await this.ensureCanProject())) {
-      return
-    }
-    return this.chooseAlbum()
+  // 关闭「选择投屏方式」弹层（带退场动画，同其余底部弹层）
+  hideMediaSheet() {
+    this.closeSheetWithAnim(this.data.hasDevice ? SCENES.BOUND : SCENES.UNBOUND)
+  },
+
+  // 弹层选「官方图库」：去官方图库挑图，图库详情的「投屏」自己选设备、连接后进预览（与宫格「官方图库」同一条路）
+  chooseGallery() {
+    this.setScene(this.data.hasDevice ? SCENES.BOUND : SCENES.UNBOUND)
+    return this.goGallery()
   },
 
   // 拍照/相册前的统一校验：未登录先跳登录；未绑定先引导绑定；当前选中设备未连接则先自动扫描连接
@@ -1202,6 +1125,10 @@ Page(tapGuard.wrap({
     // 传给投屏页的设备用全量的已选设备（含真实蓝牙 deviceId），投屏页据此真实连接并图传；
     // WiFi 版带上 isWifi，预览页据此走 WiFi 投屏结果页
     const device = app.globalData.selectedDevice || this.data.currentDevice
+    // 从「选择投屏方式」弹层选的图：先收起弹层再跳，免得从预览返回时弹层还挂着
+    if (this.data.isMediaSheet) {
+      this.setScene(SCENES.BOUND)
+    }
     wx.setStorageSync('pendingProjection', {
       device: broadcastMatch.isWifiDevice(device) ? Object.assign({}, device, { isWifi: true }) : device,
       images
@@ -1211,50 +1138,5 @@ Page(tapGuard.wrap({
     })
   },
 
-  // 点击头像：触发微信头像授权（可拍照/从相册选择/用微信头像），选完后上传保存
-  async onChooseAvatar(event) {
-    const avatarUrl = event.detail && event.detail.avatarUrl
-    if (!avatarUrl) {
-      return
-    }
-
-    // 先本地回显新头像，提升响应感
-    this.setData({
-      avatarUrl
-    })
-
-    try {
-      await app.ensureLogin()
-      // 上传本地临时头像并保存到后端，返回最新用户资料
-      const userInfo = await api.updateUserProfile({ avatarUrl })
-      const mergedUser = Object.assign({}, app.globalData.userInfo, userInfo)
-      app.globalData.userInfo = mergedUser
-      wx.setStorageSync('userInfo', mergedUser)
-      this.setData({
-        avatarUrl: userInfo.avatarUrl || avatarUrl
-      })
-      toast.show({
-        title: '头像已更新',
-        icon: 'none'
-      })
-    } catch (error) {
-      // 未登录时 ensureLogin 会跳转登录页，这里静默返回
-      if (error && error.code === 'NO_TOKEN') {
-        return
-      }
-      // 保存失败回退到原有头像并提示
-      const fallback =
-        (app.globalData.userInfo && app.globalData.userInfo.avatarUrl) ||
-        DEFAULT_AVATAR
-      this.setData({
-        avatarUrl: fallback
-      })
-      toast.warn({
-        title: '头像更新失败',
-        icon: 'none'
-      })
-    }
-  },
-
   noop() {}
-}, { tapCameraEntry: 'projection', tapAlbumEntry: 'projection' }))
+}, { tapUploadEntry: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }))

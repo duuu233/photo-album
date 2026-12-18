@@ -1,26 +1,25 @@
 <!-- 页面框架（背景 + 导航）始终渲染，内容区在「详情 / 加载中 / 加载失败 / 不存在」之间切换， 避免接口报错时 device 为空导致布局错乱 -->
 <view class="mock-root detail-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image
-      class="mock-bg__image"
-      src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg"
-      mode="aspectFill" />
+  <!-- 背景（2026-12-18 新版 UI）：.nui-bg 浅色底 + 顶部飘带，原 OSS 浅蓝墙面 202608211340094498724.jpg 不再用 -->
+  <view class="nui-bg">
+    <image class="nui-bg__ribbon" src="/assets/images/page-bg-ribbon.svg" mode="widthFix" />
   </view>
-  <page-nav title="设备详情">
+  <page-nav title="设备详情" theme="nui">
   </page-nav>
   <!-- 设备存在：渲染详情内容与相关弹窗 -->
   <block wx:if="{{device}}">
     <view class="mock-content detail-content">
-      <!-- 2026-12-11 详情页改版（产品要求）：
-           ① 顶部设备卡下面接一行「设备连接状态 | 已连接 / 未连接」，与设备卡同一张卡片；
-           ② 「投屏」「连接 / 断开」拆成两颗独立按钮，不再连在一起；
-           ③ 下面依次三张带标题的卡片：显示与播放设置（轮播设置单独放这里）、设备信息（设备ID / 屏幕尺寸 / 照片存储）、
-              设备管理（版本升级 / 一键清空 / 解除绑定）；
-           ④ 最底部「删除设备」是一颗正常大小、淡红底的按钮。 -->
-      <view class="device-summary-card glass-panel">
+      <!-- 2026-12-18 新版 UI（设计稿「设备详情」）：
+           ① 顶部设备卡：设备图 + 名称（可改名）+ 一行「蓝牙图标 已连接 / 未连接 · 电量」，
+              原 2026-12-11 卡片下方单独一行「设备连接状态」并回到这一行；
+           ② 「投屏 | 连接 / 断开」并成一张卡，中间竖线（2026-12-11 拆成的两颗独立按钮按新设计合回）；
+           ③ 三张带橙色短竖条标题的卡片：显示与播放设置（轮播设置带一行说明）、设备信息、设备管理，
+              管理三行不再分橙 / 红字色，统一深灰；
+           ④ 最底部「删除设备」是红色文字（2026-12-11 的淡红底按钮按新设计去掉底色）。
+           文案沿用现行口径（版本升级 / 一键清空 / 照片存储），设计稿上的旧叫法没跟。 -->
+      <view class="device-summary-card nui-card nui-card--sm">
         <view class="device-summary">
-          <!-- 2026-07-19 产品要求：设备图与首页设备卡同图（原来是 mine-icon03）；不分连接状态。
-               2026-10-22 起按机型区分（EB-169 圆屏 / EC-370 / 其余默认 home-device-thumb），取 device.thumb，见 utils/device-thumb.js。该图四角透明自带圆角，故 .summary-icon 不再加底色。
+          <!-- 设备图与首页设备卡同图，按机型 / WiFi 尺寸取 device.thumb（utils/device-thumb.js），四角透明自带圆角。
                ⚠️ 2026-08-21 前它叫 home-icon02.png，首页改版的新素材占了这个名字，故文件更名、图没换。 -->
           <view class="summary-icon">
             <image
@@ -43,9 +42,16 @@
                   mode="aspectFit" />
               </view>
             </view>
-            <!-- 仅在已连接设备后才展示电量图标与数值（连接状态挪到下面「设备连接状态」一行） -->
-            <view wx:if="{{device.connected}}" class="summary-meta">
-              <view class="battery-meta">
+            <!-- 连接状态 + 电量同一行；电量仅在已连接后才展示 -->
+            <view class="summary-meta">
+              <view class="connection {{device.connected ? 'is-connected' : ''}}">
+                <image
+                  class="meta-bt-icon"
+                  src="{{device.connected ? '/assets/images/bluetooth-icon.png' : '/assets/images/bluetooth-icon-not.png'}}"
+                  mode="aspectFit" />
+                <text>{{device.connected ? '已连接' : '未连接'}}</text>
+              </view>
+              <view wx:if="{{device.connected}}" class="battery-meta">
                 <image
                   class="battery-level-icon"
                   src="{{batteryIcon}}"
@@ -55,24 +61,12 @@
             </view>
           </view>
         </view>
-        <view class="thin-divider summary-divider">
-        </view>
-        <view class="summary-status-row">
-          <text class="summary-status-label">设备连接状态</text>
-          <view class="connection {{device.connected ? 'is-connected' : ''}}">
-            <image
-              class="meta-bt-icon"
-              src="{{device.connected ? '/assets/images/bluetooth-icon.png' : '/assets/images/bluetooth-icon-not.png'}}"
-              mode="aspectFit" />
-            <text>{{device.connected ? '已连接' : '未连接'}}</text>
-          </view>
-        </view>
       </view>
-      <!-- 「投屏」「连接 / 断开」两颗独立按钮（2026-12-11 起不再拼成一条） -->
-      <view class="device-actions">
+      <!-- 「投屏」「连接 / 断开」同一张卡，中间竖线 -->
+      <view class="device-actions nui-card nui-card--sm">
         <view
-          class="device-action projection-action glass-panel"
-          hover-class="none"
+          class="device-action projection-action"
+          hover-class="device-action--hover"
           catchtap="startProjection"
         >
           <image
@@ -81,9 +75,10 @@
             mode="aspectFit" />
           <text>投屏</text>
         </view>
+        <view class="device-action-divider"></view>
         <view
-          class="device-action connection-action glass-panel {{device.connected ? 'disconnect' : 'connect'}}"
-          hover-class="none"
+          class="device-action connection-action {{device.connected ? 'disconnect' : 'connect'}}"
+          hover-class="device-action--hover"
           catchtap="toggleConnection"
         >
           <image
@@ -93,31 +88,34 @@
           <text>{{device.connected ? '断开' : '连接'}}</text>
         </view>
       </view>
-      <!-- 显示与播放设置：轮播设置单独一张卡（原来混在设备信息里，不好找） -->
-      <view class="detail-list detail-card glass-panel">
-        <view class="detail-card__title">显示与播放设置</view>
+      <!-- 显示与播放设置：轮播设置单独一张卡（橙色标题 + 一行说明，右侧当前状态） -->
+      <view class="detail-list detail-card nui-card nui-card--sm">
+        <view class="detail-card__title nui-section-title">显示与播放设置</view>
         <view
-          class="detail-row"
+          class="detail-row slideshow-row"
           hover-class="none"
           bindtap="goSlideshow"
         >
           <view class="row-left">
             <image
-              class="row-icon"
+              class="row-icon slideshow-row__icon"
               src="/assets/images/device-detail-icon01.png"
               mode="aspectFit" />
-            <text>轮播设置</text>
+            <view class="slideshow-row__copy">
+              <view class="slideshow-row__title">轮播设置</view>
+              <view class="slideshow-row__desc">照片轮播、播放模式及间隔</view>
+            </view>
           </view>
           <view class="row-right">
             <text>{{playbackLabel}}</text>
-            <view class="ui-chevron">
+            <view class="nui-chevron">
             </view>
           </view>
         </view>
       </view>
       <!-- 设备信息：只展示、不可点 -->
-      <view class="detail-list detail-card glass-panel">
-        <view class="detail-card__title">设备信息</view>
+      <view class="detail-list detail-card nui-card nui-card--sm">
+        <view class="detail-card__title nui-section-title">设备信息</view>
         <view class="detail-row">
           <view class="row-left">
             <image
@@ -130,7 +128,7 @@
         </view>
         <!-- 屏幕尺寸：后台产品配置的尺寸型号 sizeModel（如 3.6寸），没配整行（连同分隔线）不展示 -->
         <block wx:if="{{sizeModelText}}">
-          <view class="thin-divider">
+          <view class="nui-divider">
           </view>
           <view class="detail-row">
             <view class="row-left">
@@ -143,7 +141,7 @@
             <view class="row-value">{{sizeModelText}}</view>
           </view>
         </block>
-        <view class="thin-divider">
+        <view class="nui-divider">
         </view>
         <view class="detail-row">
           <view class="row-left">
@@ -159,8 +157,8 @@
         </view>
       </view>
       <!-- 设备管理：版本升级、一键清空、解除绑定 -->
-      <view class="detail-list detail-card glass-panel">
-        <view class="detail-card__title">设备管理</view>
+      <view class="detail-list detail-card nui-card nui-card--sm">
+        <view class="detail-card__title nui-section-title">设备管理</view>
         <!-- 版本升级入口（2026-12-11 由「固件升级」改名；规格书 v1.5 §6.3.2~§6.3.4 OTA/DFU）：点击走「检测版本 → 二次确认 → 进升级页」。
              2026-08-11 删除「长按进本地固件测试」与下方的「OTA测试升级」行，只留真实升级这一条路。 -->
         <view
@@ -183,11 +181,11 @@
             <text>{{firmwareVersionText}}</text>
             <view wx:if="{{firmwareHasUpdate}}" class="firmware-dot">
             </view>
-            <view class="ui-chevron">
+            <view class="nui-chevron">
             </view>
           </view>
         </view>
-        <view class="thin-divider">
+        <view class="nui-divider">
         </view>
         <!-- 一键清空 / 解除绑定：右侧说明文案 2026-12-11 去掉，只留箭头 -->
         <view
@@ -203,11 +201,11 @@
             <text>一键清空</text>
           </view>
           <view class="row-right">
-            <view class="ui-chevron">
+            <view class="nui-chevron">
             </view>
           </view>
         </view>
-        <view class="thin-divider">
+        <view class="nui-divider">
         </view>
         <view
           class="detail-row action-row delete-row"
@@ -222,16 +220,15 @@
             <text>解除绑定</text>
           </view>
           <view class="row-right">
-            <view class="ui-chevron">
+            <view class="nui-chevron">
             </view>
           </view>
         </view>
       </view>
-      <!-- 「删除设备」是最重的破坏性操作（一键清空 + 断开连接 + 解除绑定），放在页面最底部。
-           2026-12-11 产品要求：改成一颗正常大小的按钮，带淡淡的红色底（见 detail.wxss .outline-delete-device）。 -->
+      <!-- 「删除设备」是最重的破坏性操作（一键清空 + 断开连接 + 解除绑定），放在页面最底部，红色文字。 -->
       <view
         class="outline-delete-device"
-        hover-class="none"
+        hover-class="outline-delete-device--hover"
         bindtap="showPermanentDeleteConfirm"
       >删除设备</view>
     </view>
@@ -466,7 +463,7 @@
   </view>
   <!-- 设备不存在 / 加载失败：居中空态卡片，导航与背景仍在，不会错乱 -->
   <view wx:else class="detail-status">
-    <view class="status-card glass-panel">
+    <view class="status-card nui-card">
       <image
         class="status-art"
         src="/assets/images/empty_device_art.png"

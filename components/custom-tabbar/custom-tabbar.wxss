@@ -1,19 +1,21 @@
 .custom-tabbar {
   position: fixed;
-  left: 48rpx;
-  right: 48rpx;
-  bottom: calc(26rpx + var(--safe-bottom));
+  /* 2026-12-18 新版 UI：胶囊左右各留 8pt、高 55pt，比原来（左右 24pt、高 56pt）更宽，
+     离底边也更近一些；投影换成新版卡片同一套参数。 */
+  left: 16rpx;
+  right: 16rpx;
+  bottom: calc(16rpx + var(--safe-bottom));
   z-index: 5;
   display: grid;
-  /* 2026-08-21 由四格收回两格（首页 / 我的）：中间的「AI助手」「官方图库」入口已搬到首页六宫格。
-     胶囊本身宽高没变，只是每格从 163rpx 回到 327rpx，两个 tab 各占半边、图标文字自然居中。 */
+  /* 2026-08-21 由四格收回两格（首页 / 我的）：中间的「AI助手」「官方图库」入口已搬到首页宫格。
+     两个 tab 各占半边、图标文字自然居中。 */
   grid-template-columns: repeat(2, 1fr);
-  height: 112rpx;
+  height: 110rpx;
   /* 2026-08-21：底色改成纯白，不再用背景图（原来是 home-bottom-btn.png 那张「胶囊实体 + 投影」整图）。
-     阴影随之由 CSS 自己画：与首页设备卡 .carousel-glass 同一套参数，观感一致。 */
+     阴影由 CSS 自己画。 */
   background: #ffffff;
   border-radius: 999rpx;
-  box-shadow: 0 8rpx 32rpx rgba(60, 53, 16, 0.12);
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
 }
 
 /* ⚠️ 2026-08-21 起底栏不再用背景图，下面这块注释保留备查
@@ -44,13 +46,13 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4rpx;
+  gap: 8rpx;
   margin: 0;
   padding: 0;
-  color: #777d86;
+  color: #3c4153;
   background: transparent;
   border-radius: 0;
-  font-size: 24rpx;
+  font-size: 22rpx;
   line-height: 1;
 }
 
@@ -59,10 +61,25 @@ button {
 }
 
 .tab-item.active {
-  color: #ED6315;
+  color: #ff7919;
 }
 
 .tab-icon {
-  width: 48rpx;
-  height: 48rpx;
+  width: 38rpx;
+  height: 38rpx;
+}
+
+/* 文字位固定 70×24rpx（设计稿选中胶囊 35×12pt），选中与否位置不跳 */
+.tab-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 70rpx;
+  height: 26rpx;
+  padding: 0 8rpx;
+  border-radius: 13rpx;
+}
+
+.tab-item.active .tab-label {
+  background: linear-gradient(0deg, #ffe1cf 0%, #ffeae3 96%);
 }

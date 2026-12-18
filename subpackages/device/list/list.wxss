@@ -1,14 +1,18 @@
-/* 顶部添加按钮：单独一行，右对齐到与下方卡片相同的内容边缘（2026-11-06 起常驻；2026-12-11 去掉 Tab 后下面直接是设备数） */
+/* ── 2026-12-18 新版 UI（设计稿「我的设备」）───────────────────────────
+   底色 / 卡片底色与投影来自 styles/new-ui.wxss（.nui-bg / .nui-card）。
+   卡片 330×146pt、圆角 20pt、卡距 14pt；上半设备图 + 名称（16pt 粗体）/ 设备ID / 连接状态（11pt 灰），
+   一条左右各缩 8pt 的灰细线，下面「投屏 | 连接」两格（13.5pt 粗体，橙 / 蓝），中间 18pt 高竖线。 */
+
+/* 顶部一行：左「共 N 台设备」、右添加按钮（设计稿右上角 31pt 橙色圆钮），右缘与下方卡片对齐 */
 .device-toolbar {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 24rpx;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26rpx;
 }
 
-/* 与投屏记录页 .record-count 同款：添加按钮下方「共 N 台设备」 */
 .device-count {
-  margin: 8rpx 0 18rpx;
-  color: #777e88;
+  color: #8e8f94;
   font-size: 24rpx;
   line-height: 1;
 }
@@ -50,7 +54,7 @@
 
 .empty-tab__title {
   margin-top: 20rpx;
-  color: #2a2d32;
+  color: #2d2d2d;
   font-size: 32rpx;
   font-weight: 700;
 }
@@ -66,10 +70,11 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 64rpx;
-  height: 64rpx;
+  width: 62rpx;
+  height: 62rpx;
+  margin-left: auto;
   border-radius: 50%;
-  box-shadow: 0 12rpx 24rpx rgba(255, 102, 31, 0.18);
+  box-shadow: 0 8rpx 16rpx rgba(239, 124, 58, 0.24);
 }
 
 .device-add-btn__icon {
@@ -81,25 +86,21 @@
   opacity: 0.82;
 }
 
+/* 设计稿卡片左右各距屏 22pt（mock-content 默认 23pt），顶部加号距导航 20pt */
 .device-content {
   padding-top: 40rpx;
+  padding-right: 44rpx;
+  padding-left: 44rpx;
 }
 
 .device-list {
   display: flex;
   flex-direction: column;
-  gap: 24rpx;
+  gap: 28rpx;
 }
 
 .device-card {
   position: relative;
-  overflow: hidden;
-  padding-top: 48rpx;
-  fill: rgba(255, 255, 255, 0.4);
-  stroke-width: 1px;
-  stroke: #fff;
-  backdrop-filter: blur(5px);
-  border-radius: 40rpx 40rpx 40rpx 40rpx;
 }
 
 .device-card--promoted {
@@ -120,45 +121,31 @@
   }
 }
 
-.device-card:not(.is-offline) {
-  /* background: linear-gradient(
-    180deg,
-    rgba(255, 245, 237, 0.94) 0%,
-    rgba(255, 255, 255, 0.82) 60%
-  );
-  border-color: rgba(255, 214, 188, 0.8); */
-}
-
+/* 上半：设备图与文字上下居中，整块 102pt 高（到细线为止） */
 .device-card__main {
   display: flex;
   align-items: center;
-  min-height: 120rpx;
-  padding: 0 34rpx 0 40rpx;
+  height: 205rpx;
+  padding: 0 36rpx 0 50rpx;
 }
 
+/* 设备图：按机型 / WiFi 尺寸取 thumb（四角透明、自带圆角底色），不再加底色容器 */
 .device-logo {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  /* width: 92rpx;
-  height: 92rpx;
-  padding: 20rpx;
-  border-radius: 16px;
-  border-radius: 16px;
-  background: rgba(42, 43, 43, 0.04); */
-
-  /* 2026-07-19：设备图改用首页设备卡那张 home-device-thumb（旧名 home-icon02），它四角透明、自带圆角底色，
-     再叠一层底色会在四角露出色晕（首页并没有底色容器），故这里不设 background。 */
 }
+
 .device-logo__icon {
-  width: 120rpx;
-  height: 120rpx;
+  width: 104rpx;
+  height: 104rpx;
 }
 
 .device-copy {
   flex: 1;
   min-width: 0;
-  margin-left: 44rpx;
+  margin-left: 46rpx;
 }
 
 .device-name-row {
@@ -171,33 +158,34 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: #2a2d32;
-  font-size: 40rpx;
+  color: #2d2d2d;
+  font-size: 32rpx;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .edit-name-btn {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 48rpx;
+  width: 52rpx;
   height: 48rpx;
-  margin-left: 6rpx;
+  margin-left: 10rpx;
 }
 
 .edit-name-icon {
   width: 36rpx;
-  height: 36rpx;
+  height: 34rpx;
 }
 
 .device-id {
   display: block;
   overflow: hidden;
-  margin-top: 8rpx;
-  color: #8b9098;
+  margin-top: 12rpx;
+  color: #8e8f94;
   font-size: 22rpx;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -207,11 +195,11 @@
 .device-meta {
   display: flex;
   align-items: center;
-  gap: 26rpx;
-  min-height: 34rpx;
-  margin-top: 10rpx;
-  color: #8b9098;
-  font-size: 24rpx;
+  gap: 24rpx;
+  min-height: 30rpx;
+  margin-top: 12rpx;
+  color: #8e8f94;
+  font-size: 22rpx;
   line-height: 1;
 }
 
@@ -219,11 +207,11 @@
 .battery-meta {
   display: flex;
   align-items: center;
-  gap: 9rpx;
+  gap: 10rpx;
 }
 
 .connection {
-  color: #9ba2ad;
+  color: #8e8f94;
 }
 
 .connection.is-connected {
@@ -231,27 +219,13 @@
 }
 
 .battery-meta {
-  color: #737b86;
+  color: #777e88;
 }
 
 .meta-bt-icon {
   flex: 0 0 auto;
-  width: 22rpx;
-  height: 28rpx;
-}
-
-.device-chevron {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 44rpx;
-  color: #777e88;
-}
-
-.device-chevron__icon {
-  width: 28rpx;
-  height: 28rpx;
-  flex-shrink: 0;
+  width: 20rpx;
+  height: 26rpx;
 }
 
 .device-delete-hint {
@@ -266,18 +240,14 @@
   text-align: center;
 }
 
+/* 下半：细线（#BCBCBC 1pt，左右各缩 8pt）+ 两格按钮，中间竖线 18pt 高 */
 .device-actions {
   display: grid;
   grid-template-columns: 1fr 1rpx 1fr;
   align-items: center;
-  height: 84rpx;
-  margin-top: 34rpx;
-  /* 背景色与设备详情页 .device-actions.glass-panel 一致（取全局 .glass-panel） */
-  /* background: rgba(255, 255, 255, 0.4); */
-  border-radius: 40rpx;
-  border: 1px solid rgba(255, 255, 255, 0.31);
-  box-shadow: 0 4px 12.1px 0 rgba(44, 63, 97, 0.03);
-  backdrop-filter: blur(7.949999809265137px);
+  height: 87rpx;
+  margin: 0 16rpx;
+  border-top: 1rpx solid #bcbcbc;
 }
 
 .device-action {
@@ -285,10 +255,10 @@
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  min-height: 84rpx;
+  min-height: 86rpx;
   color: #777e88;
-  font-size: 28rpx;
-  font-weight: 500;
+  font-size: 27rpx;
+  font-weight: 700;
 }
 
 .projection-action {
@@ -296,8 +266,8 @@
 }
 
 .device-action-divider {
-  height: 38rpx;
-  background: #dadddf;
+  height: 36rpx;
+  background: #bcbcbc;
 }
 
 .connection-action.disconnect {
@@ -310,14 +280,14 @@
 
 .action-frame-icon {
   flex: 0 0 auto;
-  width: 40rpx;
-  height: 40rpx;
+  width: 34rpx;
+  height: 34rpx;
 }
 
 .action-bt-icon {
   flex: 0 0 auto;
-  width: 40rpx;
-  height: 40rpx;
+  width: 30rpx;
+  height: 32rpx;
 }
 
 /* 分组标题 .device-group-title（2026-10-27）已于 2026-11-06 删除：WiFi 版 / 蓝牙版改由顶部 Tab 区分 */

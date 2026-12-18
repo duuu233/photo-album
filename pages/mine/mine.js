@@ -32,8 +32,7 @@ Page({
     // 2026-08-06 新增（设计稿 assets/ai/UI页面/我的.png）。
     // ⚠️ 同批的「我的收藏」入口已于 2026-08-12 移到官方图库页分类条右侧，
     // 本页不再展示收藏数，也不再打 galleryApi.getFavoriteCount()（少一个请求）。
-    tokenBalance: 0,
-    bgReady: false
+    tokenBalance: 0
   },
 
   onLoad() {
@@ -47,12 +46,6 @@ Page({
       })
     }
     this.loadUserInfo()
-  },
-
-  onMineBgLoaded() {
-    if (!this.data.bgReady) {
-      this.setData({ bgReady: true })
-    }
   },
 
   setSystemMetrics() {

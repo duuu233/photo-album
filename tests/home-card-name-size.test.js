@@ -70,7 +70,11 @@ async function main() {
   {
     const css = read('pages/home/home.wxss')
     const carousel = css.slice(css.indexOf('.device-carousel {'), css.indexOf('}', css.indexOf('.device-carousel {')))
-    assert.ok(/justify-content: center;/.test(carousel) && /gap: 44rpx;/.test(carousel), '图文整体居中、固定间距')
+    // 2026-12-18 有意改口径：新版设计稿设备卡是「左半设备图居中 | 竖线 | 右半文字」，不再是图文整体居中 + 44rpx 间距。
+    // 原判据「名称长短不能把设备图挤偏」挪到左半定宽：设备图所在的左半块固定宽度、不参与伸缩
+    const thumbBox = css.slice(css.indexOf('.device-thumb-box {'), css.indexOf('}', css.indexOf('.device-thumb-box {')))
+    assert.ok(/flex: 0 0 \d+rpx;/.test(thumbBox) && /justify-content: center;/.test(thumbBox), '设备图在定宽左半块里居中，名称再长也挤不动')
+    assert.ok(/class="device-thumb-box">\s*<image\s+class="device-orbit"/.test(read('pages/home/home.wxml')), '设备图放在左半块里')
     assert.equal(carousel.indexOf('space-around'), -1, '不再用 space-around')
     const orbit = css.slice(css.indexOf('.device-orbit {'), css.indexOf('}', css.indexOf('.device-orbit {')))
     assert.ok(/flex: 0 0 auto;/.test(orbit), '设备图不被长名称挤小')
@@ -82,18 +86,19 @@ async function main() {
     console.log('PASS 版式：设备卡内容居中')
   }
   {
-    // 同日追加：首页 WiFi 卡在线状态与电量同一行；我的设备「设备ID」前加尺寸，不带 WiFi版 / 蓝牙版
+    // 同日追加：首页 WiFi 卡在线状态与电量同一组；我的设备「设备ID」前加尺寸，不带 WiFi版 / 蓝牙版
+    // 2026-12-18 有意改口径：新版设计稿状态与电量上下两行（原同一行）。容器由 .status-meta-row 改名 .status-meta、
+    // 竖排；判据「两类卡状态与电量在同一组容器里、『连接蓝牙』按钮在组外」不变
     const tpl = read('pages/home/home.wxml')
     const wifiBlock = tpl.slice(tpl.indexOf('<block wx:else>'), tpl.indexOf('</swiper-item>'))
-    const row = wifiBlock.slice(wifiBlock.indexOf('class="status-meta-row"'))
-    assert.ok(row.indexOf('item.wifiStatusText') > -1 && row.indexOf('item.wifiBatteryText') > -1, '状态与电量都在同一行容器里')
+    const row = wifiBlock.slice(wifiBlock.indexOf('class="status-meta"'))
+    assert.ok(row.indexOf('item.wifiStatusText') > -1 && row.indexOf('item.wifiBatteryText') > -1, '状态与电量都在同一组容器里')
     const css = read('pages/home/home.wxss')
-    assert.ok(/\.status-meta-row \{\s*display: flex;/.test(css), '同一行横排')
-    // 再追加：蓝牙卡连接状态与电量也同一行，「连接蓝牙」按钮在行外
+    assert.ok(/\.status-meta \{\s*display: flex;\s*flex-direction: column;/.test(css), '按设计稿上下两行')
     const bleBlock = tpl.slice(tpl.indexOf('<block wx:if="{{!item.isWifi}}">'), tpl.indexOf('<block wx:else>'))
-    const bleRow = bleBlock.slice(bleBlock.indexOf('class="status-meta-row"'), bleBlock.indexOf('class="device-connect-btn"'))
-    assert.ok(bleBlock.indexOf('class="status-meta-row"') > -1, '蓝牙卡有同一行容器')
-    assert.ok(bleRow.indexOf("item.connected ? '已连接' : '未连接'") > -1 && bleRow.indexOf('item.batteryText') > -1, '蓝牙卡连接状态与电量在同一行')
+    const bleRow = bleBlock.slice(bleBlock.indexOf('class="status-meta"'), bleBlock.indexOf('class="device-connect-btn"'))
+    assert.ok(bleBlock.indexOf('class="status-meta"') > -1, '蓝牙卡有同一组容器')
+    assert.ok(bleRow.indexOf("item.connected ? '已连接' : '未连接'") > -1 && bleRow.indexOf('item.batteryText') > -1, '蓝牙卡连接状态与电量在同一组')
 
     const list = read('subpackages/device/list/list.wxml')
     const lines = list.match(/<view class="device-id">[^\n]*<\/view>/g) || []

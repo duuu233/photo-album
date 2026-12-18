@@ -3,17 +3,27 @@
   padding-bottom: calc(48rpx + var(--safe-bottom));
 }
 
+/* 2026-12-18 新版 UI（与蓝牙版设备详情同一套）：本页卡片沿用 glass-panel 类，这里统一改成新版白卡——
+   #FAFDFF 底、圆角 10pt、0 1pt 6pt 投影（styles/new-ui.wxss 的 .nui-card--sm 同参数），
+   原半透明玻璃在新的浅色底上几乎看不出卡片边界。 */
+.wifi-detail-page .glass-panel {
+  background: #fafdff;
+  border: 0;
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
+}
+
 .wifi-detail-head {
   display: flex;
   align-items: center;
-  padding: 36rpx 36rpx;
+  padding: 28rpx 40rpx;
 }
 
 .wifi-detail-head__thumb {
-  flex: 0 0 140rpx;
-  width: 140rpx;
-  height: 140rpx;
-  margin-right: 28rpx;
+  flex: 0 0 104rpx;
+  width: 104rpx;
+  height: 104rpx;
+  margin-right: 32rpx;
 }
 
 .wifi-detail-head__copy {
@@ -28,8 +38,8 @@
 
 .wifi-detail-head__name {
   overflow: hidden;
-  color: #2a2d32;
-  font-size: 34rpx;
+  color: #2d2d2d;
+  font-size: 30rpx;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,13 +139,13 @@
   }
 }
 
+/* 「投屏 | 轮播设置」：新版 UI 与蓝牙版「投屏 | 断开」同一张卡的样子（高 42pt、粗体、灰竖线） */
 .wifi-detail-actions {
   display: grid;
   grid-template-columns: 1fr 1rpx 1fr;
   align-items: center;
-  height: 96rpx;
-  margin-top: 24rpx;
-  border-radius: 40rpx;
+  height: 84rpx;
+  margin-top: 36rpx;
 }
 
 .wifi-detail-action {
@@ -143,9 +153,9 @@
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  min-height: 96rpx;
-  font-size: 28rpx;
-  font-weight: 500;
+  min-height: 84rpx;
+  font-size: 27rpx;
+  font-weight: 700;
 }
 
 .wifi-detail-action.projection-action {
@@ -157,8 +167,8 @@
 }
 
 .wifi-detail-action-divider {
-  height: 38rpx;
-  background: #dadddf;
+  height: 32rpx;
+  background: #bcbcbc;
 }
 
 .wifi-detail-action__icon {
@@ -346,7 +356,7 @@
 
 /* 休眠设置 / 消息中心入口（2026-10-27，V1.4 实现报告反馈） */
 .wifi-detail-entries {
-  margin-top: 24rpx;
+  margin-top: 36rpx;
   padding: 0 36rpx;
 }
 
@@ -358,13 +368,13 @@
 }
 
 .wifi-detail-entry + .wifi-detail-entry {
-  border-top: 1rpx solid rgba(42, 43, 43, 0.06);
+  border-top: 1rpx solid rgba(154, 154, 154, 0.5);
 }
 
 .wifi-detail-entry__label {
-  color: #33373d;
-  font-size: 28rpx;
-  font-weight: 600;
+  color: rgba(60, 60, 60, 0.83);
+  font-size: 26rpx;
+  font-weight: 700;
 }
 
 .wifi-detail-entry__right {
@@ -410,7 +420,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 120rpx;
+  /* 2026-12-18 新版 UI：与上面功能栏的行同高（原 120rpx） */
+  min-height: 100rpx;
   gap: 22rpx;
   text-align: left;
 }
@@ -430,7 +441,7 @@
 .row-left text {
   overflow: hidden;
   color: #33373d;
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -463,23 +474,15 @@
   color: #7d858f;
 }
 
-/* 蓝牙版两卡之间是 gap 24rpx + .action-list 2rpx */
+/* 新版 UI 卡距 18pt（同蓝牙版详情） */
 .action-list {
-  margin-top: 26rpx;
+  margin-top: 36rpx;
 }
 
+/* 一键清空 / 解除绑定：新版 UI 与蓝牙版「设备管理」一样，统一深灰粗体（原橙 / 红字随设计稿去掉） */
 .action-row .row-left text {
-  font-weight: 500;
-}
-
-.clear-row .row-left,
-.clear-row .row-icon {
-  color: #ff6a20;
-}
-
-.delete-row .row-left,
-.delete-row .row-icon {
-  color: #ff3045;
+  color: rgba(60, 60, 60, 0.83);
+  font-weight: 700;
 }
 
 /* 「删除设备」页底入口：与蓝牙版 detail.wxss .outline-delete-device 同款（无描边、不引导点击） */
@@ -487,12 +490,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 112rpx;
-  margin: 64rpx 0 0;
+  height: 88rpx;
+  margin: 40rpx 0 0;
   color: #ff3045;
   background: transparent;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 /* 解除绑定 / 删除设备确认弹窗：与蓝牙版详情同款 */

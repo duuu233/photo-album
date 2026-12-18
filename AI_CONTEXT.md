@@ -67,6 +67,10 @@
 - AI 普通请求超时 15 秒，聊天和生图超时 600 秒（10 分钟）且不自动重试。
 - `app.json` 预加载 device、projection、AI 三个分包；设置和相册分包按需加载。
 
+## 新版 UI 改版（2026-12-18，`main-ui`）
+
+首页、我的、我的设备、蓝牙 / WiFi 设备详情、AI 创作按新版设计稿换皮，其他页面不变。共用样式在 `styles/new-ui.wxss`，由 `app.wxss` 引入：`.nui-bg` 是浅色底 `#F7FBFF` 加顶部飘带 `page-bg-ribbon.svg`；`.nui-card` / `.nui-card--sm` 是 `#FAFDFF` 白卡，统一投影，圆角为 40 或 20rpx；`.nui-section-title` 是橙色短条标题。这五页不再加载 OSS 浅蓝墙面背景。`page-nav` 增加 `theme="nui"`（圆形返回键）和 `left-image`（首页 BoltStar 标志）。底栏仍为「首页 / 我的」，改用线性图标。首页宫格为 2×2：上传照片、AI创作、官方图库、我的设备。「上传照片」先过投屏三道检查，再弹出「选择投屏方式」（拍照 / 相册 / 官方图库），使用 `MEDIA_SHEET` 场景，锁为 `tapUploadEntry: projection`，三项用 `pick`。首页去掉头像、「+」和「我的上传」卡。设备卡改为左图右文，状态与电量上下两行。蓝牙详情的连接状态并回设备卡，「投屏 | 连接/断开」合成一张卡，管理行改为深灰，删除改为红字。WiFi 详情只用 `.wifi-detail-page .glass-panel` 换皮。设计稿里的旧文案没有采用，仍为版本升级、一键清空、照片存储。详见 `docs/changes/2026-12-18-新版UI五个主页面改版.md`。
+
 ## 搜索 / 连接设备前的四层检查（2026-12-12，`main`）
 
 `permission.ensureScanReady()`（判断与提示在 `utils/scan-guide.js`）在搜索设备（绑定页、调试台）和连接已绑定设备（`active-device.scanMatchConnect`）前按四层检查：1 系统总开关（`wx.getSystemSetting` 蓝牙 / 定位服务）、2 系统给微信的权限（`wx.getAppAuthorizeSetting` 为 denied）、3 微信给本小程序的授权（`scope.bluetooth` 拒过、`scope.userLocation` 没授权先申请）——这三层拦下并分别提示；4 手机网络不通、已授权但查不到位置坐标——**不拦**，提示「当前手机网络不通，请检查网络连接或关闭 VPN」。搜蓝牙只要位置权限不要坐标：没网时安卓 `wx.getLocation` 直接报错、苹果给旧坐标，原来因此拦下安卓用户、还说成没权限。不满足时提示已就地给过，调用方只中止（连接链路 `error.handled`）。开蓝牙失败也按层引导（`bluetooth.showErrorGuide`）。权限 / 蓝牙失败的原始报错经 `utils/realtime-log.js` 写进实时日志。隐私协议在登录时已强制同意，不在这里处理（同日上午一度加过 `utils/privacy.js`，已撤）。见 `docs/changes/2026-12-12-搜索设备前四层检查与提示.md`。

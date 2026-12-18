@@ -89,7 +89,9 @@ async function main() {
   {
     // 所有「投屏」相关按钮：页面注册处的锁表
     const expect = {
-      'pages/home/home.js': "{ tapCameraEntry: 'projection', tapAlbumEntry: 'projection' }",
+      // 2026-12-18 新版 UI：首页「拍照投屏」「相册投屏」两张卡合成「上传照片」，点了弹「选择投屏方式」，
+      // 锁表随之改成与设备详情同一套（入口 projection 锁，弹层三项 pick 锁）
+      'pages/home/home.js': "{ tapUploadEntry: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
       // 2026-12-11 两个结果页、2026-12-14 我的设备与两个详情页的「选择投屏方式」弹层加了官方图库（chooseGallery，同用 pick 锁）
       'subpackages/device/list/list.js': "{ startProjection: 'projection', startWifiProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
       'subpackages/device/detail/detail.js': "{ startProjection: 'projection', chooseCamera: 'pick', chooseAlbum: 'pick', chooseGallery: 'pick' }",
@@ -110,8 +112,9 @@ async function main() {
       assert.ok(source.indexOf('tapGuard.wrap(') > -1 && source.indexOf(expect[file] + ')') > -1, `${file} 锁表`)
     })
     // 调用链要 return 到底，否则锁在选图 / 连接 / 下载完成前就放开了
+    // 首页弹层的拍照 / 相册（2026-12-18 起由弹层直接绑定）：本身是 async、await 选图，锁等到选图结束
     const home = read('pages/home/home.js')
-    assert.ok(/return this\.chooseCamera\(\)/.test(home) && /return this\.chooseAlbum\(\)/.test(home), '首页拍照 / 相册入口等选图结束')
+    assert.ok(/async chooseCamera\(\) \{[\s\S]{0,120}await media\.chooseFromCamera\(\)/.test(home) && /async chooseAlbum\(\) \{[\s\S]{0,120}await media\.chooseFromAlbum\(\)/.test(home), '首页拍照 / 相册等选图结束')
     ;['subpackages/device/list/list.js', 'subpackages/device/detail/detail.js', 'subpackages/device/wifi-detail/wifi-detail.js'].forEach(file => {
       const source = read(file)
       assert.ok(/chooseCamera\(\) \{\n    return this\.pickAndProject\(/.test(source) && /chooseAlbum\(\) \{\n    return this\.pickAndProject\(/.test(source), `${file} 选图等到进预览`)

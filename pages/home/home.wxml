@@ -3,30 +3,18 @@
      （wxss 里用 100vh，不用 JS 测的窗口高度——原因见 home.wxss .home-root 的注释），
      超出的部分交给下面的 .home-scroll 滚动。 -->
 <view class="home-root" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
-  <!-- 背景：本地占位图(3K，OSS 背景的强压缩版)立即渲染打底，OSS 大图加载完淡入盖上——
-       首屏不再被远程图门控（此前弱网下用户要白等最多 6s），bgReady 只驱动淡入不再挡内容 -->
-  <view class="home-bg" aria-hidden="true">
-    <image
-      class="home-bg-placeholder"
-      src="/assets/images/home-bg-placeholder.jpg"
-      mode="aspectFill" />
-    <image
-      class="home-bg-image {{bgReady ? 'is-ready' : ''}}"
-      src="{{homeBgImage}}"
-      mode="aspectFill"
-      data-asset="bg"
-      bindload="onHomeAssetLoaded"
-      binderror="onHomeAssetError" />
+  <!-- 背景（2026-12-18 新版 UI）：浅色底 + 设计稿上下两组很淡的飘带，都是本地 SVG，首屏即有，
+       不再等远程背景图。原来那套（本地占位图打底 + OSS 浅蓝墙面大图 202608211340094498724.jpg 淡入，
+       另预加载前景图）随改版去掉，要换回去从 git 历史取回本段与 home.js 里的 onHomeAssetLoaded。 -->
+  <view class="nui-bg home-bg" aria-hidden="true">
+    <image class="home-bg-ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
+    <image class="home-bg-ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
   </view>
-  <!-- 前景图预加载：不显示，仅用于提前拉起前景图缓存（不再门控首页展示） -->
-  <image
-    class="home-asset-preload"
-    src="{{homeFgImage}}"
-    data-asset="fg"
-    bindload="onHomeAssetLoaded"
-    binderror="onHomeAssetError" />
+  <!-- 首页场景：导航栏左侧放 BoltStar 标志、不显示标题（设计稿）；绑定流程仍是「绑定设备」标题 + 返回 -->
   <page-nav
-    title="{{navTitle}}"
+    theme="nui"
+    title="{{isHomeScene ? '' : navTitle}}"
+    left-image="{{isHomeScene ? '/assets/images/logo.png' : ''}}"
     show-back="{{showNavBack}}"
     custom-back="{{showNavBack}}"
     bind:backtap="backFromBinding"
@@ -39,7 +27,7 @@
        ⚠️ 底部导航与三个弹层必须留在滚动容器**外**：它们是 position:fixed 的固定层，
        放进 scroll-view 会跟着内容一起滚。 -->
   <scroll-view class="home-scroll" scroll-y="{{true}}">
-  <!-- 首屏加载中：只等设备列表落定场景（pageLoading），不再等远程背景图——本地占位图已打底 -->
+  <!-- 首屏加载中：只等设备列表落定场景（pageLoading） -->
   <view wx:if="{{pageLoading}}" class="page-loading">
     <view class="page-loading__spinner">
     </view>
@@ -49,39 +37,16 @@
   <block wx:elif="{{isHomeScene}}">
     <!-- 主内容区：hasHomeOverlay 为真时（有弹层）加 content-dimmed 变暗 -->
     <view class="home-content {{isBoundHome ? 'bound-home' : 'unbound-home'}} {{hasHomeOverlay ? 'content-dimmed' : ''}}">
-      <!-- 已绑定：展示设备卡片（名称/连接状态/电量）+ 轮播指示点 -->
+      <!-- 标语 + 星宝（2026-12-18 新版 UI）。原来的「Hi / 欢迎使用 BoltStar」、左上头像（可换头像）、
+           右上「+」添加设备一并去掉：头像在「我的 → 个人资料」改，添加设备在「我的设备」右上角和未绑定卡片里 -->
+      <view class="home-hero">
+        <view class="hero-title">呈现美好</view>
+        <view class="hero-subtitle">Present Beauty</view>
+        <view class="hero-line"></view>
+        <image class="hero-mascot" src="/assets/images/home-mascot.png" mode="aspectFit" />
+      </view>
+      <!-- 已绑定：设备卡（左设备图 | 右名称 / 类型尺寸 / 连接状态 / 电量）+ 指示条 -->
       <block wx:if="{{isBoundHome}}">
-        <view class="home-topbar">
-          <button
-            class="avatar-btn"
-            hover-class="none"
-            open-type="chooseAvatar"
-            bind:chooseavatar="onChooseAvatar"
-          >
-            <image
-              class="avatar-img"
-              src="{{avatarUrl || '/assets/images/default-avatar.png'}}"
-              mode="aspectFill" />
-          </button>
-          <view
-            class="add-btn"
-            hover-class="none"
-            bindtap="startBindingScan"
-          >
-            <image
-              class="avatar-img add-btn-img"
-              src="/assets/images/home-add-icon.png"
-              mode="aspectFill" />
-          </view>
-        </view>
-        <view class="hello-title">Hi</view>
-        <view class="hello-subtitle">
-          欢迎使用
-          <image
-            class="hello-logo"
-            src="/assets/images/logo.png"
-            mode="aspectFit" />
-        </view>
         <!-- 设备轮播：左右滑动切换已绑定的多台设备，change 时同步当前设备与指示点 -->
         <swiper
           class="device-swiper"
@@ -96,34 +61,32 @@
           >
             <!-- 2026-12-11：点设备卡直接进这台设备的详情（WiFi 版进 WiFi 详情），不再经设备列表 -->
             <view class="device-carousel" data-id="{{item.id}}" data-wifi="{{item.isWifi ? '1' : ''}}" bindtap="goDeviceDetail">
-              <!-- 玻璃背景层（融入自设计稿）：渐变 + 阴影 + 圆角 + 毛玻璃，作为最顶层 view 垫在整张背景图之下 -->
-              <view class="carousel-glass">
+              <!-- 左半：设备图居中，按机型 / WiFi 尺寸取 thumb（utils/device-thumb.js）。
+                   设备图完整显示、不裁切（2026-11-14 同 APP BoxFit.contain；非方图如 13.3 寸原来被 aspectFill 裁偏） -->
+              <view class="device-thumb-box">
+                <image
+                  class="device-orbit"
+                  src="{{item.thumb || '/assets/images/home-device-thumb.png'}}"
+                  mode="aspectFit" />
               </view>
-              <!-- <image
-                class="device-carousel-bg"
-                src="https://oss.boltfox.cn/prodFile/202607072104114724571.png"
-                mode="aspectFill" /> -->
-              <!-- 设备图完整显示、不裁切（2026-11-14 同 APP BoxFit.contain；非方图如 13.3 寸原来被 aspectFill 裁偏） -->
-              <image
-                class="device-orbit"
-                src="{{item.thumb || '/assets/images/home-device-thumb.png'}}"
-                mode="aspectFit" />
+              <view class="device-divider"></view>
               <view class="device-info">
                 <view class="device-title">{{item.name}}</view>
                 <!-- 类型 + 尺寸标签（2026-10-27）：与搜索列表同款「WiFi版·5.89寸 / 蓝牙版·5.89寸」，没配尺寸显示 --寸。
-                     2026-11-09 去掉标签前的 WiFi / 蓝牙小图标：WiFi 卡下面的在线状态行已有 WiFi 图标，两个重复 -->
+                     2026-11-09 去掉标签前的 WiFi / 蓝牙小图标：WiFi 卡下面的在线状态行已有 WiFi 图标，两个重复。
+                     设计稿卡片里没有这枚标签，按产品已定的口径保留 -->
                 <view class="comm-badge {{item.isWifi ? 'comm-badge--wifi' : 'comm-badge--ble'}}">
                   <text class="comm-badge__text">{{item.isWifi ? 'WiFi版' : '蓝牙版'}}·{{item.sizeModel || '--寸'}}</text>
                 </view>
-                <!-- 蓝牙版：连接状态 / 电量 / 「连接蓝牙」（原样） -->
+                <!-- 蓝牙版：连接状态 / 电量 / 「连接蓝牙」 -->
                 <block wx:if="{{!item.isWifi}}">
-                  <!-- 连接状态与电量同一行（2026-10-27，与 WiFi 卡一致） -->
-                  <view class="status-meta-row">
+                  <!-- 连接状态与电量一组（2026-12-18 按设计稿上下两行，原来同一行） -->
+                  <view class="status-meta">
                     <view class="device-status {{item.connected ? 'is-connected' : ''}}">
                       <image
                         class="mini-bluetooth"
                         src="{{item.connected ? '/assets/images/bluetooth-icon.png' : '/assets/images/bluetooth-icon-not.png'}}"
-                        mode="aspectFill" />
+                        mode="aspectFit" />
                       <text>{{item.connected ? '已连接' : '未连接'}}</text>
                     </view>
                     <!-- 仅在已连接设备后才展示电量图标与数值。
@@ -152,10 +115,9 @@
                     <text>连接蓝牙</text>
                   </view>
                 </block>
-                <!-- WiFi 版（2026-10-27）：不走蓝牙，显示云端在线状态与电量（IoT 设备信息），没有「连接蓝牙」。
-                     在线状态与电量同一行（同日产品要求） -->
+                <!-- WiFi 版（2026-10-27）：不走蓝牙，显示云端在线状态与电量（IoT 设备信息），没有「连接蓝牙」 -->
                 <block wx:else>
-                  <view class="status-meta-row">
+                  <view class="status-meta">
                     <view class="device-status wifi-status is-{{item.wifiStatus}}">
                       <image class="mini-wifi" src="/assets/images/badge-wifi.svg" mode="aspectFit" />
                       <text>{{item.wifiStatusText}}</text>
@@ -179,46 +141,48 @@
           </view>
         </view>
       </block>
-      <!-- 未绑定：空态插画 + 绑定设备入口 -->
+      <!-- 未绑定：同一张设备卡的版式，左边是带加号的设备线稿图，右边提示 + 「绑定设备」，整卡可点 -->
       <block wx:else>
-        <image
-          class="empty-hero-art"
-          src="/assets/images/empty_device_art.png"
-          mode="aspectFit" />
-        <view class="empty-hint">请先绑定电子纸设备后再投屏照片</view>
-        <view
-          class="bind-pill"
-          hover-class="none"
-          bindtap="showBindNowSheet"
-        >
-          <image
-            class="mini-bluetooth-white"
-            src="/assets/images/bluetooth-icon-white.png"
-            mode="aspectFill" />
-          <view class="bind-pill-text">绑定设备</view>
+        <view class="device-single">
+          <view class="device-carousel device-carousel--empty" hover-class="none" bindtap="showBindNowSheet">
+            <view class="device-thumb-box">
+              <image class="empty-device-icon" src="/assets/images/icon-device.jpg" mode="aspectFit" />
+            </view>
+            <view class="device-divider"></view>
+            <view class="device-info">
+              <view class="empty-hint">请先绑定电子纸设备后再投屏照片</view>
+              <view class="bind-pill">
+                <image
+                  class="mini-bluetooth-white"
+                  src="/assets/images/bluetooth-icon-white.png"
+                  mode="aspectFit" />
+                <view class="bind-pill-text">绑定设备</view>
+              </view>
+            </view>
+          </view>
         </view>
       </block>
-      <!-- 首页六大入口（2026-08-21 改版）：原来只有「拍照 / 相册」两张卡，底部 tabBar 的
-           「AI助手」「官方图库」两格连同「我的上传」「我的设备」一并收到这里，按设计稿排成 3×2。
-           两种场景共用；未绑定时点「拍照/相册」会先引导绑定（其余四项与设备无关，直接进）。
-           六项的图标/文案/主色都在 home.js 的 HOME_ENTRIES 里，改一处即可，不在模板里逐张抄。 -->
-      <!-- 2026-08-21：小标题「选择投屏方式」按产品要求去掉——六项里已有四项与投屏无关，
-           这句话反而把入口说窄了；原来标题承担的上间距挪到 .entry-grid 自己身上。 -->
+      <!-- 首页入口宫格（2026-12-18 新版 UI 改为 2×2 四项）：上传照片 / AI创作 / 官方图库 / 我的设备。
+           原「拍照投屏」「相册投屏」合成「上传照片」（点后选拍照或相册），「我的上传」不在首页放（「我的」页仍有）。
+           四项的图标 / 文案都在 home.js 的 HOME_ENTRIES 里，改一处即可，不在模板里逐张抄。
+           卡片：图标在上居中，左下标题、右下白色圆钮箭头（设计稿）。 -->
       <view class="entry-grid">
         <view
           class="entry-card"
           wx:for="{{homeEntries}}"
           wx:key="key"
-          hover-class="none"
+          hover-class="entry-card--pressed"
+          hover-stay-time="80"
           data-key="{{item.key}}"
           bindtap="tapHomeEntry"
         >
-          <!-- 2026-09-16 产品要求：**去掉副标题和右侧箭头徽标，把图标拉大**。
-               卡里于是只剩「图标 + 主标题」两件，整组仍垂直居中（卡高 220rpx 不变，
-               标题字号 28rpx 不变），空出来的高度全给图标（66 → 96rpx）。
-               去掉的那两件对应 home.js HOME_ENTRIES 里的 desc 字段与 home-icon1N 箭头素材。 -->
           <image class="entry-icon" src="{{item.icon}}" mode="aspectFit" />
-          <view class="entry-name" style="color: {{item.color}}">{{item.name}}</view>
+          <view class="entry-foot">
+            <view class="entry-name">{{item.name}}</view>
+            <view class="entry-arrow">
+              <view class="entry-arrow__chevron"></view>
+            </view>
+          </view>
         </view>
       </view>
     </view>
@@ -392,6 +356,52 @@
       >
         我知道了
       </view>
+    </view>
+  </view>
+  <!-- 弹层③：「选择投屏方式」（2026-12-18，点宫格「上传照片」后弹出）：拍照 / 相册 / 官方图库三项，
+       与设备详情、我的设备、投屏结果页「继续投屏」同一个弹层（产品要求），样式同 detail.wxss 那套。
+       点遮罩关闭；弹层内部 catchtap="noop" 阻止冒泡，避免误关 -->
+  <view
+    wx:if="{{!pageLoading && isHomeScene && isMediaSheet}}"
+    class="home-mask"
+    catchtouchmove="noop"
+    bindtap="hideMediaSheet"
+  >
+    <view class="bottom-sheet media-sheet {{sheetClosing ? 'pop-closing-sheet' : ''}}" catchtap="noop">
+      <view class="media-sheet-title">选择投屏方式</view>
+      <view class="media-option" hover-class="none" bindtap="chooseCamera">
+        <view class="media-option-left">
+          <image class="media-art mini camera-art" src="/assets/images/home-media-mini01.png" mode="aspectFit" />
+          <view class="media-option-copy">
+            <view>拍照</view>
+            <text>调用手机相机拍照</text>
+          </view>
+        </view>
+        <image class="round-arrow" src="/assets/images/home-camera-card-right-icon.png" mode="aspectFit" />
+      </view>
+      <view class="media-option" hover-class="none" bindtap="chooseAlbum">
+        <view class="media-option-left">
+          <image class="media-art mini album-art" src="/assets/images/home-media-mini02.png" mode="aspectFit" />
+          <view class="media-option-copy">
+            <view>相册</view>
+            <text>从手机相册选择照片</text>
+          </view>
+        </view>
+        <image class="round-arrow" src="/assets/images/home-album-card-right-icon.png" mode="aspectFit" />
+      </view>
+      <view class="media-option" hover-class="none" bindtap="chooseGallery">
+        <view class="media-option-left">
+          <view class="media-art mini gallery-art">
+            <image class="gallery-art__icon" src="/assets/images/home-icon05.png" mode="aspectFit" />
+          </view>
+          <view class="media-option-copy">
+            <view>官方图库</view>
+            <text>从官方图库选择图片</text>
+          </view>
+        </view>
+        <image class="round-arrow" src="/assets/images/home-camera-card-right-icon.png" mode="aspectFit" />
+      </view>
+      <view class="cancel-action" hover-class="none" bindtap="hideMediaSheet">取消</view>
     </view>
   </view>
   <!-- 弹层④：「扫描不到怎么办」排查清单 -->
