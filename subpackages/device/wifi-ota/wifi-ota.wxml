@@ -1,8 +1,6 @@
 <!-- WiFi 版设备固件升级（逻辑见 wifi-ota.js 文件头；版式与配网状态页同一套，样式引用 wifi-provision.wxss） -->
 <view class="mock-root provision-page wifi-ota-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="{{navTitle}}"></page-nav>
 

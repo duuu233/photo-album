@@ -1,10 +1,7 @@
 <view class="mock-root device-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <!-- 背景（2026-12-18 新版 UI）：.nui-bg 首页同款浅色底 + 上下飘带（styles/new-ui.wxss），原 OSS 浅蓝墙面
        202608211340094498724.jpg 不再用 -->
-  <view class="nui-bg">
-    <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix"></image>
-    <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="{{selectMode ? '选择相框' : '我的设备'}}" theme="nui"></page-nav>
 

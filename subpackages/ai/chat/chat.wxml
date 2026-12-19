@@ -7,10 +7,7 @@
        从 git 历史取回 chat.wxss 里那条规则）：
            2026-08-21 ~ 2026-12-18 与首页同一张浅蓝墙面 src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg"
            更早的暖白背景 src="https://oss.boltfox.cn/prodFile/202607310920402821453.png" -->
-  <view class="nui-bg">
-    <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix"></image>
-    <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <!-- 顶栏（2026-08-10 需求 1.3/5 重排）：左侧「返回 + 会话列表」两颗按钮并排，标题**屏幕正中**、
        定宽超出省略；Token 胶囊已移到「历史会话」页顶部（右上角只剩微信原生胶囊）——

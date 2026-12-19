@@ -33,7 +33,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
 
 function loadListPage(options = {}) {
   let definition
-  const state = { toasts: [], modals: [], infoCalls: [], navs: [], selected: null, subs: [], unsubs: [], disconnects: [], preSubscribed: options.preSubscribed || [] }
+  const state = { toasts: [], modals: [], infoCalls: [], navs: [], selected: null, subs: [], unsubs: [], disconnects: [], timers: [], preSubscribed: options.preSubscribed || [] }
   const wsHandlers = {}
   state.emit = (type, payload) => (wsHandlers[type] || []).slice().forEach(fn => fn(payload))
   const ws = {
@@ -106,7 +106,10 @@ function loadListPage(options = {}) {
       navigateTo: value => state.navs.push(value.url),
       navigateBack() {}
     },
-    console: { log() {}, warn() {} }, setTimeout: () => 0, clearTimeout() {}
+    console: { log() {}, warn() {} },
+    // 定时器只记下、不自动执行（与原来的空实现行为一样）；需要时用例自己触发，如 WiFi 状态等待超时（2026-12-19）
+    setTimeout: (fn, ms) => state.timers.push({ fn, ms, cleared: false }),
+    clearTimeout: id => { if (state.timers[id - 1]) state.timers[id - 1].cleared = true }
   }, { filename: 'list.js' })
   const page = { ...definition, data: plain(definition.data), setData(values) { Object.assign(this.data, values) } }
   return { page, state }
@@ -175,8 +178,16 @@ async function main() {
     assert.equal(byId('3').wifiBatteryText, '', '不在线不显示电量')
     checked('WiFi 版状态来自 IoT 设备信息：在线显示信号与电量，查不到为状态未知')
 
+    // 2026-12-19 有意改口径：重拉列表改为先等 WiFi 状态（最多 3 秒）再一次渲染。新查询一直不回来时：
+    // 等待期间旧列表原样留着；等满 3 秒照常渲染，没等到的那台沿用上次状态并补查。判据「不闪『查询中』」不变
     state.hang = true
-    await page.loadDevices()
+    const reloading = page.loadDevices()
+    await flush()
+    assert.equal(byId('1').wifiStatus, 'online', '等待期间旧列表原样留着')
+    const wait = state.timers.filter(item => item.ms === 3000 && !item.cleared).at(-1)
+    assert.ok(wait, '最多等 3 秒')
+    wait.fn()
+    await reloading
     assert.equal(byId('1').wifiStatus, 'online', '重新拉列表、新查询还没回来时沿用上次状态，不闪「查询中」')
     assert.equal(byId('1').wifiBatteryText, '86%')
     state.hang = false
@@ -277,8 +288,13 @@ async function main() {
       connectedIds: ['4'],
       info: { 'D0:CF:13:F0:2F:F8': { online: true, shadow: { battery: 50 } } }
     })
+    // 2026-12-19：进页先等 WiFi 状态再渲染；一直查不回来时等满 3 秒照常渲染（这里手动触发等待超时），
+    // 还在查的 WiFi 版排最后——判据不变
     state.hang = true
-    await page.loadDevices()
+    const entering = page.loadDevices()
+    await flush()
+    state.timers.filter(item => item.ms === 3000 && !item.cleared).at(-1).fn()
+    await entering
     assert.deepEqual(plain(page.data.devices.map(item => item.id)), ['4', '2', '1', '3'], '进页：已连接的蓝牙版在最上，未连接的蓝牙版其次，状态还在查的 WiFi 版在最后')
     state.hang = false
     await page.loadDevices()
@@ -333,6 +349,30 @@ async function main() {
     assert.deepEqual(plain(state.disconnects), ['ble-9'], '断开的是这台的蓝牙会话')
     assert.deepEqual(ids(), ['12', '20', '8', '9', '15', 'AA:BB:CC:DD:EE:99', '3', '7'], '断开后立即重排，在线的 WiFi 版在它上面')
     checked('排序：已连接蓝牙 > 在线 WiFi > 未连接蓝牙 > 离线 WiFi，组内按添加时间先后')
+  }
+  {
+    // 2026-12-19（产品反馈：列表先按接口顺序出来、WiFi 状态回来后又跳成新排序，页面会闪）：
+    // WiFi 版状态先查回来再排序、一次渲染——第一次渲染出来就是最终顺序，之后不再因为状态回来而重排
+    const { page } = loadListPage({
+      devices: [
+        { id: '2', name: '卧室蓝牙', broadcastId: 'EF6-370', versionType: 1, userProductId: 2, productDeviceId: 'AA:BB:CC:DD:EE:01' },
+        { id: '1', name: '客厅WiFi', broadcastId: 'IJ_*', versionType: 2, userProductId: 1, productDeviceId: 'E3:48:C2:1E:D4:28' }
+      ],
+      info: { 'E3:48:C2:1E:D4:28': { online: true, status: 'ONLINE', shadow: {} } }
+    })
+    const renders = []
+    const setData = page.setData
+    page.setData = function (values) {
+      if (values.devices) renders.push(values.devices.map(item => item.id).join())
+      setData.call(this, values)
+    }
+    await page.loadDevices()
+    assert.equal(renders[0], '1,2', '接口顺序是蓝牙在前，但第一次渲染就已把在线的 WiFi 版排在未连接的蓝牙版上面')
+    assert.equal(page.data.devices[0].wifiStatus, 'online', '渲染时 WiFi 状态已经带上，不是「查询中」')
+    assert.equal(page.data.loading, false)
+    await flush()
+    assert.ok(renders.every(order => order === '1,2'), `之后不再重排：${renders.join(' → ')}`)
+    checked('WiFi 状态先查回来再排序渲染，列表不闪')
   }
   {
     // 首页设备卡（2026-12-11）：直接进这台设备的详情（WiFi 版进 WiFi 详情），不再进设备列表；六宫格「我的设备」仍进列表、不带 tab

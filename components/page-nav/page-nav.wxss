@@ -77,7 +77,7 @@
   pointer-events: none;
 }
 
-/* 新版 UI 返回键（theme="nui"）：设计稿 29.7pt 浅灰 #F7F7F5 圆钮、0 1pt 6pt 投影、中间细箭头。
+/* 新版返回键（全站）：设计稿 29.7pt 浅灰 #F7F7F5 圆钮、0 1pt 6pt 投影、中间细箭头。
    点击盒仍是 .nav-btn 那一格（与胶囊同高），圆钮按行高画，与胶囊上下对齐。 */
 .nav-back-circle {
   display: flex;
@@ -104,24 +104,10 @@
   opacity: 0.58;
 }
 
-/* 返回按钮：整颗按钮就是一张 ai-back-button.png(136×136)，注意这张图不是「画满」的：
-   ① 看得见的白色圆角方块只占画布 48.5%（35..100 / 28..93），四周是透明投影留白 ——
-      所以图要放到行高的 2 倍(64px)，白块才 31px、和右侧原生胶囊(32px)等高；
-      左右方向图是对称的，居中放进 32px 的 .nav-btn 后白块正好铺满这个盒子，无需补偿；
-   ② 投影是往下糊的，白块在画布里偏上 7px = 画布高的 5.15%，直接居中会看着偏高 ——
-      所以整张图再往下推 5.15% 自身高度，让「白块」而不是「图+投影」上下居中。
-   ③ 图比 32px 的点击盒大一圈会溢出到页面内容上，pointer-events 关掉它自己的命中，
-      只让 .nav-btn 收点击，免得吃掉导航下方内容的触摸。*/
+/* 返回按钮：点击盒就是 .nav-btn 那一格（与胶囊同高），里面画新版圆钮（见下方 .nav-back-circle）。
+   2026-12-19 起全站统一；原来那颗 ai-back-button.png 方钮（带投影留白、要放大两倍再下推 5.15% 对齐）已删。 */
 .nav-back {
   position: relative;
-}
-
-.nav-back-image {
-  flex: 0 0 auto;
-  width: calc(var(--nav-row-height, 32px) * 2);
-  height: calc(var(--nav-row-height, 32px) * 2);
-  transform: translateY(5.15%);
-  pointer-events: none;
 }
 
 /* 导航栏自定义内容位：与 .nav-title 占同一条带，**屏幕水平居中**（2026-08-02 改）。

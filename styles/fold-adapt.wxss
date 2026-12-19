@@ -18,7 +18,7 @@
 
    模式 B · 容器滚动（本方案默认，`"disableScroll": true` 的页用）
      <view class="原有根类 fold-viewport">
-       <view class="mock-bg" />           固定背景层：留在滚动区外
+       <view class="nui-bg" />            固定背景层：留在滚动区外
        <page-nav />                       导航栏：留在滚动区外，永远不跟着滚
        <scroll-view class="fold-scroll" scroll-y>
          <view class="原有内容块">…</view>  原内容原样搬进来，内部布局不变
@@ -47,7 +47,7 @@
    ⚠️ 必须是 `flex: 1 1 0`（基准 0）而不是 `1 1 auto`：基准 auto 时本项的基准高度 = 内容高度，
       内容一超屏就变成「负剩余空间」，flex 会把**导航栏一起按比例压扁**（标题被切、返回键错位）。
    ⚠️ `min-height: 0` 不可省：否则滚动区按内容高度撑开、整块顶出根容器，又回到「滑不动」。
-   z-index:1 是为了盖在 `.mock-bg` 这类 z-index:0 的固定背景层之上。
+   z-index:1 是为了盖在 `.nui-bg` 这类 z-index:0 的固定背景层之上。
 
    ⚠️⚠️ **留在滚动区外、又与滚动区在屏幕上重叠的元素（`position: absolute` 的贴底按钮、
    浮层）必须显式写 `z-index: 2` 及以上**。滚动区从导航栏一直铺到根容器底部，那摞贴底按钮
@@ -108,7 +108,7 @@
 }
 
 /* 固定背景层：铺满**视口**而不是根容器的计算高度，根容器万一与视口差几十 px
-   也不会在底部露出一条没有背景的缝（同 app.wxss 的 .mock-bg、首页 .home-bg）。 */
+   也不会在底部露出一条没有背景的缝（同 styles/new-ui.wxss 的 .nui-bg）。 */
 .fold-bg {
   position: fixed;
   top: 0;

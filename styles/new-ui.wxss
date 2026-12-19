@@ -5,20 +5,24 @@
 
    设计稿是 375pt 宽，换算一律 ×2 成 rpx。
 
-   ① 页面底：五类页面统一用首页那套（2026-12-18 产品要求「都按首页的背景替换」）——
-      #FBFDFF 浅底（设计稿首页底层 #F5F9FF 以 40% 不透明度压在白底上）+ 上下两组很淡的飘带
-      （home-bg-ribbon-top / bottom.svg，设计稿首页原样导出）。同日上午内页曾用 #F7FBFF + 顶部一条
-      page-bg-ribbon.svg（设计稿内页那套），已统一掉、素材已删。
-      背景用 <image> 放在固定层里，因为 wxss 的 background-image 不能引用本地图。
-      页面写法：
-        <view class="nui-bg">
-          <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
-          <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
-        </view>
+   ① 页面底：全站统一用首页那套（2026-12-18 新版首页；2026-12-19 产品要求「所有页面背景统一」）——
+      #FBFDFF 浅底 + 上下两组很淡的飘带（设计稿首页原样导出，SVG 源文件 tools/page-bg/ribbon-top.svg、ribbon-bottom.svg；改了飘带要重新 base64 填回下面的变量，tools 目录不打包）。
+      两组飘带以 base64 写进下面的 --nui-page-bg（wxss 的 background-image 只认网络图和 base64，不认本地路径），
+      页面有两种用法：
+        · 固定背景层：<view class="nui-bg"></view>，放在根容器里、滚动区之外（原 .mock-bg 那一层，已统一改成它）；
+        · 正文是不定位普通块的页面（设置类协议页、星币、官方图库、调试台、登录）：根容器直接
+          background: var(--nui-page-bg)——固定层 z-index:0 会盖住不定位的正文。
+      原先各页的 OSS 浅蓝墙面背景 202608211340094498724.jpg 不再加载。
    ② 卡片：底色 #FAFDFF，投影 0 1pt 6pt rgba(34,34,34,0.26)（设计稿各卡片同一套）。
       圆角分两档：大卡 20pt（首页设备卡、我的、设备列表、AI 输入区），
       小卡 10pt（设备详情各卡、「服务与帮助」行）。
    ③ 分区标题：左侧 3×14pt 橙条 #EB5F1B + 13.5pt 粗体。 */
+
+page {
+  --nui-page-bg: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzc1IiBoZWlnaHQ9IjMxMiIgdmlld0JveD0iMCAwIDM3NSAzMTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTIwOS4yNjEgMTA2Ljg3N0MyNjkuNDkgNTMuODIwNyAyNzkuMTYyIDIwLjY2MDQgMzUyLjU3OSAxLjIwNjQ1SDM0Ny43NDNDMjc5LjE2MiAyMS45ODY3IDI2OC4xNzEgNTQuMjYyNyAyMDkuMjYxIDEwOC42NDVWMTA2Ljg3N1oiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSJ3aGl0ZSIvPjxwYXRoIG9wYWNpdHk9IjAuMTA5ODA0IiBkPSJNMCAxNjUuNzRDODguODA0MiAxODEuNjU3IDE1Mi45ODkgMTExLjM1NyAyNDcuMDY5IDEzNC43OTFDMzEzLjQ1MyAxNTEuNTkyIDMxNC4zMzIgMTA5LjE0NyAzNzUgMTA0LjI4M1YzMTEuNTMxSDBWMTY1Ljc0WiIgZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9InVybCgjcGFpbnQxX2xpbmVhcl8xMTM1XzEwNTUwKSIvPjxwYXRoIG9wYWNpdHk9IjAuMDU4ODIzNSIgZD0iTTAgMTQ2LjcyOEM2MC4yMjg4IDEzNC4zNDkgMTIwLjAxOCAxNzguNTYyIDIwNi42MjQgMTc0LjE0MUMyOTMuMjMgMTcxLjkzIDMxMy40NTMgMTA4LjI2MyAzNzUgMTA0LjI4M1YxMzUuMjMzQzMxMi41NzMgMTQxLjQyMyAyODguODMzIDE5MS4zODQgMjEzLjIxOCAxOTMuNTk1QzEwOS45MDYgMjAwLjIyNyA3MC43Nzk3IDE1NC42ODcgMCAxODMuODY4VjE0Ni43MjhaIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZmlsbD0idXJsKCNwYWludDJfbGluZWFyXzExMzVfMTA1NTApIi8+PHBhdGggZD0iTTAgMTQ2LjcyOEM2MC4yMjg4IDEzNC4zNDkgMTIwLjAxOCAxNzguNTYyIDIwNi42MjQgMTc0LjE0MUMyOTMuMjMgMTcxLjkzIDMxMy40NTMgMTA4LjI2MyAzNzUgMTA0LjI4M1YxMDUuNjFDMzEzLjAxMyAxMTAuOTE2IDI5My42NjkgMTc0LjE0MSAyMDYuNjI0IDE3NS40NjdDMTIwLjAxOCAxNzkuODg5IDYwLjIyODggMTM1LjY3NSAwIDE0OC4wNTVWMTQ2LjcyOFoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSJ3aGl0ZSIvPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQxX2xpbmVhcl8xMTM1XzEwNTUwIiB4MT0iMTg3LjUiIHkxPSIzMTEuNSIgeDI9IjE4Ny41IiB5Mj0iMTA0LjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0RBQzFGRiIgc3RvcC1vcGFjaXR5PSIwIi8+CjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y3RURGRiIvPgo8L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQyX2xpbmVhcl8xMTM1XzEwNTUwIiB4MT0iMTkxLjUiIHkxPSIxOTQuNSIgeDI9IjE4My41IiB5Mj0iMTA0LjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0ZGRTdGMCIvPgo8c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0ZGQzc5OSIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGRkY4RUUiLz4KPC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+) center top / 100% auto no-repeat,
+    url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzc1IiBoZWlnaHQ9IjE0OCIgdmlld0JveD0iMCA2NzAgMzc1IDE0OCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBvcGFjaXR5PSIwLjA3ODQzMTQiIGQ9Ik01Ni43MTE3IDczMi4wNTdDMTQyLjQzOSA3MzAuNzMxIDE3OC40ODggNjgzLjQyMiAyODguODMzIDcwNy43NEMzMjIuNjg1IDcxNS42OTggMzQ0LjIyNiA2ODYuNTE3IDM3NSA2ODEuMjExVjcxMS4yNzdDMzA5LjkzNiA3NTMuNzIxIDI1My42NjQgNzA1Ljk3MSAxODYuODQxIDcyNi4zMDlDMTIxLjc3NiA3NDYuMjA1IDg3LjkyNTEgNzM4LjI0NyA1Ni43MTE3IDczMi4wNTdaIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZmlsbD0idXJsKCNwYWludDNfbGluZWFyXzExMzVfMTA1NTApIi8+PHBhdGggb3BhY2l0eT0iMC4xMjk0MTIiIGQ9Ik0yMjEuMTMxIDc0MC40NTdDMjk3LjYyNiA3MTQuODE0IDMwMC4yNjQgNjc3LjIzMiAzNzUgNjcwLjZWNjgzLjQyMkMzMTcuODQ5IDY5NS44MDIgMjk0Ljk4OCA3MjIuMzMgMjIxLjEzMSA3NDAuNDU3WiIgZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9InVybCgjcGFpbnQ0X2xpbmVhcl8xMTM1XzEwNTUwKSIvPjxwYXRoIG9wYWNpdHk9IjAuMTYwNzg0IiBkPSJNMCA3ODkuOTc3QzUxLjg3NTYgNzg1Ljk5NyA2MS4xMDc4IDgyNC4wMjEgMTM0LjA4NiA4MTYuNTA1SDBWNzg5Ljk3N1oiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSJ1cmwoI3BhaW50NV9saW5lYXJfMTEzNV8xMDU1MCkiLz48cGF0aCBvcGFjaXR5PSIwLjE2MDc4NCIgZD0iTTU4LjAzMDUgODA2Ljc3OEM5OC40NzYxIDc5Mi4xODcgMTE5LjU3OCA4MDQuNTY3IDE2Mi4yMjEgODE2LjUwNUg4NS43MjY1TDU4LjAzMDUgODA2Ljc3OFoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSJ1cmwoI3BhaW50Nl9saW5lYXJfMTEzNV8xMDU1MCkiLz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InBhaW50M19saW5lYXJfMTEzNV8xMDU1MCIgeDE9IjIxNS41IiB5MT0iNzM4LjUiIHgyPSIyMTUuNSIgeTI9IjY4MS41IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CjxzdG9wIHN0b3AtY29sb3I9IiNGRkU3RjEiLz4KPHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNGRkM2OUYiLz4KPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJ3aGl0ZSIvPgo8L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQ0X2xpbmVhcl8xMTM1XzEwNTUwIiB4MT0iMjk4LjUiIHkxPSI3NDAuNSIgeDI9IjI5OC41IiB5Mj0iNjcwLjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0NCQTBGRiIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGRkU1RjAiLz4KPC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InBhaW50NV9saW5lYXJfMTEzNV8xMDU1MCIgeDE9IjY3LjUwMDIiIHkxPSI4MTcuNSIgeDI9IjY3LjUwMDIiIHkyPSI3ODkuNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgo8c3RvcCBzdG9wLWNvbG9yPSIjRkZDMjk1Ii8+CjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGRTVFRiIvPgo8L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQ2X2xpbmVhcl8xMTM1XzEwNTUwIiB4MT0iMTEwLjUiIHkxPSI4MTYuNSIgeDI9IjExMC41IiB5Mj0iODAwLjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0Q1QTdGQyIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGMEQ5RkYiLz4KPC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+) center bottom / 100% auto no-repeat,
+    #fbfdff;
+}
 
 .nui-bg {
   position: fixed;
@@ -28,23 +32,8 @@
   left: 0;
   z-index: 0;
   overflow: hidden;
-  background: #fbfdff;
+  background: var(--nui-page-bg);
   pointer-events: none;
-}
-
-/* 飘带图宽满屏、高按比例（widthFix）：上面一组贴顶，下面一组贴底 */
-.nui-bg__ribbon-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 750rpx;
-}
-
-.nui-bg__ribbon-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 750rpx;
 }
 
 .nui-card {

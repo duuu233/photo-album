@@ -1,7 +1,5 @@
 <view class="settings-shell guide-shell" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="操作指南"></page-nav>
 
@@ -19,7 +17,9 @@
       <block wx:else>
         <view wx:for="{{guides}}" wx:key="id" class="guide-item {{item.open ? 'open' : ''}}">
           <view class="guide-head" hover-class="none" data-id="{{item.id}}" bindtap="toggleGuide">
-            <image class="question-icon" src="/assets/images/why-icon01.png" mode="aspectFit"></image>
+            <!-- 序号（2026-12-19 产品要求）：原问号图 why-icon01.png 换成样式画的橙色圈号 ①②③④…，
+                 用 CSS 圆圈 + 数字而不是 Unicode 圈号字符，条数超过 20 也照样显示 -->
+            <view class="guide-index">{{index + 1}}</view>
             <text>{{item.title}}</text>
             <view class="fold-icon"></view>
           </view>

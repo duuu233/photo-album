@@ -1,8 +1,6 @@
 <!-- WiFi 版设备配网 · 选择 WiFi（设备经蓝牙扫描附近 WiFi，流程见 wifi-list.js 文件头）。列表项样式沿用原 WiFi 列表弹层 -->
 <view class="mock-root wifi-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="选择WiFi" bind:measure="onNavMeasure"></page-nav>
 

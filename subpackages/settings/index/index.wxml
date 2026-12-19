@@ -3,9 +3,7 @@
      装得下时观感与改动前完全一致，装不下（折叠屏展开/分屏/大字号）才出现滚动。 -->
 <view class="settings-shell fold-viewport" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <page-nav title="设置"></page-nav>
-   <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+   <view class="nui-bg"></view>
   <scroll-view class="fold-scroll" scroll-y="{{true}}">
    <view class="fold-scroll-body settings-scroll-body">
   <!-- 语种设置已隐藏：小程序语种跟随微信「设置-通用-多语言」，请求层按系统语种自动下发，无需手动选择 -->

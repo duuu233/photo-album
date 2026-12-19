@@ -2,9 +2,7 @@
      导航栏与 toast 留在滚动区外，中间内容交给 .fold-scroll 滚动。 -->
 <view class="settings-shell fold-viewport" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <page-nav title="语种设置"></page-nav>
-   <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+   <view class="nui-bg"></view>
   <scroll-view class="fold-scroll" scroll-y="{{true}}">
    <view class="fold-scroll-body settings-scroll-body">
   <view class="glass-card language-card">

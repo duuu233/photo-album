@@ -1,8 +1,7 @@
-/* 背景与全站统一（同一张 OSS 图）；调试台正文是普通块，走 CSS background 不用补 z-index。
-   #f8f5ef 是图未加载完的兜底底色。*/
+/* 背景与全站统一（2026-12-19 起新版浅色底 --nui-page-bg，原 OSS 浅蓝墙面）；调试台正文是普通块，走 CSS background 不用补 z-index。 */
 .debug-page {
   min-height: 100vh;
-  background: #eff3f8 url(https://oss.boltfox.cn/prodFile/202608211340094498724.jpg) center / cover no-repeat;
+  background: var(--nui-page-bg);
 }
 
 .debug-body {

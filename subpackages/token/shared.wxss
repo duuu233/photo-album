@@ -1,12 +1,12 @@
 /* Token（支付体系）三个页面的公共样式。
-   背景与设置类页面用同一张 OSS 图（见 subpackages/settings/shared.wxss 的说明），
-   底色 #f8f5ef 既是图未加载出来时的兜底，也正好是设计稿三张图的页面底色。 */
+   背景与设置类页面同一套：2026-12-19 起是全站统一的新版浅色底（--nui-page-bg，见 styles/new-ui.wxss）；
+   之前是 OSS 浅蓝墙面 202608211340094498724.jpg（回滚写法见 subpackages/settings/shared.wxss）。 */
 .token-shell {
   position: relative;
   min-height: 100vh;
   overflow: hidden;
   color: #2a2d32;
-  background: #eff3f8 url(https://oss.boltfox.cn/prodFile/202608211340094498724.jpg) center / cover no-repeat;
+  background: var(--nui-page-bg);
 }
 
 /* 页面左右留白。贴底按钮的高度让位由公共类 `.cta-button-gap` 负责

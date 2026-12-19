@@ -3,14 +3,10 @@
      （wxss 里用 100vh，不用 JS 测的窗口高度——原因见 home.wxss .home-root 的注释），
      超出的部分交给下面的 .home-scroll 滚动。 -->
 <view class="home-root" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
-  <!-- 背景（2026-12-18 新版 UI）：浅色底 + 设计稿上下两组很淡的飘带，都是本地 SVG，首屏即有；
-       样式在 styles/new-ui.wxss 的 .nui-bg，新版其余几页同用这一套。
-       不再等远程背景图。原来那套（本地占位图打底 + OSS 浅蓝墙面大图 202608211340094498724.jpg 淡入，
-       另预加载前景图）随改版去掉，要换回去从 git 历史取回本段与 home.js 里的 onHomeAssetLoaded。 -->
-  <view class="nui-bg" aria-hidden="true">
-    <image class="nui-bg__ribbon-top" src="/assets/images/home-bg-ribbon-top.svg" mode="widthFix" />
-    <image class="nui-bg__ribbon-bottom" src="/assets/images/home-bg-ribbon-bottom.svg" mode="widthFix" />
-  </view>
+  <!-- 背景：全站统一的新版浅色底 + 上下两组很淡的飘带（.nui-bg，样式与 base64 飘带见 styles/new-ui.wxss），首屏即有。
+       原来那套（本地占位图打底 + OSS 浅蓝墙面大图 202608211340094498724.jpg 淡入，另预加载前景图）2026-12-18 起去掉，
+       要换回去从 git 历史取回本段与 home.js 里的 onHomeAssetLoaded。 -->
+  <view class="nui-bg" aria-hidden="true"></view>
   <!-- 首页场景：导航栏不显示标题（设计稿）；BoltStar 标志不放导航栏（不与微信胶囊同一行，产品要求），
        放在下面标语区最上方。绑定流程仍是「绑定设备」标题 + 返回 -->
   <page-nav

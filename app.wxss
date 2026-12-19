@@ -391,31 +391,12 @@ input {
     linear-gradient(180deg, #f5f9ff 0%, #edf6ff 100%); */
 }
 
-/* 全站页面背景层。
-   ⚠️ 2026-08-21：**全项目背景统一成首页那张**
-   `https://oss.boltfox.cn/prodFile/202608211340094498724.jpg`（浅蓝墙面）。
-   在这之前用的是 `https://oss.boltfox.cn/prodFile/202607310920402821453.png`（暖白），
-   要整体换回去就把这两个地址对调一遍（各页 wxml 里是写死的 src，settings/token/gallery/debug
-   四处写在各自的 shared.wxss 里，配套的兜底底色是 #eff3f8 ↔ 旧的 #f8f5ef）。
-   2026-12-18 起（main-ui 新版 UI）首页、我的、我的设备、设备详情、AI 创作改用 styles/new-ui.wxss 的
-   .nui-bg 浅色底 + 飘带，不再用这张图；原先首页 /「我的」先铺底的本地占位图 home-bg-placeholder.jpg
-   随之删除（要换回去从 git 历史取回）。其余页面仍是这张浅蓝墙面。 */
-.mock-bg {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* 背景图：铺满整个 mock-bg 层 */
-.mock-bg__image {
-  width: 100%;
-  height: 100%;
-}
-
+/* 全站页面背景（2026-12-19 起）：新版浅色底，见 styles/new-ui.wxss 的 .nui-bg / --nui-page-bg，
+   原来这里的 .mock-bg / .mock-bg__image（固定层 + OSS 背景图）已删、各页统一换成 .nui-bg。
+   ⚠️ 历史背景按产品要求留底，要整体换回去时从 git 历史取回 .mock-bg 两条规则与各页的背景图节点：
+   · 2026-08-21 ~ 2026-12-19：全项目统一首页那张浅蓝墙面
+     `https://oss.boltfox.cn/prodFile/202608211340094498724.jpg`（兜底底色 #eff3f8）；
+   · 更早：暖白 `https://oss.boltfox.cn/prodFile/202607310920402821453.png`（兜底底色 #f8f5ef）。 */
 .mock-nav {
   position: relative;
   z-index: 1;

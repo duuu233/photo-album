@@ -67,6 +67,10 @@
 - AI 普通请求超时 15 秒，聊天和生图超时 600 秒（10 分钟）且不自动重试。
 - `app.json` 预加载 device、projection、AI 三个分包；设置和相册分包按需加载。
 
+## 全站背景 / 返回键统一与我的设备先排序再渲染（2026-12-19，`main-ui`）
+
+所有页面背景统一为新版浅色底，定义在 `styles/new-ui.wxss` 的 `page { --nui-page-bg }`（#FBFDFF 加上下飘带，飘带为 base64，SVG 源文件在 `tools/page-bg/`，tools 不打包）。页面用法有两种：固定层 `<view class="nui-bg"></view>`；正文不定位的页面在根容器写 `background: var(--nui-page-bg)`（设置类、星币、官方图库、调试台、登录）。`.mock-bg` / OSS 浅蓝墙面已退役，回滚依据留在注释里。`page-nav` 返回键全站改为新版圆钮，`theme="nui"` 只管标题。操作指南问题前改为 CSS 橙色圈号 `.guide-index`。我的设备 `loadDevices` 先用 `prefetchWifiStatus` 查完 WiFi 状态（最多 3 秒），再排序、一次渲染；超时的设备渲染后补查。详见 `docs/changes/2026-12-19-全站背景与返回键统一、操作指南序号、设备列表先排序再渲染.md`。
+
 ## 新版 UI 改版（2026-12-18，`main-ui`）
 
 首页、我的、我的设备、蓝牙 / WiFi 设备详情、AI 创作按新版设计稿换皮，其他页面不变。共用样式在 `styles/new-ui.wxss`，由 `app.wxss` 引入：`.nui-bg` 是首页同款浅色底 `#FBFDFF` 加上下飘带 `home-bg-ribbon-top/bottom.svg`，六页通用；`.nui-card` / `.nui-card--sm` 是 `#FAFDFF` 白卡，统一投影，圆角为 40 或 20rpx；`.nui-section-title` 是橙色短条标题。这五页不再加载 OSS 浅蓝墙面背景。`page-nav` 增加 `theme="nui"`（圆形返回键）。首页 BoltStar 标志放在标语区最上方，不再和微信胶囊同一行。底栏仍为「首页 / 我的」，改用线性图标。首页设备卡与宫格之间是可伸缩留白 `.dots-gap`，指示条居中，宫格离底栏固定约 30pt。首页宫格为 2×2：上传照片、AI创作、官方图库、我的设备。「上传照片」先过投屏三道检查，再弹出「选择投屏方式」（拍照 / 相册 / 官方图库），使用 `MEDIA_SHEET` 场景，锁为 `tapUploadEntry: projection`，三项用 `pick`。首页去掉头像、「+」和「我的上传」卡。设备卡改为左图右文，状态与电量上下两行。蓝牙详情的连接状态并回设备卡，「投屏 | 连接/断开」合成一张卡，管理行改为深灰，删除改为红字。WiFi 详情只用 `.wifi-detail-page .glass-panel` 换皮。设计稿里的旧文案没有采用，仍为版本升级、一键清空、照片存储。详见 `docs/changes/2026-12-18-新版UI五个主页面改版.md`。

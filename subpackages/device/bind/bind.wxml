@@ -2,9 +2,7 @@
      .bind-content 用它算「导航以下的剩余高度」，比写死 88rpx 准（rpx 会随屏宽放大）。
      bind:measure 由 utils/fold-adapt 注入的 onNavMeasure 接住，页面 JS 不必再写。 -->
 <view class="mock-root bind-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px; --nav-h: {{navHeight}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="绑定设备" bind:measure="onNavMeasure"></page-nav>
 

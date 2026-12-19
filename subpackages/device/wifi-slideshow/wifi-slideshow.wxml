@@ -38,9 +38,7 @@
 </template>
 
 <view class="mock-root wifi-slideshow-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="轮播设置"></page-nav>
 

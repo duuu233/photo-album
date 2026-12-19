@@ -1,6 +1,6 @@
 @import '../shared.wxss';
 
-/* 本页改用 bg01 作为页面背景图（见 .mock-bg），关闭 settings-shell 自带的渐变背景与装饰圆环 */
+/* 本页背景由固定层 .nui-bg 提供（全站统一新版浅色底），关闭 settings-shell 自带的背景与装饰圆环 */
 /* 竖向 flex：导航固定高度，余下空间全给 scroll-view，
    这样常见问题超出一屏时可以在卡片区域内滚动查看
    （页面配的是 disableScroll，且 .settings-shell 有 overflow:hidden，靠页面滚动是滚不动的）*/
@@ -80,26 +80,40 @@
   position: relative;
 }
 
+/* 行高（2026-12-19 产品要求「行间距拉高一点」）：78 → 96rpx，标题折行时行距也放宽到 1.4 */
 .guide-head {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 78rpx;
+  min-height: 96rpx;
+  padding: 8rpx 0;
+  box-sizing: border-box;
   text-align: left;
 }
 
-.question-icon {
-  flex: 0 0 32rpx;
-  width: 40rpx;
-  height: 40rpx;
-  margin-right: 8rpx;
+/* 序号圈：橙色细圈 + 橙色数字（颜色沿用原问号图的橙），样式画出来的 ①②③④ */
+.guide-index {
+  display: flex;
+  flex: 0 0 34rpx;
+  align-items: center;
+  justify-content: center;
+  width: 34rpx;
+  height: 34rpx;
+  margin-right: 14rpx;
+  color: #ff6a20;
+  border: 2rpx solid #ff6a20;
+  border-radius: 50%;
+  box-sizing: border-box;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .guide-head text {
   flex: 1;
   color: #4a505a;
   font-size: 28rpx;
-  line-height: 1.2;
+  line-height: 1.4;
 }
 
 .fold-icon {
@@ -128,7 +142,8 @@
 }
 
 .guide-body {
-  margin: 0 0 18rpx 38rpx;
+  /* 左缘与标题文字对齐：序号圈 34 + 间距 14 */
+  margin: 0 0 18rpx 48rpx;
   padding: 22rpx 18rpx;
   color: rgba(42, 43, 43, 0.6);
 

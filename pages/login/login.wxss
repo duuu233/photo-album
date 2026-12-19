@@ -6,20 +6,8 @@
   padding: 0 0 calc(34rpx + env(safe-area-inset-bottom));
   overflow: hidden;
   color: #2a2b2b;
-  background:
-    radial-gradient(
-      circle at 88% 18%,
-      rgba(255, 236, 214, 0.98) 0,
-      rgba(255, 236, 214, 0.58) 130rpx,
-      transparent 330rpx
-    ),
-    radial-gradient(
-      circle at 5% 6%,
-      rgba(211, 229, 255, 0.96) 0,
-      rgba(211, 229, 255, 0.6) 300rpx,
-      transparent 620rpx
-    ),
-    linear-gradient(180deg, #edf5ff 0%, #f6f8fb 78%, #f3f4f6 100%);
+  /* 2026-12-19 全站统一新版浅色底（styles/new-ui.wxss 的 --nui-page-bg），原两团径向光晕 + 浅蓝渐变与 OSS 背景图不再用 */
+  background: var(--nui-page-bg);
   font-family:
     'Source Han Sans CN',
     'PingFang SC',
@@ -34,52 +22,6 @@
 .login-page--leaving {
   opacity: 0;
   pointer-events: none;
-}
-
-.login-bg-stack,
-.login-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  pointer-events: none;
-}
-
-.login-bg-stack {
-  right: 0;
-  bottom: 0;
-  overflow: hidden;
-}
-
-.login-bg {
-  height: 100%;
-}
-
-.login-bg--soft {
-  height: 1518rpx;
-}
-
-.login-bg--halo,
-.login-bg--grain {
-  height: 1624rpx;
-}
-
-.login-bg--wash {
-  height: 1594rpx;
-}
-
-.login-bg__bottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 368rpx;
-  background: linear-gradient(
-    180deg,
-    rgba(245, 247, 250, 0) 0%,
-    rgba(247, 248, 250, 0.9) 34%,
-    #f5f6f8 100%
-  );
 }
 
 .login-main {

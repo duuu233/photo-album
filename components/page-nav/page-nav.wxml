@@ -3,14 +3,12 @@
   style="--nav-status: {{statusBarHeight}}px; --nav-height: {{navHeight}}px; --nav-row-top: {{rowTop}}px; --nav-row-height: {{rowHeight}}px; --nav-capsule-space: {{capsuleSpace}}px; --nav-center-max: {{centerMaxWidth}}px;"
 >
   <view class="nav-row">
-    <!-- 返回键：新版 UI（theme="nui"，2026-12-18）是浅灰圆钮 + 细箭头，其余页面仍是 ai-back-button.png 那颗方钮 -->
-    <view wx:if="{{showBack && theme === 'nui'}}" class="nav-btn nav-back nav-back--nui" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
+    <!-- 返回键：新版浅灰圆钮 + 细箭头（2026-12-18 起新版几页用，2026-12-19 产品要求全站统一）。
+         原来的 ai-back-button.png 方钮已删，要换回去从 git 历史取回图与本节点、.nav-back-image 样式 -->
+    <view wx:if="{{showBack}}" class="nav-btn nav-back" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
       <view class="nav-back-circle">
         <image class="nav-back-arrow" src="/assets/images/nav-back-arrow.svg" mode="aspectFit"></image>
       </view>
-    </view>
-    <view wx:elif="{{showBack}}" class="nav-btn nav-back" hover-class="nav-btn--hover" aria-label="返回" bindtap="handleBack">
-      <image class="nav-back-image" src="/assets/images/ai-back-button.png" mode="aspectFit"></image>
     </view>
     <view wx:else class="nav-btn nav-placeholder"></view>
 

@@ -176,26 +176,43 @@ assert.equal(called, 'upload', '「上传照片」走 tapUploadEntry（含投屏
 // 首页背景改成 2026-08-21 的新图；本地占位图必须同源，否则会看见一次「换底色」
 const homeWxml = fs.readFileSync(path.join(root, 'pages/home/home.wxml'), 'utf8')
 assert.equal(home.data.homeBgImage, undefined, '首页不再有 OSS 背景图字段')
-// 同日产品要求「重构的其余页面背景都按首页的替换」：新版六页（首页、我的、我的设备、蓝牙 / WiFi 详情、AI 创作）
-// 一律是同一个 .nui-bg 固定层 + 首页上下两组飘带，少一页、换一张都算漏改
+// 2026-12-18「重构的其余页面背景都按首页的替换」；2026-12-19 产品要求「所有页面背景统一」：
+// app.json 注册的每个页面都必须用新版浅色底——要么放 .nui-bg 固定层，要么根容器 background: var(--nui-page-bg)
+// （正文不定位的页面，样式可经 @import 继承）。飘带以 base64 写在 styles/new-ui.wxss 的 --nui-page-bg 里，只此一份。
 {
-  const NUI_BG = /<view class="nui-bg"[^>]*>\s*<image class="nui-bg__ribbon-top" src="\/assets\/images\/home-bg-ribbon-top\.svg" mode="widthFix"\s*\/?>(?:<\/image>)?\s*<image class="nui-bg__ribbon-bottom" src="\/assets\/images\/home-bg-ribbon-bottom\.svg" mode="widthFix"\s*\/?>/
-  ;[
-    'pages/home/home.wxml',
-    'pages/mine/mine.wxml',
-    'subpackages/device/list/list.wxml',
-    'subpackages/device/detail/detail.wxml',
-    'subpackages/device/wifi-detail/wifi-detail.wxml',
-    'subpackages/ai/chat/chat.wxml'
-  ].forEach(file => {
+  const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'))
+  const pages = appJson.pages.slice()
+  appJson.subpackages.forEach(sp => sp.pages.forEach(p => pages.push(`${sp.root}/${p}`)))
+  const stripCss = text => text.replace(/\/\*[\s\S]*?\*\//g, '')
+  const cssWithImports = (file, seen = new Set()) => {
+    if (seen.has(file) || !fs.existsSync(path.join(root, file))) return ''
+    seen.add(file)
+    const text = stripCss(fs.readFileSync(path.join(root, file), 'utf8'))
+    const imported = [...text.matchAll(/@import\s+['"]([^'"]+)['"]/g)]
+      .map(m => cssWithImports(path.normalize(path.join(path.dirname(file), m[1])), seen))
+    return text + imported.join('')
+  }
+  const resolveWxml = (file, seen = new Set()) => {
+    if (seen.has(file)) return ''
+    seen.add(file)
     const text = fs.readFileSync(path.join(root, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
-    assert.ok(NUI_BG.test(text), `${file} 背景要与首页同一套（.nui-bg + 上下飘带）`)
+    const included = [...text.matchAll(/<include src="([^"]+)"/g)]
+      .map(m => resolveWxml(path.normalize(path.join(path.dirname(file), m[1])), seen))
+    return text + included.join('')
+  }
+  pages.forEach(page => {
+    const layer = /class="nui-bg[" ]/.test(resolveWxml(`${page}.wxml`))
+    const css = /background:\s*var\(--nui-page-bg\)/.test(cssWithImports(`${page}.wxss`))
+    assert.ok(layer || css, `${page} 背景要用全站统一的新版浅色底（.nui-bg 或 var(--nui-page-bg)）`)
   })
+  const skin = stripCss(fs.readFileSync(path.join(root, 'styles/new-ui.wxss'), 'utf8'))
+  assert.ok(/--nui-page-bg:\s*url\(data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+\) center top[\s\S]*?url\(data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+\) center bottom[\s\S]*?#fbfdff;/.test(skin), '统一背景＝#FBFDFF 浅底 + 上下两组飘带（base64）')
+  assert.ok(/\.nui-bg \{[^}]*position: fixed;[^}]*background: var\(--nui-page-bg\);/.test(skin), '.nui-bg 固定层画的就是这一套')
 }
 
 // 2026-08-21（当日追加）：**全项目页面背景统一成首页这张**。
 // 判据分两半：全项目不许再有「活着的」旧背景引用；最早换的那四处要把旧地址留在注释里
-//（产品要求：怕要用回去。其余页面的回滚依据写在 app.wxss .mock-bg 那段注释里）。
+//（产品要求：怕要用回去。其余页面的回滚依据写在 app.wxss 全站页面背景那段注释里）。
 const BG_NEW = '202608211340094498724.jpg'
 const BG_OLD = '202607310920402821453'
 
@@ -225,6 +242,11 @@ assert.deepEqual(
   [],
   '全项目页面背景已统一成首页那张，不该还有活着的旧背景引用（旧地址留注释即可）'
 )
+// 2026-12-19 起 2026-08-21 那张浅蓝墙面（BG_NEW）也退役：全站统一新版浅色底，同样只许留在注释里
+const liveBg = walk_(root).filter(file =>
+  stripComments(fs.readFileSync(file, 'utf8'), file.endsWith('.wxss')).indexOf(BG_NEW) > -1
+)
+assert.deepEqual(liveBg.map(f => path.relative(root, f)), [], '全站背景已统一成新版浅色底，不该再加载 OSS 浅蓝墙面')
 
 // 最早换的四处：旧地址必须留在注释里，方便产品随时换回去。
 // 2026-12-18 起「我的」「AI助手」改用新版浅色底，2026-08-21 那张（BG_NEW）也退进注释，两个地址都留着备回滚，判据不变
@@ -247,7 +269,7 @@ archivedOldBg.forEach(([file, label]) => {
 const appWxss = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8')
 assert.ok(
   appWxss.indexOf(BG_OLD) > -1 && appWxss.indexOf(BG_NEW) > -1,
-  'app.wxss 的 .mock-bg 注释里要同时记着新旧两个背景地址，否则全站回滚无据可依'
+  'app.wxss 的全站背景注释里要同时记着新旧两个背景地址，否则全站回滚无据可依'
 )
 
 // 2026-12-18 有意改口径：「我的」页改用新版浅色底（.nui-bg，本地 SVG），不再有远程大图，

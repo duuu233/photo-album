@@ -3,9 +3,7 @@
      .result-body 原本靠 flex:1 撑满剩余高度，进滚动区后改由 .fold-scroll-body 的
      min-height:100% 承担同一职责，内容装得下时观感不变。 -->
 <view class="mock-root result-page fold-viewport" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="{{title}}"></page-nav> 
 

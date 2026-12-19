@@ -1,8 +1,6 @@
 <!-- WiFi 版投屏结果（流程见 wifi-result.js 文件头与 utils/wifi-projection.js） -->
 <view class="mock-root wifi-result-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="投屏"></page-nav>
 

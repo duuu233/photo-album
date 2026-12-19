@@ -5,17 +5,8 @@
   padding-bottom: calc(48rpx + var(--safe-bottom));
   overflow-x: hidden;
   color: #2c2c2c;
-  background: #f8f5ef;
+  background: #fbfdff;
   box-sizing: border-box;
-}
-
-.ai-page-background {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 /* Token 余额行：占「仅保留最近 7 天」原来那一行的位置（该提示整体下移一行）。

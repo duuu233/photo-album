@@ -2,9 +2,7 @@
      背景层/导航栏/toast 留在滚动区外，正文交给 .fold-scroll 滚动。
      贴底提交按钮本来就是 position: fixed（钉在视口上），留在原处不受滚动影响。 -->
 <view class="mock-root fold-viewport email-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="绑定邮箱"></page-nav>
 

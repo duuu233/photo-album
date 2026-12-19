@@ -1,9 +1,7 @@
 <!-- 页面框架（背景 + 导航）始终渲染，内容区在「设置 / 加载中 / 加载失败 / 不存在」之间切换，
      避免接口报错时 device 为空导致布局错乱 -->
 <view class="mock-root slideshow-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <page-nav title="轮播设置"></page-nav>
 

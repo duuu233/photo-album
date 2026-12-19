@@ -1,6 +1,6 @@
 <view class="mock-root records-page filter-{{filter}}" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
+  <!-- 背景：全站统一的新版浅色底（.nui-bg，2026-12-19）；按筛选上色的淡色遮罩 records-tint 照旧叠在背景层里 -->
+  <view class="nui-bg">
     <view class="records-tint"></view>
   </view>
 

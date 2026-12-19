@@ -1,13 +1,7 @@
 <!-- 折叠屏适配（2026-08-05，方案见 styles/fold-adapt.wxss）：根容器锁一屏高， 背景层/导航栏/登录过渡层/toast 留在滚动区外，中间内容交给 .fold-scroll 滚动。 内容从上往下排、没有贴底元素，装得下时与改动前完全一致。 -->
 <view class="login-page fold-viewport safe-bottom {{leaving ? 'login-page--leaving' : ''}}">
-  <view class="login-bg-stack" aria-hidden="true">
-    <image
-      class="login-bg login-bg--halo"
-      src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg"
-      mode="aspectFill" />
-    <view class="login-bg__bottom">
-    </view>
-  </view>
+  <!-- 背景（2026-12-19 全站统一）：根容器 .login-page 直接用新版浅色底 --nui-page-bg；
+       原来这里是 OSS 浅蓝墙面图（202608211340094498724.jpg）+ 底部渐隐层，已去掉 -->
   <page-nav
     title="登录"
     custom-back="{{true}}"

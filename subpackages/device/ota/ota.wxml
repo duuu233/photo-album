@@ -1,9 +1,7 @@
 <!-- 固件升级页（参照「投屏结果」界面简化）：只保留 图标 + 进度条 + 文字说明。
      图标暂用投屏结果页的三张占位插画（progress/success/fail），后续换成 OTA 专用图即可。 -->
 <view class="mock-root ota-page" style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;">
-  <view class="mock-bg">
-    <image class="mock-bg__image" src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg" mode="aspectFill"></image>
-  </view>
+  <view class="nui-bg"></view>
 
   <!-- 顶部导航**不给返回箭头**（2026-08-13 需求 1）：升级不可逆且中断有代价（见下方规则），
        页面里不留「随手点一下就走」的入口。成功/失败画面底部仍有「返回」按钮，不会把用户困住；

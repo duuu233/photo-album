@@ -2,12 +2,7 @@
   class="mock-root preview-page"
   style="--status-bar: {{statusBarHeight}}px; --safe-bottom: {{safeBottom}}px;"
 >
-  <view class="mock-bg">
-    <image
-      class="mock-bg__image"
-      src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg"
-      mode="aspectFill" />
-  </view>
+  <view class="nui-bg"></view>
   <!-- class 落在组件宿主节点上（即本页纵向 flex 的第一个 flex 项），
        由 preview.wxss 的 .preview-nav 关掉它的伸缩，窗口再矮导航栏也不会被压变形 -->
   <page-nav class="preview-nav" title="照片预览">

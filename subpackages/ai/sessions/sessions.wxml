@@ -2,11 +2,8 @@
   class="sessions-root"
   style="--safe-bottom: {{safeBottom}}px;"
 >
-  <image
-    class="ai-page-background"
-    src="https://oss.boltfox.cn/prodFile/202608211340094498724.jpg"
-    mode="aspectFill"
-  ></image>
+  <!-- 背景：全站统一的新版浅色底（.nui-bg，2026-12-19；原 OSS 浅蓝墙面 202608211340094498724.jpg） -->
+  <view class="nui-bg"></view>
 
   <page-nav title="历史会话" right-icon="/assets/images/ai-new-chat.png" bind:righttap="createNew"></page-nav>
 

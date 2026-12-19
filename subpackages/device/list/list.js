@@ -21,6 +21,10 @@ const app = getApp()
 const wifiStatusFields = wifiStatus.statusFields
 
 // 上一次查到的 WiFi 状态字段：重新拉列表时先沿用，查询回来再替换，避免每次进页面都闪「查询中」
+// 进页 / 重拉列表时等 WiFi 版在线状态的上限（2026-12-19）：等到了再排序、一次渲染；
+// 超时的那几台先按「查询中」排在不在线一组，渲染后单独补查（见 loadDevices / prefetchWifiStatus）
+const WIFI_STATUS_WAIT_MS = 3000
+
 function previousWifiFields(previous) {
   if (!previous || !previous.isWifi || !previous.wifiStatus) {
     return wifiStatusFields('loading')
@@ -180,7 +184,11 @@ Page(fold.adapt(tapGuard.wrap({
         ? Object.assign({}, item, { isWifi: true, listOrder }, previousWifiFields(previousById[String(item.id)]))
         : Object.assign({}, item, { isWifi: false, listOrder })
     })
-    const nextDevices = this.sortDevices(typedDevices).map(item => Object.assign({}, item, {
+    // 2026-12-19（产品反馈：列表先按接口顺序出来、WiFi 状态回来后又跳成新排序，页面会闪）：
+    // 先把 WiFi 版在线状态查回来、合进记录，再排序、一次渲染。首次进页这段时间仍是「加载中」；
+    // 二次进页旧列表留着，新列表排好序后一次替换。
+    const prefetched = await this.prefetchWifiStatus(typedDevices)
+    const nextDevices = this.sortDevices(prefetched.devices).map(item => Object.assign({}, item, {
       memoryPercent: memoryPercent(item),
       // 先展示最近缓存；下面 refreshConnectedBattery 仅在 15 秒过期后读 0x04。
       batteryIcon: batteryUtil.batteryIconOf(item),
@@ -194,10 +202,49 @@ Page(fold.adapt(tapGuard.wrap({
       loading: false,
       loadError: false
     })
-    this.refreshWifiStatus()
+    // 等待超时还没回来的几台：渲染后单独补查，回来后照 refreshWifiStatus 的规矩回填并重排
+    prefetched.pendingIds.forEach(id => this.refreshWifiStatus(id))
     this.refreshWifiSlideshow()
     this.watchWifiDevices()
     await this.refreshConnectedBattery()
+  },
+
+  // 渲染前先查 WiFi 版状态（2026-12-19）：并发查每台，全部回来或等满 WIFI_STATUS_WAIT_MS 就返回
+  // { devices: 合进状态的记录, pendingIds: 没等到的设备 id }。与 refreshWifiStatus 共用序号：
+  // 期间若有更新的查询（WS 推送等）把序号顶掉，这台按没等到处理，渲染后由补查兜底，不会用旧结果覆盖新结果。
+  prefetchWifiStatus(devices) {
+    const targets = (devices || []).filter(item => item && item.isWifi)
+    if (!targets.length) {
+      return Promise.resolve({ devices: devices || [], pendingIds: [] })
+    }
+    const seqs = this._wifiStatusSeq || (this._wifiStatusSeq = {})
+    const results = {}
+    let closed = false
+    const jobs = targets.map(device => {
+      const key = String(device.id)
+      const seq = (seqs[key] || 0) + 1
+      seqs[key] = seq
+      return wifiStatus.fetchFields(device).then(fields => {
+        if (!closed && seqs[key] === seq) {
+          results[key] = fields
+        }
+      })
+    })
+    let timer = null
+    const timeout = new Promise(resolve => {
+      timer = setTimeout(resolve, WIFI_STATUS_WAIT_MS)
+    })
+    return Promise.race([Promise.all(jobs), timeout]).then(() => {
+      clearTimeout(timer)
+      closed = true
+      return {
+        devices: devices.map(item => {
+          const fields = item && item.isWifi && results[String(item.id)]
+          return fields ? Object.assign({}, item, fields) : item
+        }),
+        pendingIds: targets.map(item => item.id).filter(id => !results[String(id)])
+      }
+    })
   },
 
   // 查 WiFi 版设备的在线 / 信号 / 电量（IoT GET /api/device/info，一次拿全）。传 id 只查这一台。

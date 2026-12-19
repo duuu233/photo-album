@@ -1,14 +1,14 @@
-/* 全站统一背景：和 AI 页 / 各页 .mock-bg 用的是同一张 OSS 图（750×1624，正好 2× 屏宽）。
-   协议类、更新页没有 .mock-bg 图层，正文又是不定位的普通块（fixed+z-index:0 的图层会盖住它们），
+/* 全站统一背景（2026-12-19 起是新版浅色底，--nui-page-bg 见 styles/new-ui.wxss）。
+   协议类、更新页没有 .nui-bg 图层，正文又是不定位的普通块（fixed+z-index:0 的图层会盖住它们），
    所以这里走 CSS background —— 背景永远画在内容之下，不用给每块正文补 z-index。
-   已经有 .mock-bg 的页面（设置/语种/指南/个人信息）叠的是同一张图，视觉无差别。
-   底色 #f8f5ef 是图没加载出来前的兜底，取自 AI 页根底色。*/
+   已经有 .nui-bg 的页面（设置/语种/指南/个人信息）叠的是同一套，视觉无差别。
+   ⚠️ 之前是 OSS 浅蓝墙面，要换回去：background: #eff3f8 url(https://oss.boltfox.cn/prodFile/202608211340094498724.jpg) center / cover no-repeat; */
 .settings-shell {
   position: relative;
   min-height: 100vh;
   overflow: hidden;
   color: #2a2d32;
-  background: #eff3f8 url(https://oss.boltfox.cn/prodFile/202608211340094498724.jpg) center / cover no-repeat;
+  background: var(--nui-page-bg);
 }
 
 /* 折叠屏适配（2026-08-05）：设置类页面套 .fold-viewport + .fold-scroll 后，

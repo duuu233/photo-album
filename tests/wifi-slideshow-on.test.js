@@ -59,7 +59,10 @@ async function main() {
   {
     const listJs = read('subpackages/device/list/list.js')
     assert.ok(/wifiSlideshowOn: !!previous\.wifiSlideshowOn/.test(listJs), '重拉列表沿用上次标记')
-    assert.ok(/this\.refreshWifiStatus\(\)\s*\n\s*this\.refreshWifiSlideshow\(\)/.test(listJs), '拉完列表查轮播状态')
+    // 2026-12-19 有意改口径：WiFi 在线状态改为渲染前先查（prefetchWifiStatus，查完再排序、一次渲染，避免列表闪着重排），
+    // 渲染后只补查没等到的几台；判据「拉完列表就查轮播状态」不变，挪到新写法上
+    assert.ok(/await this\.prefetchWifiStatus\(typedDevices\)/.test(listJs), '拉完列表先查 WiFi 状态再渲染')
+    assert.ok(/prefetched\.pendingIds\.forEach\(id => this\.refreshWifiStatus\(id\)\)\s*\n\s*this\.refreshWifiSlideshow\(\)/.test(listJs), '拉完列表查轮播状态')
     const detailJs = read('subpackages/device/wifi-detail/wifi-detail.js')
     assert.ok(/this\.refreshSlideshow\(\)/.test(detailJs) && /fetchSlideshowRunning/.test(detailJs), '详情进页查轮播状态')
     checked('刷新时机')
