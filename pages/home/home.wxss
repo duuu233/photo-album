@@ -45,13 +45,16 @@
   min-height: calc(100vh - var(--nav-h, 64px));
 }
 
-/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 52rpx（约 26pt）。
+/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 28rpx（约 14pt，与页面左右边距一致）。
    内容装得下时，多出来的高度全给 .dots-gap（设备卡与宫格之间），宫格因此贴着这段底部留白、
-   与底栏保持固定距离；装不下时内容整体滚动，滚到底仍是这个距离。 */
+   与底栏保持固定距离；装不下时内容整体滚动，滚到底仍是这个距离。
+   2026-12-21 产品要求「设备卡 ~ 宫格」整段再往下移：这里从 52rpx 收到 28rpx，
+   .device-swiper / .device-single 的 margin-top 同步加 24rpx，两者相抵，整段下移约 12pt、
+   设备卡与宫格之间的距离不变，375×812 上仍一屏放下。 */
 .home-content {
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(178rpx + var(--safe-bottom));
+  padding-bottom: calc(154rpx + var(--safe-bottom));
 }
 
 /* 绑定流程的底部按钮/帮助链接是 position:absolute 贴容器底的：容器改用 min-height 后，
@@ -140,11 +143,13 @@ button {
 /* ── 设备卡（2026-12-18 新版 UI）────────────────────────────────────
    设计稿 341×148pt、圆角 20pt、#FAFDFF 底 + 0 1pt 6pt 投影：左半设备图居中，
    中间一条 55pt 高的浅橙竖线，右半名称 / 类型尺寸 / 连接状态 / 电量自上而下。
-   swiper 上下各留 12rpx，卡片投影不被 swiper 裁掉。 */
+   swiper 上下各留 12rpx，卡片投影不被 swiper 裁掉。
+   与标语之间的 margin-top 2026-12-21 从 12rpx 加到 36rpx（整段下移，见 .home-content 注释），
+   未绑定的 .device-single 保持同值，宫格位置两种场景一致。 */
 .device-swiper {
   width: 100%;
   height: 320rpx;
-  margin-top: 12rpx;
+  margin-top: 36rpx;
 }
 
 .device-swiper-item,
@@ -156,7 +161,7 @@ button {
 
 .device-single {
   height: 320rpx;
-  margin-top: 12rpx;
+  margin-top: 36rpx;
 }
 
 .device-carousel {

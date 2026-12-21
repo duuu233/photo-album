@@ -162,7 +162,8 @@
   position: relative;
   height: 210rpx;
   overflow: hidden;
-  background: #d7e7f8;
+  /* 2026-12-21 与官方图库「图片详情」图片区同色 #f8f5ef（原浅蓝 #d7e7f8），同「我的上传」.photo-tile */
+  background: #f8f5ef;
   border-radius: 22rpx;
 }
 

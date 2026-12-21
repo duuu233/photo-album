@@ -10,6 +10,7 @@
              图片框 = 导航栏下沿 ~ 这里；留白（.detail-spacer）共用这一个值，改一处两边同步。 */
 .detail-shell {
   --hero-h: 70vh;
+  /* 图片 aspectFit 留白露的就是这个底色；「我的上传」.photo-tile 与 WiFi 轮播选图 .ws-tile 照它取色（2026-12-21），改这里要一起改 */
   background: #f8f5ef;
 }
 

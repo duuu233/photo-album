@@ -117,7 +117,10 @@
   height: 210rpx;
   overflow: hidden;
   border-radius: 22rpx;
-  background: #d7e7f8;
+  /* 照片 aspectFit 留白露的底色：2026-12-21 产品要求与官方图库「图片详情」图片区同色
+     （subpackages/gallery/detail/detail.wxss .detail-shell 的 #f8f5ef），原浅蓝 #d7e7f8；
+     WiFi 轮播设置「选择照片」的 .ws-tile 同步 */
+  background: #f8f5ef;
 }
 
 .photo-unavailable {
