@@ -3,7 +3,7 @@
 // 2026-12-18 新版 UI 有意改口径：默认图（EF6-370 / EF6-589 / 认不出的）由 home-device-thumb 换成产品给的
 // icon-device.jpg（旧图已删）；圆屏 / EC-370 / WiFi 三档文件名不变、按新版风格重画，见 ⑥。
 // 2026-12-22：icon-device.jpg 只有 56×51 发虚，按 3.7 寸正面线稿重画成 icon-device.png，也纳入 ⑥。
-// 同日产品确认 EB-169 也用这份线稿：文件名仍是 home-device-circle-thumb，只换内容，机型判断口径不变。
+// 同日 EB-169 改按圆屏挂件线稿单独重画：文件名仍是 home-device-circle-thumb，只换内容，机型判断口径不变。
 //
 // 锁四件事：
 //   ① 机型判断口径：broadcastId 优先；搜索结果才看蓝牙广播名；已绑定记录的 name 是用户起的，不参与；
@@ -36,6 +36,8 @@ for (const file of [DEFAULT, CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SM
   assert.ok(fs.existsSync(path.join(root, file.slice(1))), `${file} 必须存在`)
 }
 assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
+// EB-169 是圆屏挂件，有自己的线稿，不能和默认的方形相框是同一张图
+assert.ok(!fs.readFileSync(path.join(root, CIRCLE.slice(1))).equals(fs.readFileSync(path.join(root, DEFAULT.slice(1)))), 'EB-169 设备图不能与默认图相同')
 
 // ── ⑥ 新版风格（2026-12-18）：重画的图只有线稿、不带原来的桃色底块 ─────────────
 // 判据：屏幕 / 相框开口正中是透明的（旧图那里是实心桃色底）；描边是 #FF5D00、按 59% 不透明度烘进 alpha。

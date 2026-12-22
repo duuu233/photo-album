@@ -12,7 +12,7 @@
 // （#FF5D00 线稿、59% 不透明度、透明底、不带桃色底块），文件名不变，生成脚本见
 // tools/device-thumbs/gen_device_thumbs.py。
 // 2026-12-22：icon-device.jpg 只有 56×51，放大后发虚，按 3.7 寸正面线稿用同一脚本重画成 icon-device.png（288×288 透明底）。
-// 同日产品确认 EB-169 也用这份线稿：home-device-circle-thumb 文件名不变、内容换成同一造型，以后要单独换图只换这个文件。
+// 同日 EB-169 改按圆屏挂件线稿（docs/相册新版UI/挂件1217_selected_views.pdf）单独重画，home-device-circle-thumb 文件名不变。
 //
 // WiFi 版（2026-12-18 起）：按 13 寸相框线稿画的相框图，分大 / 中 / 小三张，按后台产品的
 // 屏幕尺寸 sizeModel（如「13.3寸」「10.1寸」）取：≥ 12 寸大、≥ 9 寸中、其余小；没配或读不出数字用大图

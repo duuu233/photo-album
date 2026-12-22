@@ -69,7 +69,7 @@
 
 ## 首页图标 / 设备图高清化与布局微调（2026-12-22，`main-ui`）
 
-首页宫格图标改为透明 `icon-image-add / magic-wand / gallery / trend.png`；默认设备图（EF6-370 / EF6-589 / 认不出的）改为脚本按 3.7 寸线稿生成的 `icon-device.png`，全项目设备图不再需要 multiply。设备卡与宫格左右边距 36rpx，与「我的」页一致，改一处要一起改；首页右上角有添加设备按钮（`startBindingScan`），去掉了 Present Beauty 与短线；标语区 `.home-hero` 高 221rpx、内容上下居中，设备卡不再写 margin-top（要整段移动就改这个高度）。EB-169 按产品确认用同一线稿（`home-device-circle-thumb.png`，文件名未变）。详见 `docs/changes/2026-12-22-首页图标与设备图高清化、卡片收窄、添加按钮回归.md`。
+首页宫格图标改为透明 `icon-image-add / magic-wand / gallery / trend.png`；默认设备图（EF6-370 / EF6-589 / 认不出的）改为脚本按 3.7 寸线稿生成的 `icon-device.png`，全项目设备图不再需要 multiply。设备卡与宫格左右边距 36rpx，与「我的」页一致，改一处要一起改；首页右上角有添加设备按钮（`startBindingScan`），去掉了 Present Beauty 与短线；标语区 `.home-hero` 高 221rpx、内容上下居中，设备卡不再写 margin-top（要整段移动就改这个高度）。EB-169 按圆屏挂件线稿 `挂件1217_selected_views.pdf` 单独重画（`home-device-circle-thumb.png`，文件名未变）。详见 `docs/changes/2026-12-22-首页图标与设备图高清化、卡片收窄、添加按钮回归.md`。
 
 ## 首页整段下移、照片格底色（2026-12-21，`main-ui`）
 
