@@ -35,13 +35,15 @@
     <!-- 主内容区：hasHomeOverlay 为真时（有弹层）加 content-dimmed 变暗 -->
     <view class="home-content {{isBoundHome ? 'bound-home' : 'unbound-home'}} {{hasHomeOverlay ? 'content-dimmed' : ''}}">
       <!-- 标语 + 星宝（2026-12-18 新版 UI）。原来的「Hi / 欢迎使用 BoltStar」、左上头像（可换头像）、
-           右上「+」添加设备一并去掉：头像在「我的 → 个人资料」改，添加设备在「我的设备」右上角和未绑定卡片里 -->
+           右上「+」添加设备一并去掉：头像在「我的 → 个人资料」改。
+           2026-12-22 按产品要求：右上角添加设备按钮放回来（星宝左移让位），去掉「Present Beauty」与下面的橙色短线 -->
       <view class="home-hero">
         <image class="hero-logo" src="/assets/images/logo.png" mode="aspectFit" />
         <view class="hero-title">呈现美好</view>
-        <view class="hero-subtitle">Present Beauty</view>
-        <view class="hero-line"></view>
         <image class="hero-mascot" src="/assets/images/home-mascot.png" mode="aspectFit" />
+        <view class="hero-add-btn" hover-class="hero-add-btn--hover" aria-label="添加设备" bindtap="startBindingScan">
+          <image class="hero-add-btn__icon" src="/assets/images/home-add-icon.png" mode="aspectFit" />
+        </view>
       </view>
       <!-- 已绑定：设备卡（左设备图 | 右名称 / 类型尺寸 / 连接状态 / 电量）+ 指示条 -->
       <block wx:if="{{isBoundHome}}">
@@ -64,7 +66,7 @@
               <view class="device-thumb-box">
                 <image
                   class="device-orbit"
-                  src="{{item.thumb || '/assets/images/icon-device.jpg'}}"
+                  src="{{item.thumb || '/assets/images/icon-device.png'}}"
                   mode="aspectFit" />
               </view>
               <view class="device-divider"></view>
@@ -142,12 +144,12 @@
           </view>
         </view>
       </block>
-      <!-- 未绑定：同一张设备卡的版式，左边是带加号的设备线稿图，右边提示 + 「绑定设备」，整卡可点 -->
+      <!-- 未绑定：同一张设备卡的版式，左边是默认设备线稿图，右边提示 + 「绑定设备」，整卡可点 -->
       <block wx:else>
         <view class="device-single">
           <view class="device-carousel device-carousel--empty" hover-class="none" bindtap="showBindNowSheet">
             <view class="device-thumb-box">
-              <image class="empty-device-icon" src="/assets/images/icon-device.jpg" mode="aspectFit" />
+              <image class="empty-device-icon" src="/assets/images/icon-device.png" mode="aspectFit" />
             </view>
             <view class="device-divider"></view>
             <view class="device-info">

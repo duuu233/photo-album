@@ -45,7 +45,7 @@
   min-height: calc(100vh - var(--nav-h, 64px));
 }
 
-/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 28rpx（约 14pt，与页面左右边距一致）。
+/* 底部留白 = 底栏 110rpx + 底栏离底 16rpx + 安全区 + 宫格与底栏之间 28rpx（约 14pt）。
    内容装得下时，多出来的高度全给 .dots-gap（设备卡与宫格之间），宫格因此贴着这段底部留白、
    与底栏保持固定距离；装不下时内容整体滚动，滚到底仍是这个距离。
    2026-12-21 产品要求「设备卡 ~ 宫格」整段再往下移：这里从 52rpx 收到 28rpx，
@@ -90,12 +90,18 @@ button {
 }
 
 /* ── 标志 + 标语 + 星宝（2026-12-18 新版 UI）────────────────────────────
-   设计稿：BoltStar 标志 99×20pt，下面「呈现美好」24.8pt 粗体、「Present Beauty」13.7pt 灰字、
-   26×3.5pt 橙色短线，左缘距屏 28pt。星宝 78pt 在右上。
+   设计稿：BoltStar 标志 99×20pt，下面「呈现美好」24.8pt 粗体，左缘距屏 28pt。星宝 78pt 在右上。
+   2026-12-22 按产品要求去掉「Present Beauty」与橙色短线，右上角放回添加设备按钮、星宝左移；
+   标语区保持原来的总高 169rpx，标志 + 标题、星宝、添加按钮三者在里面上下居中，下面的设备卡不跟着上移。
    标志与星宝在设计稿里都画在微信胶囊那一行；产品要求标志不和胶囊对齐、整体往下，
    所以标志也放进内容区，与标语、星宝一起落在导航栏下沿之下（三次调整，原先标志在导航栏左侧）。 */
 .home-hero {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 169rpx;
   margin-top: 16rpx;
   padding: 0 56rpx;
 }
@@ -115,40 +121,51 @@ button {
   letter-spacing: -1rpx;
 }
 
-.hero-subtitle {
-  margin-top: 10rpx;
-  color: #656b83;
-  font-size: 27rpx;
-  line-height: 28rpx;
-}
-
-.hero-line {
-  width: 52rpx;
-  height: 7rpx;
-  margin-top: 16rpx;
-  background: linear-gradient(90deg, #ff7900 1%, #ffc26d 99%);
-  border-radius: 4rpx;
-}
-
 .hero-mascot {
   position: absolute;
-  /* 星宝顶边比标志高约 7pt（设计稿），离滚动区顶边留 2rpx 不被裁 */
-  top: -14rpx;
-  right: 78rpx;
+  /* 上下居中：(169 − 148) / 2；右侧让出添加按钮（图标右缘 36 + 宽 62）再留 24rpx 间距 */
+  top: 10rpx;
+  right: 122rpx;
   z-index: 2;
   width: 148rpx;
   height: 148rpx;
+}
+
+/* 添加设备：图标 62rpx（同「我的设备」右上角），热区 88rpx；图标右缘距屏 36rpx，与下面卡片右缘对齐 */
+.hero-add-btn {
+  position: absolute;
+  top: 40rpx;
+  right: 23rpx;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+}
+
+.hero-add-btn__icon {
+  width: 62rpx;
+  height: 62rpx;
+  border-radius: 50%;
+  box-shadow: 0 8rpx 16rpx rgba(239, 124, 58, 0.24);
+}
+
+.hero-add-btn--hover {
+  opacity: 0.82;
 }
 
 /* ── 设备卡（2026-12-18 新版 UI）────────────────────────────────────
    设计稿 341×148pt、圆角 20pt、#FAFDFF 底 + 0 1pt 6pt 投影：左半设备图居中，
    中间一条 55pt 高的浅橙竖线，右半名称 / 类型尺寸 / 连接状态 / 电量自上而下。
    swiper 上下各留 12rpx，卡片投影不被 swiper 裁掉。
+   2026-12-22 产品要求设备卡与四张宫格卡缩小一点、左右间距与「我的」页一致：左右边距 28 → 36rpx
+   （同 mine.wxss .mine-body），卡高 296 → 284rpx。
    与标语之间的 margin-top 2026-12-21 从 12rpx 加到 36rpx（整段下移，见 .home-content 注释），
    未绑定的 .device-single 保持同值，宫格位置两种场景一致。 */
 .device-swiper {
   width: 100%;
-  height: 320rpx;
+  height: 308rpx;
   margin-top: 36rpx;
 }
 
@@ -160,7 +177,7 @@ button {
 }
 
 .device-single {
-  height: 320rpx;
+  height: 308rpx;
   margin-top: 36rpx;
 }
 
@@ -168,8 +185,8 @@ button {
   position: relative;
   display: flex;
   align-items: center;
-  width: calc(100% - 56rpx);
-  height: 296rpx;
+  width: calc(100% - 72rpx);
+  height: 284rpx;
   margin: 0 auto;
   box-sizing: border-box;
   background: #fafdff;
@@ -189,8 +206,6 @@ button {
   flex: 0 0 auto;
   width: 128rpx;
   height: 128rpx;
-  /* 2026-12-18 新版设备图：EF6 机型用的 icon-device 是白底 JPG，multiply 混合吃掉白底（透明 PNG 不受影响） */
-  mix-blend-mode: multiply;
 }
 
 .device-divider {
@@ -357,7 +372,7 @@ button {
 
 /* 设备卡与宫格之间的留白（2026-12-18 二次调整，产品：指示条要在上下间距之间居中、宫格离底栏别太远）：
    · 占掉内容区装完后剩下的高度（flex-grow），宫格就被推到离底栏固定距离的位置；
-     至少 40rpx（标志挪进内容区后 375×812 上约剩 50rpx，不至于滚动），矮屏装不下时不再压缩、交给滚动；
+     至少 40rpx（375×812 上约剩 87rpx，不至于滚动），矮屏装不下时不再压缩、交给滚动；
      最多 200rpx，高屏 / 平板上卡片与宫格不会被拉得太开；
    · 指示条在这段留白里上下、左右居中；
    · swiper 底部为卡片投影留了 12rpx 透明区，负 margin 把留白起点拉到卡片的可见下沿，指示条才是真居中。 */
@@ -387,13 +402,12 @@ button {
   background: #ff8824;
 }
 
-/* 未绑定：同一张卡的版式。左边是带加号的设备线稿（新版图标 icon-device，白底 JPG，multiply 去白底），
+/* 未绑定：同一张卡的版式。左边是默认设备线稿 icon-device，
    右边提示 + 「绑定设备」 */
 .empty-device-icon {
   width: 112rpx;
   height: 102rpx;
   opacity: 0.6;
-  mix-blend-mode: multiply;
 }
 
 .empty-hint {
@@ -422,7 +436,8 @@ button {
 }
 
 /* ── 入口宫格（2026-12-18 新版 UI：2 列 × 2 行）───────────────────────
-   设计稿每张 170×157pt 左右、圆角 23pt、#FAFDFF 底 + 0 1pt 6pt 投影，左右边距 14pt、列距 7pt、行距 11pt。
+   设计稿每张 170×157pt 左右、圆角 23pt、#FAFDFF 底 + 0 1pt 6pt 投影，列距 7pt、行距 11pt。
+   2026-12-22 缩小一点：左右边距 28 → 36rpx（与设备卡、「我的」页一致），卡高 312 → 300rpx。
    图标在上半居中；左下标题 16pt 粗体，右下 20pt 白色圆钮 + 黑色细箭头（投影偏紫）。
 
    ⚠️ 列间距**不靠 flex gap 单打**：老一点的安卓 WebView 不认 flex 的 gap，那时卡片按
@@ -434,14 +449,14 @@ button {
   justify-content: space-between;
   column-gap: 14rpx;
   /* 与上方的距离由 .dots-gap 给（可伸缩），这里不再写死 margin-top */
-  margin: 0 28rpx;
+  margin: 0 36rpx;
 }
 
 .entry-card {
   position: relative;
   box-sizing: border-box;
   flex: 0 0 calc((100% - 14rpx) / 2);
-  height: 312rpx;
+  height: 300rpx;
   background: #fafdff;
   border-radius: 46rpx;
   box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
@@ -456,19 +471,18 @@ button {
   margin-bottom: 22rpx;
 }
 
-/* 图标：产品给的新版图标是白底 JPG，用 multiply 混合把白底吃进卡片底色，看不出方块 */
+/* 图标：产品给的高清透明 PNG（2026-12-22 换），四周留白已裁掉，按 aspectFit 占满这个框 */
 .entry-icon {
   display: block;
   width: 92rpx;
   height: 92rpx;
-  margin: 64rpx auto 0;
-  mix-blend-mode: multiply;
+  margin: 58rpx auto 0;
 }
 
 .entry-foot {
   position: absolute;
   right: 28rpx;
-  bottom: 52rpx;
+  bottom: 48rpx;
   left: 32rpx;
   display: flex;
   align-items: center;

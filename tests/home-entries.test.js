@@ -2,7 +2,7 @@
 //
 // 锁这几件事：
 //   ① 入口的顺序、文案与素材：2026-12-18 起按新版设计稿排 2×2——上传照片 / AI创作 / 官方图库 / 我的设备，
-//      图标用产品给的新版图标 icon-*.jpg，文件必须真实存在——引用一张不存在的图，小程序不会报错，只会渲染成空白；
+//      图标用产品给的新版图标 icon-*.png（2026-12-22 前是 .jpg），文件必须真实存在——引用一张不存在的图，小程序不会报错，只会渲染成空白；
 //      （2026-08-21 ~ 2026-12-18 是 3×2 六项，素材 home-icon0N / 1N，已随改版删除）
 //   ② 各项跳去哪：「上传照片」走投屏三道闸（登录/绑定/连接）后弹「选择投屏方式」弹层，其余各进各的页面；
 //   ③ 设备图在六处引用点上不许被新素材顶掉（2026-10-22 起六处按机型取 thumb；
@@ -62,18 +62,24 @@ assert.deepEqual(
 assert.deepEqual(
   entries.map(item => item.icon),
   [
-    '/assets/images/icon-image-add.jpg',
-    '/assets/images/icon-magic-wand.jpg',
-    '/assets/images/icon-gallery.jpg',
-    '/assets/images/icon-trend.jpg'
+    '/assets/images/icon-image-add.png',
+    '/assets/images/icon-magic-wand.png',
+    '/assets/images/icon-gallery.png',
+    '/assets/images/icon-trend.png'
   ],
-  '图标用产品给的新版图标（docs/相册新版UI/图标 改名入库的那批）'
+  '图标用产品给的高清透明 PNG（2026-12-22 换，docs/相册新版UI/图标1(1)）'
 )
 entries.forEach(item => {
   assert.ok(
     fs.existsSync(path.join(root, item.icon.slice(1))),
     `素材缺失：${item.icon}`
   )
+  // 2026-12-22 有意改口径：图标由白底 JPG 换成透明 PNG，.entry-icon 的 multiply 随之去掉。判据仍是
+  // 「卡片上看不出白方块」，改为直接验图：必须是带透明通道的 PNG；长边够 3 倍屏（92rpx ≈ 46pt → 138px），不再发虚
+  const png = fs.readFileSync(path.join(root, item.icon.slice(1)))
+  assert.equal(png.toString('latin1', 1, 4), 'PNG', `${item.icon} 要是 PNG`)
+  assert.equal(png[25], 6, `${item.icon} 要带透明通道，否则卡片上会露出白方块`)
+  assert.ok(Math.max(png.readUInt32BE(16), png.readUInt32BE(20)) >= 138, `${item.icon} 要够 3 倍屏显示`)
   // 2026-09-16 去掉的副标题 / 箭头徽标字段不许回来；新版标题统一深色，逐项配色字段也一并去掉
   assert.deepEqual(Object.keys(item).sort(), ['icon', 'key', 'name'], '每项只留 key / name / icon')
 })
@@ -101,7 +107,6 @@ entries.forEach(item => {
   assert.ok(iconRule, 'home.wxss 里找不到 .entry-icon')
   const iconSize = Number(/width:\s*([\d.]+)rpx/.exec(iconRule[1])[1])
   assert.ok(iconSize > 66, `图标保持 2026-09-16「拉大」之后的尺寸（当前 ${iconSize}rpx，拉大前是 66rpx）`)
-  assert.ok(/mix-blend-mode:\s*multiply/.test(iconRule[1]), '新版图标是白底 JPG，要 multiply 吃掉白底')
   // 2026-12-18 有意改口径：主标题字号按新版设计稿 16pt = 32rpx（原「字号不变」的 28rpx 随改版作废）
   const nameRule = /\.entry-name\s*\{([^}]*)\}/.exec(wxss)
   assert.equal(
@@ -110,6 +115,15 @@ entries.forEach(item => {
     '主标题字号 32rpx（新版设计稿 16pt）'
   )
   assert.ok(/\.entry-arrow\s*\{[^}]*border-radius:\s*50%/.test(wxss), '箭头是圆钮')
+
+  // 2026-12-22 产品要求：设备卡 + 四张宫格卡左右间距与「我的」页一致（.mine-body 的左右 padding）
+  const mineCss = fs.readFileSync(path.join(root, 'pages/mine/mine.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const side = Number(/\.mine-body\s*\{[^}]*padding:\s*0 (\d+)rpx/.exec(mineCss)[1])
+  assert.equal(Number(/\.entry-grid\s*\{[^}]*margin:\s*0 (\d+)rpx;/.exec(wxss)[1]), side, '宫格左右边距同「我的」页')
+  assert.equal(Number(/\.device-carousel\s*\{[^}]*width:\s*calc\(100% - (\d+)rpx\)/.exec(wxss)[1]), side * 2, '设备卡左右边距同「我的」页')
+  // 2026-12-22 产品要求：右上角添加设备按钮放回来；「Present Beauty」与下面的橙色短线去掉
+  assert.ok(/class="hero-add-btn"[^>]*bindtap="startBindingScan"/.test(wxml), '右上角添加按钮进搜索设备页')
+  assert.ok(!/Present Beauty|hero-subtitle|hero-line/.test(wxml), '英文副标语与橙色短线已去掉')
 }
 
 // ── ② 点哪一项去哪里 ──────────────────────────────────────────
@@ -296,6 +310,7 @@ assert.ok(
 // 取不到才落回 home-device-thumb。断言随之挪到新写法上，守的判据不变：
 // 六处都必须落回同一张默认设备图，不许被首页宫格素材顶掉。
 // 2026-12-18 有意改口径：默认设备图换成产品给的 icon-device.jpg（EF6-370 / EF6-589 直接用它），home-device-thumb 已删。
+// 2026-12-22：icon-device.jpg 太小发虚，按线稿重画成 icon-device.png，判据不变。
 {
   const deviceThumbUsers = [
     'pages/home/home.wxml',
@@ -308,12 +323,12 @@ assert.ok(
   deviceThumbUsers.forEach(file => {
     const text = fs.readFileSync(path.join(root, file), 'utf8')
     assert.ok(
-      /src="\{\{(?:item\.|device\.)?thumb \|\| '\/assets\/images\/icon-device\.jpg'\}\}"/.test(text),
-      `${file} 的设备图必须按机型取 thumb，且默认落回 icon-device.jpg`
+      /src="\{\{(?:item\.|device\.)?thumb \|\| '\/assets\/images\/icon-device\.png'\}\}"/.test(text),
+      `${file} 的设备图必须按机型取 thumb，且默认落回 icon-device.png`
     )
   })
   assert.ok(
-    fs.existsSync(path.join(root, 'assets/images/icon-device.jpg')),
+    fs.existsSync(path.join(root, 'assets/images/icon-device.png')),
     '设备图文件必须在'
   )
 

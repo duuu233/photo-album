@@ -67,6 +67,10 @@
 - AI 普通请求超时 15 秒，聊天和生图超时 600 秒（10 分钟）且不自动重试。
 - `app.json` 预加载 device、projection、AI 三个分包；设置和相册分包按需加载。
 
+## 首页图标 / 设备图高清化与布局微调（2026-12-22，`main-ui`）
+
+首页宫格图标改为透明 `icon-image-add / magic-wand / gallery / trend.png`；默认设备图（EF6-370 / EF6-589 / 认不出的）改为脚本按 3.7 寸线稿生成的 `icon-device.png`，全项目设备图不再需要 multiply。设备卡与宫格左右边距 36rpx，与「我的」页一致，改一处要一起改；首页右上角有添加设备按钮（`startBindingScan`），去掉了 Present Beauty 与短线。EB-169 仍用原圆屏图，待产品补线稿。详见 `docs/changes/2026-12-22-首页图标与设备图高清化、卡片收窄、添加按钮回归.md`。
+
 ## 首页整段下移、照片格底色（2026-12-21，`main-ui`）
 
 首页从设备卡（`.device-swiper` / 未绑定 `.device-single`）到宫格 `.entry-grid` 整段下移 24rpx：设备卡 margin-top 改为 36rpx，`.home-content` padding-bottom 改为 `154rpx + 安全区`（宫格离底栏 28rpx，约 14pt），两者相抵，`.dots-gap` 不变。「我的上传」`.photo-tile` 与 WiFi 轮播选图 `.ws-tile` 底色改为 `#f8f5ef`，与官方图库详情 `.detail-shell` 同色，改一处要三处一起改。详见 `docs/changes/2026-12-21-首页设备卡到宫格整段下移、我的上传与轮播选图底色.md`。
@@ -77,7 +81,7 @@
 
 ## 新版 UI 改版（2026-12-18，`main-ui`）
 
-首页、我的、我的设备、蓝牙 / WiFi 设备详情、AI 创作按新版设计稿换皮，其他页面不变。共用样式在 `styles/new-ui.wxss`，由 `app.wxss` 引入：`.nui-bg` 是首页同款浅色底 `#FBFDFF` 加上下飘带 `home-bg-ribbon-top/bottom.svg`，六页通用；`.nui-card` / `.nui-card--sm` 是 `#FAFDFF` 白卡，统一投影，圆角为 40 或 20rpx；`.nui-section-title` 是橙色短条标题。这五页不再加载 OSS 浅蓝墙面背景。`page-nav` 增加 `theme="nui"`（圆形返回键）。首页 BoltStar 标志放在标语区最上方，不再和微信胶囊同一行。底栏仍为「首页 / 我的」，改用线性图标。首页设备卡与宫格之间是可伸缩留白 `.dots-gap`，指示条居中，宫格离底栏固定约 14pt（2026-12-21 起，此前约 26pt）。首页宫格为 2×2：上传照片、AI创作、官方图库、我的设备。「上传照片」先过投屏三道检查，再弹出「选择投屏方式」（拍照 / 相册 / 官方图库），使用 `MEDIA_SHEET` 场景，锁为 `tapUploadEntry: projection`，三项用 `pick`。首页去掉头像、「+」和「我的上传」卡。设备卡改为左图右文，状态与电量上下两行。蓝牙详情的连接状态并回设备卡，「投屏 | 连接/断开」合成一张卡，管理行改为深灰，删除改为红字。WiFi 详情只用 `.wifi-detail-page .glass-panel` 换皮。设计稿里的旧文案没有采用，仍为版本升级、一键清空、照片存储。详见 `docs/changes/2026-12-18-新版UI五个主页面改版.md`。
+首页、我的、我的设备、蓝牙 / WiFi 设备详情、AI 创作按新版设计稿换皮，其他页面不变。共用样式在 `styles/new-ui.wxss`，由 `app.wxss` 引入：`.nui-bg` 是首页同款浅色底 `#FBFDFF` 加上下飘带 `home-bg-ribbon-top/bottom.svg`，六页通用；`.nui-card` / `.nui-card--sm` 是 `#FAFDFF` 白卡，统一投影，圆角为 40 或 20rpx；`.nui-section-title` 是橙色短条标题。这五页不再加载 OSS 浅蓝墙面背景。`page-nav` 增加 `theme="nui"`（圆形返回键）。首页 BoltStar 标志放在标语区最上方，不再和微信胶囊同一行。底栏仍为「首页 / 我的」，改用线性图标。首页设备卡与宫格之间是可伸缩留白 `.dots-gap`，指示条居中，宫格离底栏固定约 14pt（2026-12-21 起，此前约 26pt）。首页宫格为 2×2：上传照片、AI创作、官方图库、我的设备。「上传照片」先过投屏三道检查，再弹出「选择投屏方式」（拍照 / 相册 / 官方图库），使用 `MEDIA_SHEET` 场景，锁为 `tapUploadEntry: projection`，三项用 `pick`。首页去掉头像、「+」（2026-12-22 已放回）和「我的上传」卡。设备卡改为左图右文，状态与电量上下两行。蓝牙详情的连接状态并回设备卡，「投屏 | 连接/断开」合成一张卡，管理行改为深灰，删除改为红字。WiFi 详情只用 `.wifi-detail-page .glass-panel` 换皮。设计稿里的旧文案没有采用，仍为版本升级、一键清空、照片存储。详见 `docs/changes/2026-12-18-新版UI五个主页面改版.md`。
 
 ## 搜索 / 连接设备前的四层检查（2026-12-12，`main`）
 

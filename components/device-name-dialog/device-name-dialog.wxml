@@ -12,11 +12,11 @@
     <!-- 图标与标题同行（2026-08-01 产品要求）：原先 152rpx 的大图单独占一行，
          把弹窗撑得很高、键盘一弹就没地方放按钮。缩到 64rpx 并与标题并排。 -->
     <view class="name-dialog__head">
-      <!-- 设备图：与首页/设备列表/设备详情同口径，由调用方按机型传入 thumb（见 utils/device-thumb.js），没传用默认 icon-device.jpg（2026-12-18 新版）。
-           新版设备图只有线稿、不带底块；icon-device 是白底 JPG，样式里用 multiply 吃掉白底。 -->
+      <!-- 设备图：与首页/设备列表/设备详情同口径，由调用方按机型传入 thumb（见 utils/device-thumb.js），没传用默认 icon-device.png（2026-12-18 新版）。
+           新版设备图都是透明底线稿、不带底块。 -->
       <image
         class="name-dialog__device"
-        src="{{thumb || '/assets/images/icon-device.jpg'}}"
+        src="{{thumb || '/assets/images/icon-device.png'}}"
         mode="aspectFit" />
       <view class="name-dialog__title">{{title}}</view>
     </view>

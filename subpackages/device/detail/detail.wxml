@@ -22,7 +22,7 @@
           <view class="summary-icon">
             <image
               class="summary-icon__img"
-              src="{{device.thumb || '/assets/images/icon-device.jpg'}}"
+              src="{{device.thumb || '/assets/images/icon-device.png'}}"
               mode="aspectFit" />
           </view>
           <view class="summary-copy">

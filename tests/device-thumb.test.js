@@ -2,6 +2,7 @@
 // EC-370 → home-device-rectangle-thumb，其余机型与认不出的 → 默认图。
 // 2026-12-18 新版 UI 有意改口径：默认图（EF6-370 / EF6-589 / 认不出的）由 home-device-thumb 换成产品给的
 // icon-device.jpg（旧图已删）；圆屏 / EC-370 / WiFi 三档文件名不变、按新版风格重画，见 ⑥。
+// 2026-12-22：icon-device.jpg 只有 56×51 发虚，按 3.7 寸正面线稿重画成 icon-device.png，也纳入 ⑥。
 //
 // 锁四件事：
 //   ① 机型判断口径：broadcastId 优先；搜索结果才看蓝牙广播名；已绑定记录的 name 是用户起的，不参与；
@@ -22,7 +23,7 @@ const deviceThumb = require('../utils/device-thumb')
 const http = require('../utils/request')
 const api = require('../utils/api')
 
-const DEFAULT = '/assets/images/icon-device.jpg'
+const DEFAULT = '/assets/images/icon-device.png'
 const CIRCLE = '/assets/images/home-device-circle-thumb.png'
 const RECTANGLE = '/assets/images/home-device-rectangle-thumb.png'
 const WIFI_LARGE = '/assets/images/home-device-wifi-large-thumb.png'
@@ -35,7 +36,7 @@ for (const file of [DEFAULT, CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SM
 }
 assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
 
-// ── ⑥ 新版风格（2026-12-18）：重画的五张只有线稿、不带原来的桃色底块 ─────────────
+// ── ⑥ 新版风格（2026-12-18）：重画的图只有线稿、不带原来的桃色底块 ─────────────
 // 判据：屏幕 / 相框开口正中是透明的（旧图那里是实心桃色底）；描边是 #FF5D00、按 59% 不透明度烘进 alpha。
 {
   const zlib = require('zlib')
@@ -67,8 +68,9 @@ assert.equal(deviceThumb.DEFAULT_THUMB, DEFAULT)
     }
     return { w, px, at: (x, y) => [...px.slice((y * w + x) * 4, (y * w + x) * 4 + 4)] }
   }
-  for (const file of [CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SMALL]) {
+  for (const file of [DEFAULT, CIRCLE, RECTANGLE, WIFI_LARGE, WIFI_MEDIUM, WIFI_SMALL]) {
     const img = decode(file)
+    assert.ok(img.w >= 192, `${file} 要够 3 倍屏显示（64pt → 192px）`)
     const mid = Math.floor(img.w / 2)
     assert.equal(img.at(mid, Math.floor(img.w * 0.58))[3], 0, `${file} 屏幕正中透明，不再垫底块`)
     let strongest = [0, 0, 0, 0]

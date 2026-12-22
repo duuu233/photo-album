@@ -5,12 +5,13 @@
 //
 //   EB-169（圆屏）→ home-device-circle-thumb
 //   EC-370        → home-device-rectangle-thumb
-//   其余机型（EF6-370 / EF6-589 等）与认不出的 → icon-device.jpg
+//   其余机型（EF6-370 / EF6-589 等）与认不出的 → icon-device.png
 //
 // 2026-12-18 新版 UI（main-ui）换图，产品要求：EF6-589 / EF6-370 直接用新版图标 icon-device.jpg
 // （原 home-device-thumb 已删）；EC-370、EB-169、WiFi 三档沿用原线稿造型，按 icon-device 的风格重画
 // （#FF5D00 线稿、59% 不透明度、透明底、不带桃色底块），文件名不变，生成脚本见
-// tools/device-thumbs/gen_device_thumbs.py。icon-device 是白底 JPG，各处设备图样式用 multiply 混合去白底。
+// tools/device-thumbs/gen_device_thumbs.py。
+// 2026-12-22：icon-device.jpg 只有 56×51，放大后发虚，按 3.7 寸正面线稿用同一脚本重画成 icon-device.png（288×288 透明底）。
 //
 // WiFi 版（2026-12-18 起）：按 13 寸相框线稿画的相框图，分大 / 中 / 小三张，按后台产品的
 // 屏幕尺寸 sizeModel（如「13.3寸」「10.1寸」）取：≥ 12 寸大、≥ 9 寸中、其余小；没配或读不出数字用大图
@@ -25,7 +26,7 @@
 //   ③ 都取不到时，shapeType === 1（后台产品「形状类型」= 圆形）按 EB-169 圆屏处理。
 const broadcastMatch = require('./broadcast-match')
 
-const DEFAULT_THUMB = '/assets/images/icon-device.jpg'
+const DEFAULT_THUMB = '/assets/images/icon-device.png'
 
 const WIFI_THUMB = {
   large: '/assets/images/home-device-wifi-large-thumb.png',

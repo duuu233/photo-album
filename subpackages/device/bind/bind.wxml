@@ -45,9 +45,9 @@
       <scroll-view scroll-y class="device-list">
         <view class="nearby-device {{selectedId === (item.id || item.deviceId) ? 'selected' : ''}}" wx:for="{{devices}}" wx:key="deviceId" hover-class="none" data-id="{{item.id || item.deviceId}}" bindtap="selectDevice" bindlongpress="openDebug">
           <!-- 设备图与首页设备卡同口径（首页/列表/详情/搜索等六处，2026-07-20 补齐本页）。
-               2026-10-22 起按机型区分：搜索结果按蓝牙广播名认 EB-169 / EC-370，其余默认 icon-device.jpg（2026-12-18 新版，见 utils/device-thumb.js）。
+               2026-10-22 起按机型区分：搜索结果按蓝牙广播名认 EB-169 / EC-370，其余默认 icon-device.png（2026-12-18 新版，见 utils/device-thumb.js）。
                ⚠️ 2026-08-21 前它叫 home-icon02.png，首页改版的新素材占了这个名字，故文件更名、图没换。 -->
-          <view class="nearby-icon"><image class="nearby-icon__img" src="{{item.thumb || '/assets/images/icon-device.jpg'}}" mode="aspectFit"></image></view>
+          <view class="nearby-icon"><image class="nearby-icon__img" src="{{item.thumb || '/assets/images/icon-device.png'}}" mode="aspectFit"></image></view>
           <view class="nearby-copy">
             <!-- 标题：用户名下已有的设备名称优先，没有显示蓝牙广播名（2026-11-04，见 bind.js loadBoundNames）；
                  名称查回来之前显示 loading，不先显示广播名再跳（2026-11-05） -->

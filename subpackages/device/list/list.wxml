@@ -41,7 +41,7 @@
         <view wx:if="{{item.isWifi}}" class="device-card device-card--wifi nui-card {{item.wifiStatus === 'online' ? '' : 'is-offline'}}" data-id="{{item.id}}" bindtap="selectDevice">
           <view class="device-card__main">
             <view class="device-logo">
-              <image class="device-logo__icon" src="{{item.thumb || '/assets/images/icon-device.jpg'}}" mode="aspectFit"></image>
+              <image class="device-logo__icon" src="{{item.thumb || '/assets/images/icon-device.png'}}" mode="aspectFit"></image>
             </view>
 
             <view class="device-copy">
@@ -88,10 +88,10 @@
           <view class="device-card__main">
             <!-- 2026-07-19 产品要求：设备图与首页设备卡同图（首页/列表/详情等六处同口径），不区分连接状态；
                  连接状态由蓝牙角标和状态文案表达。2026-10-22 起按机型区分（EB-169 圆屏 / EC-370 / 其余默认
-                 icon-device.jpg，2026-12-18 新版），取记录上的 thumb，见 utils/device-thumb.js。
+                 icon-device.png，2026-12-18 新版），取记录上的 thumb，见 utils/device-thumb.js。
                  该图四角透明自带圆角，故 .device-logo 不再加底色（首页也没有底色）。 -->
             <view class="device-logo">
-              <image class="device-logo__icon" src="{{item.thumb || '/assets/images/icon-device.jpg'}}" mode="aspectFit"></image>
+              <image class="device-logo__icon" src="{{item.thumb || '/assets/images/icon-device.png'}}" mode="aspectFit"></image>
             </view>
 
             <view class="device-copy">

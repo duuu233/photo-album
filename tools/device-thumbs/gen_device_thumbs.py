@@ -1,9 +1,11 @@
 """生成新版 UI 风格的设备图（2026-12-18，main-ui）。
 
-风格参照产品给的新版设备图标 assets/images/icon-device.jpg（设计稿原图是 #FF5D00 纯橙线稿、
+风格参照产品给的新版设备图标 icon-device.jpg（56×51，2026-12-22 已由本脚本画的 icon-device.png 取代；设计稿原图是 #FF5D00 纯橙线稿、
 透明底，页面上按 59% 不透明度显示）：只有线稿、不垫底块，线宽与它一致，59% 不透明度直接烘进 alpha。
 画布 192×192（64pt 显示的 3 倍图），线稿贴满画布的长边，按 aspectFit 显示时与 icon-device 观感一致。
 
+  EF6-370 / EF6-589 / 认不出的 → icon-device.png：3.7 寸正面线稿（2026-12-22，矢量 PDF：外框、横屏、下方长条、
+           右下星形按键），288×288，替换原来只有 56×51 的 icon-device.jpg
   EC-370 → home-device-rectangle-thumb.png：拱形顶 + 挂孔 + 竖屏
   EB-169 → home-device-circle-thumb.png：水滴形 + 挂孔 + 圆屏
   WiFi   → home-device-wifi-large|medium|small-thumb.png：相框 + 屏幕开口 + 四角斜接线，
@@ -66,12 +68,64 @@ def arch_body(cx, top, bottom, hw, arch_h, r, n=48):
     return pts + [pts[0]]
 
 
+# 3.7 寸正面线稿 docs/相册新版UI/37front_views.pdf 的矢量轮廓（单位 pt，原点＝外框左上角，y 轴向下）。
+# 外框不是普通圆角矩形，按原路径抽稀取点（误差 0.12pt）；屏幕 / 长条 / 按键是圆角矩形，记 x0, y0, x1, y1, r。
+EF_OUTER = [
+    (145.0, 283.5), (49.0, 283.4), (34.5, 283.2), (25.9, 282.7), (21.7, 282.2), (18.3, 281.6), (15.2, 280.6), (12.5, 279.4),
+    (10.0, 277.8), (7.8, 275.8), (5.9, 273.6), (4.4, 271.1), (3.2, 268.4), (2.2, 265.3), (1.5, 261.4), (1.1, 256.8),
+    (0.5, 243.7), (0.4, 220.6), (0.4, 68.3), (0.5, 39.8), (0.9, 29.7), (1.4, 23.0), (2.4, 17.7), (3.9, 13.4),
+    (5.8, 10.2), (8.2, 7.3), (10.9, 5.1), (14.2, 3.3), (17.5, 2.2), (21.7, 1.3), (26.7, 0.7), (33.4, 0.4),
+    (65.6, 0.0), (247.7, 0.2), (259.3, 0.5), (266.5, 1.0), (272.0, 2.0), (276.3, 3.5), (279.6, 5.4), (282.4, 7.9),
+    (284.6, 10.6), (286.4, 13.9), (287.6, 17.4), (288.4, 21.4), (288.9, 26.4), (289.3, 33.1), (289.6, 45.5), (289.6, 66.9),
+    (289.5, 241.3), (289.2, 252.5), (288.7, 260.0), (287.7, 265.6), (286.1, 270.1), (284.6, 272.9), (282.8, 275.3), (280.6, 277.3),
+    (278.2, 279.0), (275.6, 280.3), (272.5, 281.4), (269.1, 282.1), (264.9, 282.7), (256.1, 283.2), (241.0, 283.4), (145.0, 283.5),
+]
+EF_SCREEN = (33.1, 32.8, 256.9, 182.7, 8.7)
+EF_STRIP = (33.1, 204.0, 186.2, 251.0, 11.0)
+EF_BUTTON = (210.1, 204.0, 257.2, 251.1, 11.0)
+
+
+def star(cx, cy, r, n=16):
+    """四角星：四段向内凹的圆弧（圆心在外接正方形的四角），与线稿按键上的星形一致"""
+    pts = []
+    for i in range(4):
+        a = -math.pi / 2 + i * math.pi / 2              # 第 i 个尖角的方向，顺时针走到下一个
+        b = a + math.pi / 2
+        ox, oy = cx + r * (math.cos(a) + math.cos(b)), cy + r * (math.sin(a) + math.sin(b))
+        pts += arc(ox, oy, r, r, b + math.pi, a + math.pi, n)
+    return pts + [pts[0]]
+
+
 class Canvas:
-    def __init__(self):
-        self.cov = [0.0] * (SIZE * SIZE)
+    """坐标一律按 192 画布写；size 是实际输出边长，线宽与坐标同比放大"""
+
+    def __init__(self, size=SIZE):
+        self.size = size
+        self.cov = [0.0] * (size * size)
+
+    def fill(self, pts, sub=6):
+        """实心多边形：每像素 sub×sub 点采样"""
+        k = self.size / 192
+        pts = [(x * k, y * k) for x, y in pts]
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        for py in range(int(min(ys)), int(max(ys)) + 1):
+            for px in range(int(min(xs)), int(max(xs)) + 1):
+                hit = 0
+                for i in range(sub * sub):
+                    x, y = px + (i % sub + 0.5) / sub, py + (i // sub + 0.5) / sub
+                    inside = False
+                    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                            inside = not inside
+                    hit += inside
+                j = py * self.size + px
+                self.cov[j] = max(self.cov[j], hit / (sub * sub))
 
     def stroke(self, pts, width):
-        half = width / 2
+        SIZE = self.size
+        k = SIZE / 192
+        pts = [(x * k, y * k) for x, y in pts]
+        half = width * k / 2
         dist = {}
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
             minx = int(max(0, math.floor(min(x0, x1) - half - 1)))
@@ -95,6 +149,7 @@ class Canvas:
                 self.cov[k] = c
 
     def save(self, path):
+        SIZE = self.size
         raw = bytearray()
         for y in range(SIZE):
             raw.append(0)
@@ -107,6 +162,22 @@ class Canvas:
             + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b'')
         with open(path, 'wb') as f:
             f.write(png)
+
+
+def ef():
+    c = Canvas(288)
+    k = 180 / 289.6                                # 外框中线宽 180，与其他几张一样贴满画布长边
+    ox, oy = 6, 96 - 283.5 * k / 2
+
+    def box(b):
+        return rrect(ox + b[0] * k, oy + b[1] * k, ox + b[2] * k, oy + b[3] * k, b[4] * k)
+    c.stroke([(ox + x * k, oy + y * k) for x, y in EF_OUTER], OUTER)
+    c.stroke(box(EF_SCREEN), INNER)
+    c.stroke(box(EF_STRIP), DETAIL)
+    c.stroke(box(EF_BUTTON), DETAIL)
+    # 按键里的圆圈与按键边框只差 3pt，缩到图标尺寸会糊成一团，不画；星形放大约 2.3 倍并填实才看得清
+    c.fill(star(ox + (EF_BUTTON[0] + EF_BUTTON[2]) / 2 * k, oy + (EF_BUTTON[1] + EF_BUTTON[3]) / 2 * k, 10))
+    return c
 
 
 def ec370():
@@ -156,6 +227,7 @@ def wifi(scale):
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'images')
     jobs = {
+        'icon-device.png': ef,
         'home-device-rectangle-thumb.png': ec370,
         'home-device-circle-thumb.png': eb169,
         'home-device-wifi-large-thumb.png': lambda: wifi(1.0),

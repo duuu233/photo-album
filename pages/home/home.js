@@ -97,29 +97,29 @@ const NEARBY_DEVICES = [
 // 沿革：2026-08-21 起是 3×2 六项（拍照投屏 / 相册投屏 / 我的上传 / AI创作 / 官方图库 / 我的设备），
 // 新版设计把「拍照投屏」「相册投屏」合成「上传照片」（点了再选拍照或相册），「我的上传」只留在「我的」页。
 //
-// 图标用产品给的新版图标（docs/相册新版UI/图标 改名后入库的 icon-*.jpg，白底 JPG，
-// 模板上按 multiply 混合去掉白底）。标题统一深色，不再逐项配色；右下角白色圆钮箭头是 CSS 画的。
+// 图标 2026-12-22 换成产品给的高清透明 PNG（docs/相册新版UI/图标1(1)，裁掉四周留白、缩到长边 200px 以内入库），
+// 替换原来 40px 左右的白底 JPG。标题统一深色，不再逐项配色；右下角白色圆钮箭头是 CSS 画的。
 // 原六项用的 home-icon01~06 / 11~16 随改版删除（home-icon05 仍被几个「选择投屏方式」弹层借用，保留）。
 const HOME_ENTRIES = [
   {
     key: 'upload',
     name: '上传照片',
-    icon: '/assets/images/icon-image-add.jpg'
+    icon: '/assets/images/icon-image-add.png'
   },
   {
     key: 'ai',
     name: 'AI创作',
-    icon: '/assets/images/icon-magic-wand.jpg'
+    icon: '/assets/images/icon-magic-wand.png'
   },
   {
     key: 'gallery',
     name: '官方图库',
-    icon: '/assets/images/icon-gallery.jpg'
+    icon: '/assets/images/icon-gallery.png'
   },
   {
     key: 'devices',
     name: '我的设备',
-    icon: '/assets/images/icon-trend.jpg'
+    icon: '/assets/images/icon-trend.png'
   }
 ]
 
