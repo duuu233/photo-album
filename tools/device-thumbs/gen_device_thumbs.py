@@ -7,7 +7,7 @@
   EF6-370 / EF6-589 / 认不出的 → icon-device.png：3.7 寸正面线稿（2026-12-22，矢量 PDF：外框、横屏、下方长条、
            右下星形按键），288×288，替换原来只有 56×51 的 icon-device.jpg
   EC-370 → home-device-rectangle-thumb.png：拱形顶 + 挂孔 + 竖屏
-  EB-169 → home-device-circle-thumb.png：水滴形 + 挂孔 + 圆屏
+  EB-169 → home-device-circle-thumb.png：2026-12-22 产品确认改用上面同一份 3.7 寸线稿（原水滴形圆屏图见 git 历史）
   WiFi   → home-device-wifi-large|medium|small-thumb.png：相框 + 屏幕开口 + 四角斜接线，
            按 13 寸框线稿，三档只按屏幕尺寸缩放相框（1 / 0.86 / 0.72），线宽不变
 
@@ -48,15 +48,6 @@ def circle(cx, cy, r, n=160):
 def stadium(cx, cy, w, h, n=24):
     r = h / 2
     return rrect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, r, n)
-
-
-def drop(cx, top_cy, top_r, bottom_cy, bottom_r, n=200):
-    """两圆的外包络（上小下大的水滴形）。y 轴向下：右侧公切点的外法线角为 -t，左侧为 pi + t，
-    sin t = (下圆半径 - 上圆半径) / 圆心距。轮廓：上圆从右切点经顶部到左切点，左切线，下圆经底部回到右切点。"""
-    t = math.asin((bottom_r - top_r) / (bottom_cy - top_cy))
-    pts = arc(cx, top_cy, top_r, top_r, -t, -math.pi + t, n // 4)
-    pts += arc(cx, bottom_cy, bottom_r, bottom_r, math.pi + t, -t, n)
-    return pts + [pts[0]]
 
 
 def arch_body(cx, top, bottom, hw, arch_h, r, n=48):
@@ -193,18 +184,6 @@ def ec370():
     return c
 
 
-def eb169():
-    c = Canvas()
-    cx, top, bottom = 96, 6, 186
-    k = (bottom - top) / 109.0                     # 旧线稿：高 109、下圆半径 44、上圆半径 13
-    big_r, small_r = 44 * k, 13 * k
-    big_cy, small_cy = bottom - big_r, top + small_r
-    c.stroke(drop(cx, small_cy, small_r, big_cy, big_r), OUTER)
-    c.stroke(stadium(cx, small_cy - 1, 26, 11), DETAIL)                     # 挂孔
-    c.stroke(circle(cx, big_cy - 3, 44), INNER)                             # 圆屏
-    return c
-
-
 def wifi(scale):
     c = Canvas()
     h = 180 * scale
@@ -229,7 +208,7 @@ if __name__ == '__main__':
     jobs = {
         'icon-device.png': ef,
         'home-device-rectangle-thumb.png': ec370,
-        'home-device-circle-thumb.png': eb169,
+        'home-device-circle-thumb.png': ef,
         'home-device-wifi-large-thumb.png': lambda: wifi(1.0),
         'home-device-wifi-medium-thumb.png': lambda: wifi(0.86),
         'home-device-wifi-small-thumb.png': lambda: wifi(0.72),
