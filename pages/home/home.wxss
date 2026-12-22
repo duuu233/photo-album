@@ -49,7 +49,7 @@
    内容装得下时，多出来的高度全给 .dots-gap（设备卡与宫格之间），宫格因此贴着这段底部留白、
    与底栏保持固定距离；装不下时内容整体滚动，滚到底仍是这个距离。
    2026-12-21 产品要求「设备卡 ~ 宫格」整段再往下移：这里从 52rpx 收到 28rpx，
-   .device-swiper / .device-single 的 margin-top 同步加 24rpx，两者相抵，整段下移约 12pt、
+   设备卡上方同步加 24rpx（现在算在 .home-hero 的高度里），两者相抵，整段下移约 12pt、
    设备卡与宫格之间的距离不变，375×812 上仍一屏放下。 */
 .home-content {
   display: flex;
@@ -92,7 +92,9 @@ button {
 /* ── 标志 + 标语 + 星宝（2026-12-18 新版 UI）────────────────────────────
    设计稿：BoltStar 标志 99×20pt，下面「呈现美好」24.8pt 粗体，左缘距屏 28pt。星宝 78pt 在右上。
    2026-12-22 按产品要求去掉「Present Beauty」与橙色短线，右上角放回添加设备按钮、星宝左移；
-   标语区保持原来的总高 169rpx，标志 + 标题、星宝、添加按钮三者在里面上下居中，下面的设备卡不跟着上移。
+   同日再调：标志 + 标题要在「导航栏下沿 ~ 设备卡上沿」之间上下居中（原来上 46、下 78rpx，偏上）。
+   标语区因此占满整段：221rpx = 原上边距 16 + 169 + 设备卡上边距 36，设备卡位置不变；
+   设备卡外层顶部还有 12rpx 投影留白，用 padding-top 12rpx 补平，上下各约 62rpx。星宝、添加按钮对齐同一条中线。
    标志与星宝在设计稿里都画在微信胶囊那一行；产品要求标志不和胶囊对齐、整体往下，
    所以标志也放进内容区，与标语、星宝一起落在导航栏下沿之下（三次调整，原先标志在导航栏左侧）。 */
 .home-hero {
@@ -101,11 +103,20 @@ button {
   flex-direction: column;
   justify-content: center;
   box-sizing: border-box;
-  height: 169rpx;
-  margin-top: 16rpx;
-  padding: 0 56rpx;
+  height: 221rpx;
+  padding: 12rpx 56rpx 0;
 }
 
+/* 标志与标题左右两边对齐、共用一条竖向中线：容器宽度＝标题宽度（约 196rpx），两者在里面水平居中 */
+.hero-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-start;
+}
+
+/* 框按 logo.png 的真实比例（210×44）给，宽度配到与四个字等宽。
+   原来 198×40 比例不符，aspectFit 按高度缩放后左右各空出约 3.5rpx（2px），与标题两边对不齐 */
 .hero-logo {
   display: block;
   width: 198rpx;
@@ -120,6 +131,7 @@ button {
   font-weight: 700;
   line-height: 50rpx;
   letter-spacing: -1rpx;
+  white-space: nowrap;
 }
 
 .hero-mascot {
@@ -162,12 +174,11 @@ button {
    swiper 上下各留 12rpx，卡片投影不被 swiper 裁掉。
    2026-12-22 产品要求设备卡与四张宫格卡缩小一点、左右间距与「我的」页一致：左右边距 28 → 36rpx
    （同 mine.wxss .mine-body），卡高 296 → 284rpx。
-   与标语之间的 margin-top 2026-12-21 从 12rpx 加到 36rpx（整段下移，见 .home-content 注释），
-   未绑定的 .device-single 保持同值，宫格位置两种场景一致。 */
+   与标语之间的距离 2026-12-22 起全由 .home-hero 的高度给，这里和未绑定的 .device-single 都不写 margin-top，
+   宫格位置两种场景一致。 */
 .device-swiper {
   width: 100%;
   height: 308rpx;
-  margin-top: 36rpx;
 }
 
 .device-swiper-item,
@@ -179,7 +190,6 @@ button {
 
 .device-single {
   height: 308rpx;
-  margin-top: 36rpx;
 }
 
 .device-carousel {
