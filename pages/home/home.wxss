@@ -107,11 +107,21 @@ button {
   padding: 12rpx 56rpx 0;
 }
 
+/* 标志与标题左右两边对齐、共用一条竖向中线：容器宽度＝标题宽度（约 196rpx），两者在里面水平居中 */
+.hero-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-start;
+}
+
+/* 框按 logo.png 的真实比例（210×44）给，宽度配到与四个字等宽。
+   原来 198×40 比例不符，aspectFit 按高度缩放后左右各空出约 3.5rpx（2px），与标题两边对不齐 */
 .hero-logo {
   display: block;
-  width: 198rpx;
-  height: 40rpx;
-  margin-bottom: 18rpx;
+  width: 195rpx;
+  height: 41rpx;
+  margin-bottom: 17rpx;
 }
 
 .hero-title {
@@ -120,6 +130,7 @@ button {
   font-weight: 700;
   line-height: 50rpx;
   letter-spacing: -1rpx;
+  white-space: nowrap;
 }
 
 .hero-mascot {

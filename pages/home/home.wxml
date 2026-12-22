@@ -38,8 +38,10 @@
            右上「+」添加设备一并去掉：头像在「我的 → 个人资料」改。
            2026-12-22 按产品要求：右上角添加设备按钮放回来（星宝左移让位），去掉「Present Beauty」与下面的橙色短线 -->
       <view class="home-hero">
-        <image class="hero-logo" src="/assets/images/logo.png" mode="aspectFit" />
-        <view class="hero-title">呈现美好</view>
+        <view class="hero-brand">
+          <image class="hero-logo" src="/assets/images/logo.png" mode="aspectFit" />
+          <view class="hero-title">呈现美好</view>
+        </view>
         <image class="hero-mascot" src="/assets/images/home-mascot.png" mode="aspectFit" />
         <view class="hero-add-btn" hover-class="hero-add-btn--hover" aria-label="添加设备" bindtap="startBindingScan">
           <image class="hero-add-btn__icon" src="/assets/images/home-add-icon.png" mode="aspectFit" />
