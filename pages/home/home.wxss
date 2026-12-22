@@ -110,12 +110,13 @@ button {
   display: block;
   width: 198rpx;
   height: 40rpx;
-  margin-bottom: 18rpx;
+  margin-bottom: 24rpx;
 }
 
 .hero-title {
   color: #111526;
-  font-size: 50rpx;
+  padding-left: 7rpx;
+  font-size: 48rpx;
   font-weight: 700;
   line-height: 50rpx;
   letter-spacing: -1rpx;
@@ -125,7 +126,7 @@ button {
   position: absolute;
   /* 上下居中：(169 − 148) / 2；右侧让出添加按钮（图标右缘 36 + 宽 62）再留 24rpx 间距 */
   top: 10rpx;
-  right: 122rpx;
+  right: 160rpx;
   z-index: 2;
   width: 148rpx;
   height: 148rpx;
@@ -134,7 +135,7 @@ button {
 /* 添加设备：图标 62rpx（同「我的设备」右上角），热区 88rpx；图标右缘距屏 36rpx，与下面卡片右缘对齐 */
 .hero-add-btn {
   position: absolute;
-  top: 40rpx;
+  top: -10rpx;
   right: 23rpx;
   z-index: 2;
   display: flex;
@@ -145,10 +146,10 @@ button {
 }
 
 .hero-add-btn__icon {
-  width: 62rpx;
-  height: 62rpx;
+  width: 48rpx;
+  height: 48rpx;
   border-radius: 50%;
-  box-shadow: 0 8rpx 16rpx rgba(239, 124, 58, 0.24);
+  /* box-shadow: 0 8rpx 16rpx rgba(239, 124, 58, 0.24); */
 }
 
 .hero-add-btn--hover {
@@ -455,8 +456,8 @@ button {
 .entry-card {
   position: relative;
   box-sizing: border-box;
-  flex: 0 0 calc((100% - 14rpx) / 2);
-  height: 300rpx;
+  flex: 0 0 calc((100% - 24rpx) / 2);
+  height: 290rpx;
   background: #fafdff;
   border-radius: 46rpx;
   box-shadow: 0 2rpx 12rpx rgba(34, 34, 34, 0.26);
