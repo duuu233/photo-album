@@ -67,6 +67,8 @@
 - AI 普通请求超时 15 秒，聊天和生图超时 600 秒（10 分钟）且不自动重试。
 - `app.json` 预加载 device、projection、AI 三个分包；设置和相册分包按需加载。
 
+> 分支说明（2026-12-24）：新版 UI 分支 `main-ui` 已快进合并到 `main` 并删除，现只保留 `main`；下文标注 `main-ui` 的条目仅表示当时所在分支。
+
 ## 首页图标 / 设备图高清化与布局微调（2026-12-22，`main-ui`）
 
 首页宫格图标改为透明 `icon-image-add / magic-wand / gallery / trend.png`；默认设备图（EF6-370 / EF6-589 / 认不出的）改为脚本按 3.7 寸线稿生成的 `icon-device.png`，全项目设备图不再需要 multiply。设备卡与宫格左右边距 36rpx，与「我的」页一致，改一处要一起改；首页右上角有添加设备按钮（`startBindingScan`），去掉了 Present Beauty 与短线；标语区 `.home-hero` 高 221rpx、内容上下居中，设备卡不再写 margin-top（要整段移动就改这个高度）。EB-169 按圆屏挂件线稿 `挂件1217_selected_views.pdf` 单独重画（`home-device-circle-thumb.png`，文件名未变）。详见 `docs/changes/2026-12-22-首页图标与设备图高清化、卡片收窄、添加按钮回归.md`。
